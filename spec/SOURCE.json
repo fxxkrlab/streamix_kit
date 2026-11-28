@@ -42,10 +42,11 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_CREDENTIALS_LINKS_WORKSTATION",
-    "local_rust_tests": "PENDING_WORKSTATION",
-    "local_strict_clippy": "PENDING_WORKSTATION",
+    "local_rust_tests": "PASSED_32_HOSTED_CI_RUN_45764679206",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_45764679206",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 45764679206 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit b4479a3b6223c6553480c7bd3518adcf353476cc passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 32 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261126.023.",
     "designated_server_static_checks": "NOT_RUN",
-    "sdk_binary_compiled": "WORKSTATION_TEST_BUILD_ONLY",
+    "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
     "package_or_tag_published": false

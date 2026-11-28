@@ -18,7 +18,7 @@
 - 检查工具：`tools/check_sdk_contract.py` 加入 `Session` 的三个新字段、`OwnCredentialRefreshed` 的 `expires_at` 和 `credential_id`、`SessionRefreshed`、`MediaRemoval`、`MediaRemovalPage`、`MediaRemovalHistoryUnavailable` 和 `Media.logos`（含每项的 `lang`、`w`、`h`）；`tools/contract.py` 把这四个新结构加进 `typed_sdk_schema_sha256`；`tools/check_credentials.py` 把 `stx_sxls_` 列为凭据前缀。检查测试仍是 11 项，扩充了凭据和类型形状两项的断言。
 - `spec/OPERATIONS.json`：新增 `GET /media/removed`；`Session`、`OwnCredentialRefresh`、`Media` 的哈希变化，新增四个结构的哈希。
 - 文档：`docs/authentication.md`（登录刷新）、`docs/browsing.md`（删除列表；带 `ETag` 的 JSON 读取从 63 个增至 64 个）、`docs/images.md`（多语言台标）、`docs/errors.md`（410，刷新令牌的 401）、`docs/quickstart.md`、`docs/versioning.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README 更新。
-- 本机工作站：规范、类型契约、凭据和链接检查、11 项检查测试通过；Rust 编译、严格 Clippy 和测试由本仓库的托管 CI 运行，结果待记录（RUST_PENDING）。指定服务器检查、真实播放器验收和发布都未执行。
+- 本机工作站：规范、类型契约、凭据和链接检查、11 项检查测试通过，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 45764679206 在提交 `b4479a3b` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）、32 项 Rust 测试，以及同样的 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发布都未执行。
 
 ## 0.1.0-rc.2 — unreleased
 

@@ -49,7 +49,7 @@ class ContractChecks(unittest.TestCase):
 
     def test_player_roots_accepted_and_admin_root_rejected(self):
         doc = fixture()
-        for path in ["/persons", "/episodes", "/folders", "/prefetch/grants"]:
+        for path in ["/persons", "/episodes", "/folders", "/prefetch/grants", "/events"]:
             doc["paths"][path] = {"get": {"operationId": path[1:], "responses": {}}}
         validate_pair(doc, copy.deepcopy(doc))
         doc["paths"]["/admin"] = {"get": {"operationId": "admin", "responses": {}}}
@@ -77,6 +77,9 @@ class ContractChecks(unittest.TestCase):
         # Rotating login refresh tokens (server 0.9.0-rc.27) are credentials too.
         self.assertIsNotNone(REAL_TOKEN.search("stx_sxls_" + "a" * 64))
         self.assertIsNotNone(PATH_SECRET.search("/" + "stx_sxls_" + "fixture"))
+        # Folder-disc member tickets (server 0.9.0-rc.28) are credentials too.
+        self.assertIsNotNone(REAL_TOKEN.search("stx_sxdisc_" + "a" * 64))
+        self.assertIsNotNone(PATH_SECRET.search("/" + "stx_sxdisc_" + "fixture"))
         self.assertIsNone(QUERY_SECRET.search("/media?cursor=opaque&limit=20"))
 
     def test_header_label_privacy_rule(self):

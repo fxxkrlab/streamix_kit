@@ -2,36 +2,36 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "c959a381528b30aaa8499d53e419c10ca56f9fcf",
+  "upstream_commit": "40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff",
   "upstream_release": null,
-  "intended_server_version": "0.9.0-rc.27",
+  "intended_server_version": "0.9.0-rc.28",
   "candidate_status": "UNRELEASED",
   "compatibility_status": "NOT_VALIDATED",
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-11-26T05:06:41.914150+00:00",
+  "synchronized_at": "2026-11-29T06:49:54.558300+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "0844a0c7673a43874b0e537b3e54dfeaeab22b9b8ca5b67bd2277bb9bd7970ae",
-      "bytes": 1436943
+      "sha256": "f293a8a95cacc931d5439ce0a8010f1d59b05d3e1804d7d66948f4a7616ac5b0",
+      "bytes": 1537186
     }
   },
   "upstream_full_export": {
-    "sha256": "7bec2a1ca88fd2c374bf6e6a7fc9fa22b3fb6b6cf49ab6a770b371c0a0134d73",
-    "bytes": 3971356,
+    "sha256": "84d93d34fc4cf550d35c5a47c360fd50cdca182969c6be74476c4d71b2e33553",
+    "bytes": 4175028,
     "published": false
   },
-  "kit_build": "20261126.023",
+  "kit_build": "20261129.024",
   "upstream_api_review": {
-    "actual_validation_source": "c959a381528b30aaa8499d53e419c10ca56f9fcf",
-    "actual_validation_tree": "f44fa59c81f1667f82f952bac598d61c22f0182a",
-    "final_metadata_source": "c959a381528b30aaa8499d53e419c10ca56f9fcf",
-    "final_metadata_tree": "f44fa59c81f1667f82f952bac598d61c22f0182a",
+    "actual_validation_source": "40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff",
+    "actual_validation_tree": "12bda4bc4d6409074acc7a678f7ba2d8e41e9cb6",
+    "final_metadata_source": "40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff",
+    "final_metadata_tree": "12bda4bc4d6409074acc7a678f7ba2d8e41e9cb6",
     "metadata_child_changed_paths": [],
-    "review_manifest_sha256": "49a436e1d95f3fec4f316b41ca26444561973d245704b32ea8ab0b4722bf546a",
-    "spec_delta_from_previous_binding": "Additive over 0.9.0-rc.26 (streamix_server#265 and #266): the client subset grows from 120 to 121 operations and the full specification from 389 to 390; apart from info.version both exports change the same 38 places (no administration change). New operation GET /media/removed (sxapi_list_media_removed_get): the works that left the catalogue at or after the required since (RFC 3339 with an offset, inclusive, compared at microsecond precision), oldest first, with limit 1..5000 (default 1000), an opaque cursor bound to the account, login and since, and an ETag; new schemas MediaRemovalPage (data, next_cursor, tracked_since: the list is complete from this instant), MediaRemoval (id, removed_at, reason deleted|unavailable) and MediaRemovalHistoryUnavailable (the 410 body: error.code const removed_history_unavailable plus tracked_since, null before the first sweep). Rows are kept limits.media_removed_retention_days days; visibility follows the work's content domain, not library grants, so a client ignores unknown IDs. POST /sessions: Session adds the required expires_at and the required, nullable refresh_token (stx_sxls_ plus 64 lowercase hex, rotating, shown once) and refresh_expires_at. POST /sessions/refresh: OwnCredentialRefresh.refresh_token also accepts the stx_sxls_ login refresh token (pattern ^stx_sx(rt|ls)_[0-9a-f]{64}$) and the 200 body becomes oneOf the unchanged OwnCredentialRefreshed or the new SessionRefreshed (access_token, token_type, expires_at, login_id, the next refresh_token of the chain and refresh_expires_at, 30 days and at most 365 days after the password login); the presented login token is spent, a repeat within 60 seconds while its successor is unused is answered again, and any other reuse revokes the chain. Media adds the required logos (at most 50 {lang, w, h}, one per stored TMDB logo language) and changes the has_logo description; GET and HEAD /media/{id}/images/{kind} add the optional language query parameter (kind=logo only, a BCP 47 tag of 1..35 bytes) and the Vary and Content-Language headers of 200 and 304. Capabilities features gain the required logo_languages, session_refresh and media_removed (const true), and limits gain the required media_removed_page_size_max (const 5000) and media_removed_retention_days (const 30). In OPERATIONS.json the operation is added and the typed_sdk_schema_sha256 of Session, OwnCredentialRefresh and Media change; SessionRefreshed, MediaRemoval, MediaRemovalPage and MediaRemovalHistoryUnavailable join that inventory because the Rust SDK now wraps them.",
-    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1271 source paths, all identical in the bound tree. The bound commit is the server master merge of streamix_server#273 (the 0.9.0-rc.27 integration of #269 and #267) and has the same tree as its head 790c56a901ac5de7667d03c84fe8f8671539f0cb, which passed the server repository's API documentation contract checks and the server integration CI on that pull request (release correctness and security, API documentation contracts, container CI with configuration, traceability; all green); on master the API documentation contract and container CI runs of the bound commit passed. The server pre-release tag v0.9.0-rc.27 points at the bound commit. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "review_manifest_sha256": "e9b2849fcaf3f5f27e95becba15f900938fdab83948bd0c3cd163c01b9360d32",
+    "spec_delta_from_previous_binding": "Additive over 0.9.0-rc.27 (streamix_server#266, #256, #242 and #250): the client subset grows from 121 to 130 operations and the full specification from 390 to 406; apart from info.version the client subset changes 60 places and the full specification 36 more in administration operations (seven new administrator analytics reads, administrator scopes, task types and administration descriptions; not published). New operation GET /events (sxapi_stream_events_get): a text/event-stream of the account's catalogue and state changes with the events ready, catalog, user_state, resync and shutdown; every catalog, user_state and resync event carries an id, and Last-Event-ID (or since, in the updated_since format) resumes up to limits.event_stream_catch_up_days back; a keepalive comment every limits.event_stream_keepalive_seconds, at most limits.event_stream_lifetime_seconds per stream and at most limits.event_streams_per_account_max open streams per account and instance (429 event_stream_limit); credentials only in the Authorization header. GET /media, /media/initials and /media/ids add adult_tags (1..8 of zh_sub, en_sub, uncensored, leak, decensor, ai_decensor, vr, 3d), adult_tags_mode (any|all, only with adult_tags) and adult_code (1..64 characters, any normalized spelling of a code or a prefix with a trailing *), all bound to the cursor, and search gains a description (it also matches adult codes and tag synonyms); GET /media/facets/{kind} and CatalogFacetPage.kind add adult_tags, with the CatalogFacet key and name descriptions extended. GET /users/me/recommendations adds scope (all, class:<movie|tv|anime|documentary|variety>, library:<id>, cluster:<id>) and a 404 for a library the caller cannot see; its 200 body becomes oneOf the unchanged PersonalRecommendations or the new TasteRecommendations. New operations GET and PUT /users/me/recommendation-settings, POST /users/me/recommendation-feedback, POST /users/me/recommendation-events, GET and DELETE /users/me/taste-profile, POST /users/me/taste-profile/delete and GET /users/me/taste-profile/export, with the new schemas RecommendationEvent, RecommendationEvents, RecommendationEventsResult, RecommendationFeedback, RecommendationFeedbackResult, RecommendationSettings, RecommendationSettingsPatch, TasteCluster, TasteClusterPart, TasteHidden, TasteProfile, TasteProfileClear, TasteProfileCleared, TasteProfileExport, TasteReason, TasteRecommendationItem and TasteRecommendations; the /users/me/settings descriptions add the recommend.enabled account setting. Descriptions only: in Nimbus private mode a folder disc is prepared when the private runtime serves disc members (features.disc_folder_files), the session then carrying the server's stx_sxdisc_ ticket for the disc routes (StreamTicket.ticket, POST /playback/sessions, POST /playback/sessions/{id}/tickets and the disc file GET and HEAD, with 409 source_unavailable for a member without MD5 or size and 429 at 512 member tickets); DolbyVisionFacts names the MP4 moov read and container_unsupported. Capabilities features gain the required adult_tag_search, event_stream and taste_profiles (const true), and limits gain the required event_streams_per_account_max (10), event_stream_keepalive_seconds (30), event_stream_lifetime_seconds (3300) and event_stream_catch_up_days (30). The tagged JSON reads grow from 64 to 67. In OPERATIONS.json nine operations are added and only the StreamTicket typed_sdk_schema_sha256 changes (the ticket description); the fields the Rust SDK reads are unchanged.",
+    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1325 source paths, all identical in the bound tree. The bound commit is the server master merge of streamix_server#279 (the 0.9.0-rc.28 integration) and has the same tree as its head ec59712cebb5ef87aa6d6a31117bd245b60bd319, which passed the server repository's checks on that pull request (release correctness and security, API documentation contracts, container CI with configuration, traceability; all green); on master the API documentation contract and container CI runs of the bound commit passed. No server tag for 0.9.0-rc.28 existed when this binding was made. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -42,12 +42,12 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_CREDENTIALS_LINKS_WORKSTATION",
-    "local_rust_tests": "PASSED_32_HOSTED_CI_RUN_45764679206",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_45764679206",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 45764679206 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit b4479a3b6223c6553480c7bd3518adcf353476cc passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 32 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261126.023.",
+    "local_rust_tests": "PENDING_HOSTED_CI",
+    "local_strict_clippy": "PENDING_HOSTED_CI",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy will come from this repository's GitHub-hosted CI (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on the pull request of Build 20261129.024, not a workstation; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
-    "rust_sources_and_cargo_inputs_changed": true,
+    "rust_sources_and_cargo_inputs_changed": false,
     "real_player_acceptance": "NOT_RUN",
     "package_or_tag_published": false
   }

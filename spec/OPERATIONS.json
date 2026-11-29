@@ -64,6 +64,11 @@
     },
     {
       "method": "GET",
+      "path": "/events",
+      "operation_id": "sxapi_stream_events_get"
+    },
+    {
+      "method": "GET",
       "path": "/folders",
       "operation_id": "sxapi_list_folders_get"
     },
@@ -558,6 +563,26 @@
       "operation_id": "sxapi_put_player_put"
     },
     {
+      "method": "POST",
+      "path": "/users/me/recommendation-events",
+      "operation_id": "sxapi_recommendation_events_post"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/recommendation-feedback",
+      "operation_id": "sxapi_recommendation_feedback_post"
+    },
+    {
+      "method": "GET",
+      "path": "/users/me/recommendation-settings",
+      "operation_id": "sxapi_recommendation_settings_get"
+    },
+    {
+      "method": "PUT",
+      "path": "/users/me/recommendation-settings",
+      "operation_id": "sxapi_put_recommendation_settings_put"
+    },
+    {
       "method": "GET",
       "path": "/users/me/recommendations",
       "operation_id": "sxapi_recommendations_get"
@@ -603,6 +628,26 @@
       "operation_id": "sxapi_terminate_terminate_post"
     },
     {
+      "method": "DELETE",
+      "path": "/users/me/taste-profile",
+      "operation_id": "sxapi_delete_taste_profile_query_delete"
+    },
+    {
+      "method": "GET",
+      "path": "/users/me/taste-profile",
+      "operation_id": "sxapi_taste_profile_get"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/taste-profile/delete",
+      "operation_id": "sxapi_delete_taste_profile_post"
+    },
+    {
+      "method": "GET",
+      "path": "/users/me/taste-profile/export",
+      "operation_id": "sxapi_export_taste_profile_get"
+    },
+    {
       "method": "GET",
       "path": "/users/me/usage",
       "operation_id": "sxapi_usage_get"
@@ -623,7 +668,7 @@
     "PlaybackRequest": "bfff1298b24839873db907ab734b6f512d786eee15b0152438a25e12b7fd9a45",
     "PlaybackSession": "ae79f51249b5329cdbadff875832c4973d484ae4964c2f8c490224acf81522ab",
     "PreparedPlayback": "6fe61f17d9b9d17d4189b50f879446ca03448704371f244ac6c4dae3fc092d2c",
-    "StreamTicket": "f720abe71b7fbdf7de6d641c1860d839c346e0cf44daddaf100c7f16856f0a47",
+    "StreamTicket": "c6c3d882165733e003a72a3ef09c5735ee6ae381528fc6bdf330d2218b0d1e6b",
     "PlaybackProgress": "7c8a0021c33f9ef98c68636e918376b8eca06df444cf7612eceb74b306b4a0fc",
     "ProgressAck": "cc77888575907c3acd79ae20776117a703e381358b3808cb8176e4b7d5ab1d6a",
     "SubtitleInventory": "35bbd92a3eeb4aa21eade51e2fe728b0e0a6f130b544fa9cb17c34b35c842751",

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "4b863c023eea6eceb00499142c257b6d03d9ff04",
+  "upstream_commit": "d13db85d25502d79906381e30b1631e5f5392fd6",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.28",
   "candidate_status": "UNRELEASED",
@@ -10,7 +10,7 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-01T13:20:01.393433+00:00",
+  "synchronized_at": "2026-12-01T16:53:07.166051+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
       "sha256": "c7bc3e5b818ddbf69fb3a57ed7fa6dc151def10685817f0f7e045f4193ae2e07",
@@ -24,14 +24,14 @@
   },
   "kit_build": "20261201.025",
   "upstream_api_review": {
-    "actual_validation_source": "4b863c023eea6eceb00499142c257b6d03d9ff04",
-    "actual_validation_tree": "ee42c4a0b4f20813c3ba6d1d36c86d2e3c7ef3c1",
-    "final_metadata_source": "4b863c023eea6eceb00499142c257b6d03d9ff04",
-    "final_metadata_tree": "ee42c4a0b4f20813c3ba6d1d36c86d2e3c7ef3c1",
+    "actual_validation_source": "d13db85d25502d79906381e30b1631e5f5392fd6",
+    "actual_validation_tree": "e5af55571976cf99f7ad314a9114dbcbcda7dd15",
+    "final_metadata_source": "d13db85d25502d79906381e30b1631e5f5392fd6",
+    "final_metadata_tree": "e5af55571976cf99f7ad314a9114dbcbcda7dd15",
     "metadata_child_changed_paths": [],
-    "review_manifest_sha256": "4d0814cfd527d06c648e4382ab99e3d1881478dbc1a5059e815a823ba55cb2f7",
+    "review_manifest_sha256": "bb7b367ce827bd5cde61d36eda488b30f6f0c06fa817c5671e95b3e3494d22e6",
     "spec_delta_from_previous_binding": "Additive over the previous binding 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff (0.9.0-rc.28, Build 20261129.001). The bound commit is the 0.9.0-rc.28 patch build (Build 20261201.001), which adds only streamix_server#343 phase 1 (PR #345); info.version is unchanged (0.9.0-rc.28). No operation is added (client subset 130, full specification 406); both documents change the same 24 places, none of them administration-only. New schema EpisodeExternalIds: the episode's own tmdb, tvdb and imdb (strings or null), all three keys required, never filled with the series' IDs; phase 1 fills tmdb for ordinary works only and tvdb and imdb stay null until a later server backfill. Episode, SeriesMetadataEpisode, ScheduledEpisode and SearchEpisode gain the required external_ids; PersonalResumeItem gains the required, nullable episode_external_ids (null on a movie row) and PersonalNextUpItem the required episode_external_ids. Capabilities features gain the required episode_external_ids (const true). The descriptions of nine operations change: GET /episodes, /episodes/missing, /episodes/upcoming, /episodes/{id}, /media/{id}/children, /series/{id}, /series/{id}/seasons/{season}, /users/me/next-up and /users/me/resume. OPERATIONS.json is unchanged and the fields the Rust SDK reads are unchanged. The two builds share the version string, so clients must test features.episode_external_ids, never the version.",
-    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1326 source paths, all identical in the bound tree (scripts/api_docs/check.py --base 03be50ad passed with the review gate on that tree). The bound commit is the head of the server branch hotfix/0.9.0-rc.28-b20261201.001: the deployed 0.9.0-rc.28 source 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff, PR #345 (03be50ad4d444bf7beee4713959d800dea789528) and one build commit that changes only BUILD in VERSION and documentation. The four OpenAPI documents are byte-identical to the PR #345 head, whose push runs of release correctness and security (46342924781) and API documentation contracts (46342924776) passed. The push runs of the bound commit (release correctness and security 46653253805, API documentation contracts 46653253733) had not finished when this binding was made. No server tag for this build existed. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1326 source paths, all identical in the bound tree. The bound commit is the build commit of the 0.9.0-rc.28 patch build (Build 20261201.001) on the server branch hotfix/0.9.0-rc.28-b20261201.001: the deployed 0.9.0-rc.28 source 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff, PR #345 (03be50ad4d444bf7beee4713959d800dea789528), a version commit (4b863c023eea6eceb00499142c257b6d03d9ff04) that changes only BUILD in VERSION and documentation, and one commit that only upgrades frontend dependencies (react-router, cross-spawn) for the npm advisories of 2026-12-01. The four OpenAPI documents are byte-identical to the PR #345 head, whose push runs of release correctness and security (46342924781) and API documentation contracts (46342924776) passed. The full push run of the bound commit (release correctness and security 46689154257) had not finished when this binding was made; no server tag for this build existed. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",

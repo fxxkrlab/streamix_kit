@@ -2010,7 +2010,7 @@
       "get": {
         "operationId": "sxapi_catalog_list_children_get",
         "summary": "Actual file-backed episode page",
-        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Only real currently file-backed episodes, stable season/episode/UUID keyset, parent/season-bound cursor. Season0 allowed. Legacy string parent parsing malformed404. Optional episode (#150) narrows season to that one episode number: it requires season (episode alone or negative400), a missing or metadata-only episode is an empty page (total 0), never 404, and the episode number binds the signed cursor (cursors without it keep their shape). Opaque HMAC-SHA256 cursor is domain-separated per media/children/seasons/versions and bound to the verified account, exact persistent original LOGIN UUID and auth_version plus this route's existing filters/resource/keyset. It is not an authorization token. Tampered, unsigned earlier-draft, other-route/account/LOGIN/generation or changed query cursors return400; restart from the first page. A fresh access token cannot extend an expired original LOGIN (401), and a new LOGIN cannot revive its cursor (400). Current grants and file inventory are rechecked independently on every page; page size/snapshot/response and existing cursor byte limits are unchanged. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Only real currently file-backed episodes, stable season/episode/UUID keyset, parent/season-bound cursor. Season0 allowed. Legacy string parent parsing malformed404. Optional episode (#150) narrows season to that one episode number: it requires season (episode alone or negative400), a missing or metadata-only episode is an empty page (total 0), never 404, and the episode number binds the signed cursor (cursors without it keep their shape). Opaque HMAC-SHA256 cursor is domain-separated per media/children/seasons/versions and bound to the verified account, exact persistent original LOGIN UUID and auth_version plus this route's existing filters/resource/keyset. It is not an authorization token. Tampered, unsigned earlier-draft, other-route/account/LOGIN/generation or changed query cursors return400; restart from the first page. A fresh access token cannot extend an expired original LOGIN (401), and a new LOGIN cannot revive its cursor (400). Current grants and file inventory are rechecked independently on every page; page size/snapshot/response and existing cursor byte limits are unchanged. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8206,7 +8206,7 @@
       "get": {
         "operationId": "sxapi_resume_get",
         "summary": "Read continue watching",
-        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. Rows: movies and other non-series works, and file-backed episodes of a visible series, whose canonical season_number0 state row has a saved position (position_ticks>0) and is neither played nor hidden from resume (hide_from_resume), the same row rule as ECAL Resume progress. A played item never appears. One row per movie or episode, never per version. position_ms=position_ticks/10000. duration_ms is the longest current file-backed version of that movie or episode, null when unknown. last_played_at is the state row updated_at, which favorite and other state edits also move. Order last_played_at descending then item UUID descending. No next-episode supplementation: see GET /users/me/next-up. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. Rows: movies and other non-series works, and file-backed episodes of a visible series, whose canonical season_number0 state row has a saved position (position_ticks>0) and is neither played nor hidden from resume (hide_from_resume), the same row rule as ECAL Resume progress. A played item never appears. One row per movie or episode, never per version. position_ms=position_ticks/10000. duration_ms is the longest current file-backed version of that movie or episode, null when unknown. last_played_at is the state row updated_at, which favorite and other state edits also move. Order last_played_at descending then item UUID descending. No next-episode supplementation: see GET /users/me/next-up. streamix_server#343: an episode row carries episode_external_ids, the episode's own {tmdb, tvdb, imdb} (Episode.external_ids); null on a movie row. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8413,7 +8413,7 @@
       "get": {
         "operationId": "sxapi_next_up_get",
         "summary": "Read next episodes",
-        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. One row per visible series with canonical season_number0 history on any of its episodes (played, or positive position), counting episodes whose file is gone. With an in-progress episode (unplayed, position>0), the furthest one by season and episode number is next when still current and file-backed, else the first current unplayed episode after it. Without one, the first current file-backed unplayed episode after the furthest played episode. Season 0 orders before season 1. Never restarts at the first episode: a series whose remaining episodes are all played or have no current file is omitted. The in-progress episode can also appear in GET /users/me/resume; deduplicate by episode_id. position_ms is that episode saved position (0 when none); duration_ms as in resume. last_played_at is the latest updated_at of the series history rows. Order last_played_at descending then series UUID descending. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. One row per visible series with canonical season_number0 history on any of its episodes (played, or positive position), counting episodes whose file is gone. With an in-progress episode (unplayed, position>0), the furthest one by season and episode number is next when still current and file-backed, else the first current unplayed episode after it. Without one, the first current file-backed unplayed episode after the furthest played episode. Season 0 orders before season 1. Never restarts at the first episode: a series whose remaining episodes are all played or have no current file is omitted. The in-progress episode can also appear in GET /users/me/resume; deduplicate by episode_id. position_ms is that episode saved position (0 when none); duration_ms as in resume. last_played_at is the latest updated_at of the series history rows. Order last_played_at descending then series UUID descending. streamix_server#343: an episode row carries episode_external_ids, the episode's own {tmdb, tvdb, imdb} (Episode.external_ids); null on a movie row. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -9932,7 +9932,7 @@
       "get": {
         "operationId": "sxapi_get_series_get",
         "summary": "Read actual visible series and retained episode metadata",
-        "description": "Independent original stx_sx_ client login/current AV, exact current ordinary/adult effective library predicate and authorized actual-file-backed nondeleted TV parent. Current roles/credentials/UHD deadline/grants rechecked after real query waits; query snapshot repeatable-read read-only, locks5s/statements15s; grant changes409/natural login-UHD expiry401. Nonnil UUIDs, unknown/hidden/non-TV/no-current-file parent404, malformed path/query400. No admin/native/ECAL bearer or HTTP forwarding, provider request, report/state/lease/job/settings mutation or new migration. Return bounded actual metadata id/name/original_name/overview/year/rating/timestamps and local protected SXAPI artwork references only, no upstream private URL/path/source identity; artwork link can return404 and does not claim successful image fetch. Metadata names/original/title2000UTF8bytes, overview64KiB and response2MiB, explicit budget invalid409 including matched page-excluded rows; no silent truncation. Rating only finite0..10 else null, unknown/negative runtime null. Metadata counts include real associated episodes even lacking eligible files, metadata-only parent without any current eligible file excluded. This series metadata observation differs from the existing file-only media children catalogue; record_available uses exact current parent/episode version, nondeleted file/notfolder/enabled source/fileexists/not superseded, not playback qualification or actual player start. Signed HMAC keyset binds original user/login/AV, normalized exact library/search or exact parent/season scope and full nameC+UUID or season/episode/UUID order. Max8192bytes;limit can change, different login/filter/parent/season/cross-list-detail scope400. Live membership/counts can change between pages; no frozen dataset. Strict closed query. Result series plus episodes Page (all seasons), exact associated metadata including season0. All matched episodes checked for valid nonnegative season/episode numbers and field budgets before response; ordered season ASC,episode ASC,id ASC. record_available_count is current eligible episode records, not number of files/physical plays. Full native unbounded episodes array becomes explicit pagination; actual episodes never invented. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original stx_sx_ client login/current AV, exact current ordinary/adult effective library predicate and authorized actual-file-backed nondeleted TV parent. Current roles/credentials/UHD deadline/grants rechecked after real query waits; query snapshot repeatable-read read-only, locks5s/statements15s; grant changes409/natural login-UHD expiry401. Nonnil UUIDs, unknown/hidden/non-TV/no-current-file parent404, malformed path/query400. No admin/native/ECAL bearer or HTTP forwarding, provider request, report/state/lease/job/settings mutation or new migration. Return bounded actual metadata id/name/original_name/overview/year/rating/timestamps and local protected SXAPI artwork references only, no upstream private URL/path/source identity; artwork link can return404 and does not claim successful image fetch. Metadata names/original/title2000UTF8bytes, overview64KiB and response2MiB, explicit budget invalid409 including matched page-excluded rows; no silent truncation. Rating only finite0..10 else null, unknown/negative runtime null. Metadata counts include real associated episodes even lacking eligible files, metadata-only parent without any current eligible file excluded. This series metadata observation differs from the existing file-only media children catalogue; record_available uses exact current parent/episode version, nondeleted file/notfolder/enabled source/fileexists/not superseded, not playback qualification or actual player start. Signed HMAC keyset binds original user/login/AV, normalized exact library/search or exact parent/season scope and full nameC+UUID or season/episode/UUID order. Max8192bytes;limit can change, different login/filter/parent/season/cross-list-detail scope400. Live membership/counts can change between pages; no frozen dataset. Strict closed query. Result series plus episodes Page (all seasons), exact associated metadata including season0. All matched episodes checked for valid nonnegative season/episode numbers and field budgets before response; ordered season ASC,episode ASC,id ASC. record_available_count is current eligible episode records, not number of files/physical plays. Full native unbounded episodes array becomes explicit pagination; actual episodes never invented. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -10139,7 +10139,7 @@
       "get": {
         "operationId": "sxapi_get_series_season_get",
         "summary": "Page exact-season retained metadata including specials",
-        "description": "Independent original stx_sx_ client login/current AV, exact current ordinary/adult effective library predicate and authorized actual-file-backed nondeleted TV parent. Current roles/credentials/UHD deadline/grants rechecked after real query waits; query snapshot repeatable-read read-only, locks5s/statements15s; grant changes409/natural login-UHD expiry401. Nonnil UUIDs, unknown/hidden/non-TV/no-current-file parent404, malformed path/query400. No admin/native/ECAL bearer or HTTP forwarding, provider request, report/state/lease/job/settings mutation or new migration. Return bounded actual metadata id/name/original_name/overview/year/rating/timestamps and local protected SXAPI artwork references only, no upstream private URL/path/source identity; artwork link can return404 and does not claim successful image fetch. Metadata names/original/title2000UTF8bytes, overview64KiB and response2MiB, explicit budget invalid409 including matched page-excluded rows; no silent truncation. Rating only finite0..10 else null, unknown/negative runtime null. Metadata counts include real associated episodes even lacking eligible files, metadata-only parent without any current eligible file excluded. This series metadata observation differs from the existing file-only media children catalogue; record_available uses exact current parent/episode version, nondeleted file/notfolder/enabled source/fileexists/not superseded, not playback qualification or actual player start. Signed HMAC keyset binds original user/login/AV, normalized exact library/search or exact parent/season scope and full nameC+UUID or season/episode/UUID order. Max8192bytes;limit can change, different login/filter/parent/season/cross-list-detail scope400. Live membership/counts can change between pages; no frozen dataset. Strict closed query. Exact path season>=0, including special0; valid parent with no metadata in that season returns200 empty page/zero counts. Other-season metadata is outside this endpoint population. Non-TV or invisible parent404 even if malicious client knows UUID. Related native singular-season array is a different paged DTO; no route rewriting, complete current combination/client/performance gate remains open. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original stx_sx_ client login/current AV, exact current ordinary/adult effective library predicate and authorized actual-file-backed nondeleted TV parent. Current roles/credentials/UHD deadline/grants rechecked after real query waits; query snapshot repeatable-read read-only, locks5s/statements15s; grant changes409/natural login-UHD expiry401. Nonnil UUIDs, unknown/hidden/non-TV/no-current-file parent404, malformed path/query400. No admin/native/ECAL bearer or HTTP forwarding, provider request, report/state/lease/job/settings mutation or new migration. Return bounded actual metadata id/name/original_name/overview/year/rating/timestamps and local protected SXAPI artwork references only, no upstream private URL/path/source identity; artwork link can return404 and does not claim successful image fetch. Metadata names/original/title2000UTF8bytes, overview64KiB and response2MiB, explicit budget invalid409 including matched page-excluded rows; no silent truncation. Rating only finite0..10 else null, unknown/negative runtime null. Metadata counts include real associated episodes even lacking eligible files, metadata-only parent without any current eligible file excluded. This series metadata observation differs from the existing file-only media children catalogue; record_available uses exact current parent/episode version, nondeleted file/notfolder/enabled source/fileexists/not superseded, not playback qualification or actual player start. Signed HMAC keyset binds original user/login/AV, normalized exact library/search or exact parent/season scope and full nameC+UUID or season/episode/UUID order. Max8192bytes;limit can change, different login/filter/parent/season/cross-list-detail scope400. Live membership/counts can change between pages; no frozen dataset. Strict closed query. Exact path season>=0, including special0; valid parent with no metadata in that season returns200 empty page/zero counts. Other-season metadata is outside this endpoint population. Non-TV or invisible parent404 even if malicious client knows UUID. Related native singular-season array is a different paged DTO; no route rewriting, complete current combination/client/performance gate remains open. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -13011,7 +13011,7 @@
       "get": {
         "operationId": "sxapi_search_search_episodes_get",
         "summary": "Search visible episodes by title",
-        "description": "RC12 #168. Current file-backed episodes (the episode itself needs a current file, as in GET /media/{id}/children) of series the caller can currently see, matched by the episode's own title, not the series name. Name rule (shared with GET /persons, GET /episodes, ECAL /Persons SearchTerm and ECAL Items SearchTerm with IncludeItemTypes=Person or Episode): a term with a run of three or more letters or digits matches names that contain it, ignoring case; a shorter term matches names that start with it. An ASCII term also forms a pinyin key from its letters and digits, lower-cased, with spaces and punctuation dropped: a key of three or more characters matches stored pinyin that contains it, a two-character key stored pinyin that starts with it, and a shorter key adds nothing. Percent, underscore and backslash are literal. Each arm reads its own index; matches are collected before access checks, and more than search_candidates_max (5000) of them returns 409 search_too_broad (use a longer term), never a partial page. Relevance: an exact name or pinyin key (ignoring case) first, then a name or key that starts with the term, then the other matches. Titles match through search keys with stored pinyin initials and full pinyin. A renamed title is found by its new name (and its new pinyin) after the pinyin backfill refreshes the key, normally within minutes; until then the episode matches neither title. Order: relevance, series name in byte order, series UUID, season, episode, UUID. Each item carries user_state: the requesting account's own stored state, read in one statement per page after the authorized page selection. Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file-backed parent count. Count and page read one repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Opaque HMAC cursor bound to the account, original login, the trimmed q and library_id; another term, library or route returns 400, limit may change. Unknown or duplicate query fields return 400.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "RC12 #168. Current file-backed episodes (the episode itself needs a current file, as in GET /media/{id}/children) of series the caller can currently see, matched by the episode's own title, not the series name. Name rule (shared with GET /persons, GET /episodes, ECAL /Persons SearchTerm and ECAL Items SearchTerm with IncludeItemTypes=Person or Episode): a term with a run of three or more letters or digits matches names that contain it, ignoring case; a shorter term matches names that start with it. An ASCII term also forms a pinyin key from its letters and digits, lower-cased, with spaces and punctuation dropped: a key of three or more characters matches stored pinyin that contains it, a two-character key stored pinyin that starts with it, and a shorter key adds nothing. Percent, underscore and backslash are literal. Each arm reads its own index; matches are collected before access checks, and more than search_candidates_max (5000) of them returns 409 search_too_broad (use a longer term), never a partial page. Relevance: an exact name or pinyin key (ignoring case) first, then a name or key that starts with the term, then the other matches. Titles match through search keys with stored pinyin initials and full pinyin. A renamed title is found by its new name (and its new pinyin) after the pinyin backfill refreshes the key, normally within minutes; until then the episode matches neither title. Order: relevance, series name in byte order, series UUID, season, episode, UUID. Each item carries user_state: the requesting account's own stored state, read in one statement per page after the authorized page selection. Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file-backed parent count. Count and page read one repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Opaque HMAC cursor bound to the account, original login, the trimmed q and library_id; another term, library or route returns 400, limit may change. Unknown or duplicate query fields return 400.  streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17878,7 +17878,7 @@
       "get": {
         "operationId": "sxapi_episode_schedule_upcoming_get",
         "summary": "Upcoming episodes without a file",
-        "description": "ECAL /Shows/Upcoming parity. Episodes with a stored air date and no current file of their own, under series the caller can see (a visible TV work with at least one current file). The air date is stored provider metadata, not a promise that a file will arrive. Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file (the GET /media rule). One repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Unknown or duplicate query fields return 400. Upcoming: air date today (UTC) or later, soonest first, then series, season, episode and UUID. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "ECAL /Shows/Upcoming parity. Episodes with a stored air date and no current file of their own, under series the caller can see (a visible TV work with at least one current file). The air date is stored provider metadata, not a promise that a file will arrive. Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file (the GET /media rule). One repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Unknown or duplicate query fields return 400. Upcoming: air date today (UTC) or later, soonest first, then series, season, episode and UUID. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -18116,7 +18116,7 @@
       "get": {
         "operationId": "sxapi_episode_schedule_missing_get",
         "summary": "Aired episodes without a file",
-        "description": "ECAL /Shows/Missing parity. Episodes with a stored air date and no current file of their own, under series the caller can see (a visible TV work with at least one current file). The air date is stored provider metadata, not a promise that a file will arrive. Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file (the GET /media rule). One repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Unknown or duplicate query fields return 400. Missing: air date before today (UTC), most recently aired first, then series, season, episode and UUID descending. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "ECAL /Shows/Missing parity. Episodes with a stored air date and no current file of their own, under series the caller can see (a visible TV work with at least one current file). The air date is stored provider metadata, not a promise that a file will arrive. Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file (the GET /media rule). One repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Unknown or duplicate query fields return 400. Missing: air date before today (UTC), most recently aired first, then series, season, episode and UUID descending. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -20645,7 +20645,7 @@
       "get": {
         "operationId": "sxapi_catalog_get_episode_get",
         "summary": "One file-backed episode by ID",
-        "description": "#210: the episode with this ID, the same Episode object GET /media/{id}/children lists (title, overview, air date, season and episode numbers, runtime_minutes, duration_ms, still, the account's user_state), for clients that hold only an episode_id (favorites, history, Version.episode_id). The ECAL /Items/{episode id} counterpart. The parent series must be visible to the account (library membership, adult/domain isolation, file inventory) and the episode must have a current file; unknown, hidden, metadata-only and malformed IDs are the same 404. media_id names the series for GET /media/{id}, its seasons and credits. Rechecks the account and grants after the read (409 authorization_changed). Static /episodes/upcoming and /episodes/missing are separate routes. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "#210: the episode with this ID, the same Episode object GET /media/{id}/children lists (title, overview, air date, season and episode numbers, runtime_minutes, duration_ms, still, the account's user_state), for clients that hold only an episode_id (favorites, history, Version.episode_id). The ECAL /Items/{episode id} counterpart. The parent series must be visible to the account (library membership, adult/domain isolation, file inventory) and the episode must have a current file; unknown, hidden, metadata-only and malformed IDs are the same 404. media_id names the series for GET /media/{id}, its seasons and credits. Rechecks the account and grants after the read (409 authorization_changed). Static /episodes/upcoming and /episodes/missing are separate routes. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -26132,6 +26132,7 @@
               "logo_languages",
               "session_refresh",
               "taste_profiles",
+              "episode_external_ids",
               "prefetch",
               "prefetch_user_agent_purpose",
               "prefetch_stream_limit_exempt",
@@ -26613,6 +26614,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "GET /users/me/recommendations?scope= and the taste-profile, recommendation-settings, -feedback and -events operations (#242)."
+              },
+              "episode_external_ids": {
+                "type": "boolean",
+                "const": true,
+                "description": "Every episode object carries external_ids and the resume / next-up rows episode_external_ids, the episode's own IDs (streamix_server#343)."
               },
               "prefetch": {
                 "type": "boolean",
@@ -27836,7 +27842,8 @@
           "runtime_minutes",
           "duration_ms",
           "still",
-          "rating"
+          "rating",
+          "external_ids"
         ],
         "properties": {
           "id": {
@@ -27932,6 +27939,57 @@
                 "exclusiveMinimum": 0,
                 "maximum": 10,
                 "description": "#210: the episode's own TMDB vote average (0-10, up to three decimals, the scale of Media.rating), matched by season and episode number within the stored season read. The server stores what the last TMDB /tv/{id}/season/{n} read returned for the season: the backfill_season_details task reads every season of a TMDB-bound series (new ones within about 10 minutes once the task is enabled, every season again after 30 days) and the episode-detail and ongoing-series refreshes store the seasons they read anyway. A stored read only counts while it belongs to the work's current TMDB binding: a series bound to another TMDB ID shows nothing until its seasons are read again. null while TMDB has no votes for the episode or the season was not read yet. ECAL shows the same value as the episode CommunityRating."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_ids": {
+            "$ref": "#/components/schemas/EpisodeExternalIds"
+          }
+        }
+      },
+      "EpisodeExternalIds": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tmdb",
+          "tvdb",
+          "imdb"
+        ],
+        "description": "streamix_server#343: the episode's own external IDs, the shape of Media.external_ids. Always the three keys; a key without a stored ID is null and is never filled with the series' ID. tmdb is the stored TMDB episode ID while the series is an ordinary work (null for PMMS works, as Media.external_ids); tvdb and imdb are null until episode IDs are backfilled (#343 phase 2).",
+        "properties": {
+          "tmdb": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,9}$",
+                "description": "TMDB episode ID."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tvdb": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,17}$",
+                "description": "TVDB episode ID; null until phase 2."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imdb": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^tt[0-9]+$",
+                "description": "IMDb episode ID; null until phase 2."
               },
               {
                 "type": "null"
@@ -31584,7 +31642,8 @@
           "episode_title",
           "position_ms",
           "duration_ms",
-          "last_played_at"
+          "last_played_at",
+          "episode_external_ids"
         ],
         "properties": {
           "media_id": {
@@ -31636,6 +31695,10 @@
           "last_played_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "episode_external_ids": {
+            "$ref": "#/components/schemas/EpisodeExternalIds",
+            "description": "streamix_server#343: the next episode's own external IDs."
           }
         }
       },
@@ -31798,7 +31861,8 @@
           "episode_title",
           "position_ms",
           "duration_ms",
-          "last_played_at"
+          "last_played_at",
+          "episode_external_ids"
         ],
         "properties": {
           "item_id": {
@@ -31885,6 +31949,17 @@
           "last_played_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "episode_external_ids": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EpisodeExternalIds"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "streamix_server#343: the episode's own external IDs; null on a movie row."
           }
         }
       },
@@ -34649,7 +34724,8 @@
           "runtime_minutes",
           "still",
           "series_poster",
-          "status"
+          "status",
+          "external_ids"
         ],
         "properties": {
           "id": {
@@ -34749,6 +34825,9 @@
               "upcoming",
               "missing"
             ]
+          },
+          "external_ids": {
+            "$ref": "#/components/schemas/EpisodeExternalIds"
           }
         }
       },
@@ -34822,6 +34901,9 @@
           },
           "user_state": {
             "$ref": "#/components/schemas/EpisodeUserState"
+          },
+          "external_ids": {
+            "$ref": "#/components/schemas/EpisodeExternalIds"
           }
         },
         "required": [
@@ -34833,7 +34915,8 @@
           "title",
           "air_date",
           "still",
-          "user_state"
+          "user_state",
+          "external_ids"
         ]
       },
       "SearchEpisodePage": {
@@ -35491,6 +35574,9 @@
           "artwork_url": {
             "type": "string",
             "pattern": "^/sxapi/v1/"
+          },
+          "external_ids": {
+            "$ref": "#/components/schemas/EpisodeExternalIds"
           }
         },
         "required": [
@@ -35504,7 +35590,8 @@
           "runtime_minutes",
           "created_at",
           "record_available",
-          "artwork_url"
+          "artwork_url",
+          "external_ids"
         ]
       },
       "SeriesMetadataEpisodePage": {

@@ -8,7 +8,7 @@
 
 ## 0.1.0-rc.3 — unreleased
 
-- Build 20261201.025 按服务器提交 `d13db85d25502d79906381e30b1631e5f5392fd6`（0.9.0-rc.28 的补丁构建 Build 20261201.001，分支 `hotfix/0.9.0-rc.28-b20261201.001`，尚未上线）同步播放器子集（完整规范只用来核对，不公开）。补丁构建的版本号仍是 0.9.0-rc.28，相对 RC28 原构建（`40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff`，Build 20261129.001）只多 streamix_server#343 一期，只增不删：
+- Build 20261201.025 按服务器提交 `d13db85d25502d79906381e30b1631e5f5392fd6`（0.9.0-rc.28 的补丁构建 Build 20261201.001，分支 `hotfix/0.9.0-rc.28-b20261201.001`，尚未正式发布）同步播放器子集（完整规范只用来核对，不公开）。补丁构建的版本号仍是 0.9.0-rc.28，相对 RC28 原构建（`40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff`，Build 20261129.001）只多 streamix_server#343 一期，只增不删：
   - 没有新操作：播放器子集仍是 130 个，完整规范仍是 406 个；两份规范都是同样的 24 处变化，没有只在完整规范里的管理接口变化。
   - 新结构 `EpisodeExternalIds`：单集自己的 `tmdb`、`tvdb`、`imdb`（字符串），三个键总是都在，没有的为 null，绝不拿剧的编号填；一期只有普通作品的 `tmdb` 有值，`tvdb`、`imdb` 等服务器以后回填。
   - `Episode`、`SeriesMetadataEpisode`、`ScheduledEpisode`、`SearchEpisode` 新增必有的 `external_ids`；继续观看的行 `PersonalResumeItem` 新增必有、可为 null（电影行）的 `episode_external_ids`，下一集的行 `PersonalNextUpItem` 新增必有的 `episode_external_ids`。涉及 `GET /episodes`（单集搜索）、`/episodes/missing`、`/episodes/upcoming`、`/episodes/{id}`、`/media/{id}/children`、`/series/{id}`、`/series/{id}/seasons/{season}`、`/users/me/next-up` 和 `/users/me/resume`，这 9 个操作的说明同步改写。

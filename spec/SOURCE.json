@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff",
+  "upstream_commit": "d13db85d25502d79906381e30b1631e5f5392fd6",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.28",
   "candidate_status": "UNRELEASED",
@@ -10,28 +10,28 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-11-29T06:49:54.558300+00:00",
+  "synchronized_at": "2026-12-01T19:00:32.422367+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "f293a8a95cacc931d5439ce0a8010f1d59b05d3e1804d7d66948f4a7616ac5b0",
-      "bytes": 1537186
+      "sha256": "c7bc3e5b818ddbf69fb3a57ed7fa6dc151def10685817f0f7e045f4193ae2e07",
+      "bytes": 1541607
     }
   },
   "upstream_full_export": {
-    "sha256": "84d93d34fc4cf550d35c5a47c360fd50cdca182969c6be74476c4d71b2e33553",
-    "bytes": 4175028,
+    "sha256": "6589c1621c47934933b541e6292c3d69c2fc9aae5ba810db79f3f146fc25b30b",
+    "bytes": 4179449,
     "published": false
   },
-  "kit_build": "20261129.024",
+  "kit_build": "20261201.025",
   "upstream_api_review": {
-    "actual_validation_source": "40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff",
-    "actual_validation_tree": "12bda4bc4d6409074acc7a678f7ba2d8e41e9cb6",
-    "final_metadata_source": "40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff",
-    "final_metadata_tree": "12bda4bc4d6409074acc7a678f7ba2d8e41e9cb6",
+    "actual_validation_source": "d13db85d25502d79906381e30b1631e5f5392fd6",
+    "actual_validation_tree": "e5af55571976cf99f7ad314a9114dbcbcda7dd15",
+    "final_metadata_source": "d13db85d25502d79906381e30b1631e5f5392fd6",
+    "final_metadata_tree": "e5af55571976cf99f7ad314a9114dbcbcda7dd15",
     "metadata_child_changed_paths": [],
-    "review_manifest_sha256": "e9b2849fcaf3f5f27e95becba15f900938fdab83948bd0c3cd163c01b9360d32",
-    "spec_delta_from_previous_binding": "Additive over 0.9.0-rc.27 (streamix_server#266, #256, #242 and #250): the client subset grows from 121 to 130 operations and the full specification from 390 to 406; apart from info.version the client subset changes 60 places and the full specification 36 more in administration operations (seven new administrator analytics reads, administrator scopes, task types and administration descriptions; not published). New operation GET /events (sxapi_stream_events_get): a text/event-stream of the account's catalogue and state changes with the events ready, catalog, user_state, resync and shutdown; every catalog, user_state and resync event carries an id, and Last-Event-ID (or since, in the updated_since format) resumes up to limits.event_stream_catch_up_days back; a keepalive comment every limits.event_stream_keepalive_seconds, at most limits.event_stream_lifetime_seconds per stream and at most limits.event_streams_per_account_max open streams per account and instance (429 event_stream_limit); credentials only in the Authorization header. GET /media, /media/initials and /media/ids add adult_tags (1..8 of zh_sub, en_sub, uncensored, leak, decensor, ai_decensor, vr, 3d), adult_tags_mode (any|all, only with adult_tags) and adult_code (1..64 characters, any normalized spelling of a code or a prefix with a trailing *), all bound to the cursor, and search gains a description (it also matches adult codes and tag synonyms); GET /media/facets/{kind} and CatalogFacetPage.kind add adult_tags, with the CatalogFacet key and name descriptions extended. GET /users/me/recommendations adds scope (all, class:<movie|tv|anime|documentary|variety>, library:<id>, cluster:<id>) and a 404 for a library the caller cannot see; its 200 body becomes oneOf the unchanged PersonalRecommendations or the new TasteRecommendations. New operations GET and PUT /users/me/recommendation-settings, POST /users/me/recommendation-feedback, POST /users/me/recommendation-events, GET and DELETE /users/me/taste-profile, POST /users/me/taste-profile/delete and GET /users/me/taste-profile/export, with the new schemas RecommendationEvent, RecommendationEvents, RecommendationEventsResult, RecommendationFeedback, RecommendationFeedbackResult, RecommendationSettings, RecommendationSettingsPatch, TasteCluster, TasteClusterPart, TasteHidden, TasteProfile, TasteProfileClear, TasteProfileCleared, TasteProfileExport, TasteReason, TasteRecommendationItem and TasteRecommendations; the /users/me/settings descriptions add the recommend.enabled account setting. Descriptions only: in Nimbus private mode a folder disc is prepared when the private runtime serves disc members (features.disc_folder_files), the session then carrying the server's stx_sxdisc_ ticket for the disc routes (StreamTicket.ticket, POST /playback/sessions, POST /playback/sessions/{id}/tickets and the disc file GET and HEAD, with 409 source_unavailable for a member without MD5 or size and 429 at 512 member tickets); DolbyVisionFacts names the MP4 moov read and container_unsupported. Capabilities features gain the required adult_tag_search, event_stream and taste_profiles (const true), and limits gain the required event_streams_per_account_max (10), event_stream_keepalive_seconds (30), event_stream_lifetime_seconds (3300) and event_stream_catch_up_days (30). The tagged JSON reads grow from 64 to 67. In OPERATIONS.json nine operations are added and only the StreamTicket typed_sdk_schema_sha256 changes (the ticket description); the fields the Rust SDK reads are unchanged.",
-    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1325 source paths, all identical in the bound tree. The bound commit is the server master merge of streamix_server#279 (the 0.9.0-rc.28 integration) and has the same tree as its head ec59712cebb5ef87aa6d6a31117bd245b60bd319, which passed the server repository's checks on that pull request (release correctness and security, API documentation contracts, container CI with configuration, traceability; all green); on master the API documentation contract and container CI runs of the bound commit passed. No server tag for 0.9.0-rc.28 existed when this binding was made. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "review_manifest_sha256": "bb7b367ce827bd5cde61d36eda488b30f6f0c06fa817c5671e95b3e3494d22e6",
+    "spec_delta_from_previous_binding": "Additive over the previous binding 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff (0.9.0-rc.28, Build 20261129.001). The bound commit is the 0.9.0-rc.28 patch build (Build 20261201.001), which adds only streamix_server#343 phase 1 (PR #345); info.version is unchanged (0.9.0-rc.28). No operation is added (client subset 130, full specification 406); both documents change the same 24 places, none of them administration-only. New schema EpisodeExternalIds: the episode's own tmdb, tvdb and imdb (strings or null), all three keys required, never filled with the series' IDs; phase 1 fills tmdb for ordinary works only and tvdb and imdb stay null until a later server backfill. Episode, SeriesMetadataEpisode, ScheduledEpisode and SearchEpisode gain the required external_ids; PersonalResumeItem gains the required, nullable episode_external_ids (null on a movie row) and PersonalNextUpItem the required episode_external_ids. Capabilities features gain the required episode_external_ids (const true). The descriptions of nine operations change: GET /episodes, /episodes/missing, /episodes/upcoming, /episodes/{id}, /media/{id}/children, /series/{id}, /series/{id}/seasons/{season}, /users/me/next-up and /users/me/resume. OPERATIONS.json is unchanged and the fields the Rust SDK reads are unchanged. The two builds share the version string, so clients must test features.episode_external_ids, never the version.",
+    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1326 source paths, all identical in the bound tree. The bound commit is the build commit of the 0.9.0-rc.28 patch build (Build 20261201.001) on the server branch hotfix/0.9.0-rc.28-b20261201.001: the deployed 0.9.0-rc.28 source 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff, PR #345 (03be50ad4d444bf7beee4713959d800dea789528), a version commit (4b863c023eea6eceb00499142c257b6d03d9ff04) that changes only BUILD in VERSION and documentation, and one commit that only upgrades frontend dependencies (react-router, cross-spawn) for the npm advisories of 2026-12-01. The four OpenAPI documents are byte-identical to the PR #345 head, whose push runs of release correctness and security (46342924781) and API documentation contracts (46342924776) passed. The full push runs of the bound commit, release correctness and security (46689154257) and API documentation contracts (46689154353), passed; no server tag for this build existed when this binding was made. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -42,9 +42,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_CREDENTIALS_LINKS_WORKSTATION",
-    "local_rust_tests": "PASSED_32_HOSTED_CI_RUN_46235956678",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_46235956678",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 46235956678 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 04d174d05b1920c48d07b16517d9fe65f6355bc9 passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 32 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261129.024.",
+    "local_rust_tests": "PASSED_32_HOSTED_CI_RUN_46726287155",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_46726287155",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 46726287155 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit cbe1164e6e65cc433a608dafa03458187c201e75 passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 32 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261201.025.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": false,

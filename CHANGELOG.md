@@ -17,7 +17,7 @@
 - `spec/OPERATIONS.json` 新增 4 个操作；`typed_sdk_schema_sha256` 里 `Media` 和 `PlaybackRequest` 的哈希变了。
 - 同步做法：原样运行 `tools/sync_spec.py` 的 `main()`（摘要核对、`contract.validate_pair`、版本核对，写出子集、`OPERATIONS.json` 和 `SOURCE.json`），只把它在 Windows 上替换文件失败的那一步换成先关闭临时文件再替换；工具本身没有改。
 - 文档：`docs/playback.md`（片前预告、进度条缩略图）、`docs/browsing.md`（季数、继续观看和下一集行的作品字段；带 `ETag` 的 JSON 读取 69 个）、`docs/errors.md`（403 `prerolls_disabled`、404 `trickplay_unavailable`）、`docs/versioning.md`（RC29 变化、Build 规则、版本检查和标签）、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README、spec README、`AGENTS.md` 和 `CONTRIBUTING.md` 更新。
-- 本机工作站：规范、类型契约、版本、凭据和链接检查、13 项检查测试通过，没有编译 Rust，也没有在本机跑 OpenAPI 3.1 校验。OpenAPI 校验和 Rust 结果来自本仓库 PR 的 GitHub 托管 CI，待记录。指定服务器检查、真实播放器验收和发包都未执行。
+- 本机工作站：规范、类型契约、版本、凭据和链接检查、13 项检查测试通过，没有编译 Rust，也没有在本机跑 OpenAPI 3.1 校验。本仓库的 GitHub 托管 runner 运行 46913461941 在提交 `b2e80f61` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）、33 项 Rust 测试（文档测试 0 项），以及同样的 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行。
 - 先前列在 Unreleased、随这个标签一起发布的仓库变化：
   - CI 改用 GitHub 托管 runner（用户 2026-11-26 决定：公开仓库可以免费用托管 runner，同步规范不用再占本机编译）。`.github/workflows/ci.yml` 在每个 PR、推送到 main 和手动触发时运行，`ubuntu-24.04` 上跑凭据、链接、规范、类型契约检查、检查测试、OpenAPI 3.1 校验，以及 Rust 1.98.0 的 `cargo check`、严格 Clippy、测试和文档测试；权限只有 `contents: read`，`actions/checkout` 钉在完整的提交 SHA。删掉了从未登记 runner 的 self-hosted job。`AGENTS.md` 和 `CONTRIBUTING.md` 改为：CI 用托管 runner，由 PR 自动触发，合并前必须全绿。
   - 公开仓库只保留播放器子集 `spec/sxapi-v1-client.openapi.json`（2026-11-15 负责人决定）：删掉完整规范 `spec/sxapi-v1.openapi.json`（含 194 个管理接口路径）。`tools/sync_spec.py` 仍然用服务器导出的完整规范核对子集逐字节一致，但只写子集；`SOURCE.json` 在 `upstream_full_export` 里记完整规范的 SHA256 和大小（`published: false`）。`tools/check_spec.py` 只校验子集，CI 不再校验完整规范。SDK 和播放器子集没有变化。

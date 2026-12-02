@@ -41,14 +41,14 @@
   },
   "current_build_validation": {
     "spec_sync": "COMPLETED",
-    "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_CREDENTIALS_LINKS_WORKSTATION",
-    "local_rust_tests": "PENDING_HOSTED_CI",
-    "local_strict_clippy": "PENDING_HOSTED_CI",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy will come from this repository's GitHub-hosted CI (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on the pull request of Build 20261203.001, not a workstation; no workstation Rust build is made.",
+    "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_WORKSTATION",
+    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_46913461941",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_46913461941",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 46913461941 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit b2e80f615cfabc25a0bba182ec70b92821b3d367 passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 33 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261203.001.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
-    "package_or_tag_published": false
+    "package_or_tag_published": "GIT_TAG_V0_1_0_RC_4_ON_MERGE_COMMIT_NO_PACKAGE_NO_RELEASE"
   }
 }

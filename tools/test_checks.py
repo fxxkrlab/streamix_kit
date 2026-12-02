@@ -1,11 +1,14 @@
 """Pure public data regression cases, executed in the repository CI."""
 
 import copy
+from pathlib import Path
+import tempfile
 import unittest
 
 from contract import read_document, validate_pair
 from check_credentials import QUERY_SECRET, PATH_SECRET, PRIVATE_PATH_SECRET, PRIVATE_DATA, REAL_TOKEN, METADATA_HEADER, METADATA_SECRET
 from check_sdk_contract import wire_kind
+from check_version import check as check_version
 
 
 def fixture():
@@ -92,6 +95,41 @@ class ContractChecks(unittest.TestCase):
         self.assertEqual(wire_kind({"anyOf": [{"type": "integer", "format": "int64"}, {"type": "null"}]}), "integer:int64|null")
         self.assertEqual(wire_kind({"$ref": "#/components/schemas/User"}), "ref:User")
         self.assertEqual(wire_kind({"type": "array", "maxItems": 50, "items": {"type": "object"}}), "array:object")
+
+
+def release_files(directory, version="1.2.3-rc.4", build="20261203.001", kit_build=None, cargo=None, locked=None, changelog=None):
+    """Write the version records of a minimal fictional repository."""
+    root = Path(directory)
+    (root / "spec").mkdir()
+    files = {
+        "VERSION": version + "\n",
+        "BUILD": build + "\n",
+        "spec/SOURCE.json": '{"kit_build": "%s"}\n' % (kit_build or build),
+        "Cargo.toml": '[workspace.package]\nversion = "%s"\n' % (cargo or version),
+        "Cargo.lock": "".join('[[package]]\nname = "%s"\nversion = "%s"\n\n' % (name, locked or version)
+                              for name in ["streamix-kit", "streamix-kit-example", "serde"]),
+        "CHANGELOG.md": changelog if changelog is not None else
+            "# Changelog\n\n## %s - 2026-12-03\n\n- Build %s.\n\n## 1.2.3-rc.3\n\n- Build 20261201.025.\n" % (version, build),
+    }
+    for name, text in files.items():
+        (root / name).write_bytes(text.encode())
+    return root
+
+
+class VersionChecks(unittest.TestCase):
+    def test_consistent_records_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertEqual(check_version(release_files(directory)), ("1.2.3-rc.4", "20261203.001"))
+
+    def test_each_disagreement_rejected(self):
+        for change in [{"kit_build": "20261203.002"}, {"cargo": "1.2.3-rc.3"}, {"locked": "1.2.3-rc.3"},
+                       {"build": "20261203.000"}, {"build": "20261302.001"}, {"build": "2026120.001"}, {"version": "1.2"},
+                       {"changelog": "# Changelog\n\n## 1.2.3-rc.4\n\n- Build 20261201.025.\n"},
+                       {"changelog": "# Changelog\n\n## 1.2.3-rc.40\n\n- Build 20261203.001.\n"},
+                       {"changelog": "# Changelog\n\n## 1.2.3-rc.4\n\n- Build 20261201.025.\n\n## 1.2.3-rc.3\n\n- Build 20261203.001.\n"}]:
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
+                with self.assertRaises(ValueError):
+                    check_version(release_files(directory, **change))
 
 
 if __name__ == "__main__":

@@ -6,8 +6,8 @@ SXAPI errors use `{"error":{"code":"…","message":"…"}}`. The synchronized sp
 | --- | --- |
 | 400 | Fix input, range or cursor; do not repeat the same invalid request. |
 | 401 | Stop using the failed credential; sign in or obtain a new permitted ticket through the proper original login. A 401 from `POST /sessions/refresh` means the refresh token is spent, expired or revoked: ask for the password, do not retry it. |
-| 403 | Current policy denies access; keep quota, adult/library access and concurrency checks intact. On a read with `STREAMIX-Grant` the `error.code` names the grant or download reason; see [preload grants and downloads](downloads.md). |
-| 404 | Unknown or hidden resource; do not reveal another user's resource existence. |
+| 403 | Current policy denies access; keep quota, adult/library access and concurrency checks intact. On a read with `STREAMIX-Grant` the `error.code` names the grant or download reason; see [preload grants and downloads](downloads.md). `prerolls_disabled` (server 0.9.0-rc.29): the administrator has pre-rolls off; check `features.prerolls` and play the movie without them. |
+| 404 | Unknown or hidden resource; do not reveal another user's resource existence. `trickplay_unavailable` (server 0.9.0-rc.29): the version has no progress-bar thumbnails; use the player's own frames or show the time only. |
 | 409 | Re-read current session/source or restart the catalog page; never invent progress or silently choose a different file. `recommendations_disabled` (server 0.9.0-rc.28): the account turned recommendations off; do not send feedback until it is on again. |
 | 410 | `GET /media/removed` only: `removed_history_unavailable`, the `since` is before the complete history (`tracked_since` in the body). Reconcile with `GET /media/ids`, then continue from that response's time. The SDK returns `Error::RemovedHistoryUnavailable`. |
 | 416 | Validate file representation and requested byte range. |

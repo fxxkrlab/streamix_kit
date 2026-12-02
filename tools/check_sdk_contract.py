@@ -19,7 +19,7 @@ EXPECTED = {
     "MediaPage": {"data": "array:ref:Media", "total": "integer:int64|null", "next_cursor": "null|string"},
     "VersionPage": {"data": "array:ref:Version", "total": "integer:int64", "next_cursor": "null|string"},
     "PlaybackProfile": {"containers": "array:string", "video_codecs": "array:string", "audio_codecs": "array:string", "max_bitrate_bps": "integer:int64|null", "allow_unverified": "boolean"},
-    "PlaybackRequest": {"media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "null|string:uuid", "profile": "ref:PlaybackProfile", "device_id": "null|string"},
+    "PlaybackRequest": {"media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "null|string:uuid", "profile": "ref:PlaybackProfile", "device_id": "null|string", "preroll_for": "null|string:uuid"},
     "PlaybackSession": {"session_id": "string:uuid", "media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "string:uuid", "mode": "const:direct_play", "compatibility": "string", "expires_at": "string:date-time"},
     "PreparedPlayback": {"session": "ref:PlaybackSession", "ticket": "ref:StreamTicket"},
     "StreamTicket": {"stream_path": "string", "ticket": "string", "header_name": "const:X-SXAPI-Stream-Ticket", "expires_at": "string:date-time"},

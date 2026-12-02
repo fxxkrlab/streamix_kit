@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Streamix SXAPI v1 — Player",
-    "version": "0.9.0-rc.28",
+    "version": "0.9.0-rc.29",
     "description": "Generated player-only view of the same release SXAPI v1 contract. Retained operations and referenced components are unchanged. OpenAPI info.version identifies the server release; capabilities.version identifies the SXAPI protocol. Presence is not runtime feature availability.",
     "x-nimbus-selected-hls-candidate": {
       "phase": "source-only-policy-capture-unavailable",
@@ -2461,7 +2461,7 @@
       "post": {
         "operationId": "sxapi_create_playback_session_post",
         "summary": "Prepare direct-file playback",
-        "description": "Rechecks the exact parent SXAPI login, current account and UHDAdmin expiry, ordinary/adult library membership, playback policy, exact media/episode/version/source-path binding and content revision. Does not wait for MediaInfo. Unknown facts require explicit profile.allow_unverified=true; known mismatches remain rejected. At most 32 active prepared sessions per user. A prepare that fails after its session is stored (the final recheck or the ticket, for example a refused private issuance) ends that session before returning the error, so it does not count toward the 32 (#251). Returns a session and initial 120-second stream ticket; preparation does not reserve a transfer lease or charge bytes. The session carries the selected file_size, bitrate_bps and content_revision, so a player needs no separate version-list request to open the stream. Off mode also starts a bounded background read of the selected file's first and last bytes into server memory (startup prefetch, Nimbus startup_head_mb/startup_tail_mb, default8MiB each), so the first ranges a player requests do not wait for the upstream first byte; the response does not wait for it, and it changes no authorization, admission or byte charge. #210: without version_id the default version is never a local extra or trailer; with the version_id of one (GET /media/{id}/extras) the session plays it. streamix#1950: without version_id the default version is never a disc; with the version_id of a disc version (Version.disc) the session plays that disc and session.disc says how to read it. A folder-disc session skips the startup prefetch. #250: in Nimbus private mode the version_id of a folder disc returns 409 disc_folder before any session is written or private ticket issued, unless the private runtime serves disc members (features.disc_folder_files true; the session then gets the Server's stx_sxdisc_ ticket for the disc routes); an image disc and an ordinary file are unchanged. #229: when the prepared version has no current complete MediaInfo (technical_status unknown, played with profile.allow_unverified=true), preparing the session also starts one detached background probe of that file. It is the same bounded probe ECAL PlaybackInfo runs (Google Drive sources only: 4 s, 8 MiB of the file head, at most 4 at once server-wide, one per user, 60 s cooldown after a failure), and the result is stored for every later reader: the next GET /media/{id}/versions or version detail shows the audio and subtitle tracks with technical_status verified. The response never waits for it, and the session itself is unchanged: its compatibility stays unverified even if the probe finishes first. Without an explicit version_id, the actual global media preferred_version_id ranks first among the existing eligible file/source/episode candidates, then quality_score/UUID. Incompatible preferred candidates fall back under the same profile checks; preference never grants access or file readiness. The first successful SXAPI account-authentication SQL freezes the minimum original JWT, persistent LOGIN and managed-account expiry in internal evidence bound to that same user/login/auth generation/JWT expiry. Preparation rechecks current authority and takes only the shorter deadline; an in-flight database renewal cannot prolong this request or revive an expired captured boundary. On the same uncommitted parent transaction connection, final preparation rechecks original identity, live grants, exact media/episode, enabled Nimbus, policy/quota, selected source facts and profile; selected media/source rows are locked and the original finite deadline is checked with the database clock after advisory/source-row waits and insertion/binding/update acknowledgement. A shorter current LOGIN/managed expiry tightens persisted parent deadlines before private binding. Denial rolls back the new parent/binding. Later renewed authority may prepare a separate new session. Post-COMMIT response, private SDK issuance and final output remain separate gates. This does not change credential serialization, Native/ECAL authentication or the separately required private SDK/Node acceptance. Private Nimbus mode: absent/off preserves the existing transport. Explicit remote or invalid/missing private runtime never falls back to signed SXAPI/provider bytes and returns sanitized503. A remote parent binds the exact original JWT fingerprint, immutable generation/profile/device/source facts and finite original deadlines when the parent is created. All private Range requests share the public parent admission key and byte ledger; HEAD does not reserve a transfer or charge bytes. The SDK and server composition require separately paired validation before enablement. Related to native POST /user/playback exact-version private issuance, not watch progress: supply its exact version_id plus the discovered media_id and episode_id where applicable. SXAPI keeps its own201 session/profile/short admission DTO and four-hour parent ceiling; native200/version-only input/native realm/twelve-hour ceiling remain independent. Explicit profile.allow_unverified=true permits missing/stale/partial MediaInfo without a provider lookup, while known mismatches remain rejected. Actual issue_sxapi and final original identity/SxapiParent checks are implemented host-port paths; private SDK/Node/GET/HEAD/Range/restart/client acceptance remains a separate required gate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. Device/client/User-Agent labels are retained on this verified login or preparation. Labels follow session_history_retention_days; no automatic replacement of previous logins. #175: preparing a session and renewing its ticket never take a concurrent-stream slot, for any purpose; only stream byte reads do. A session prepared by a preload keeps request_purpose prefetch until a playback request uses it.",
+        "description": "Rechecks the exact parent SXAPI login, current account and UHDAdmin expiry, ordinary/adult library membership, playback policy, exact media/episode/version/source-path binding and content revision. Does not wait for MediaInfo. Unknown facts require explicit profile.allow_unverified=true; known mismatches remain rejected. At most 32 active prepared sessions per user. A prepare that fails after its session is stored (the final recheck or the ticket, for example a refused private issuance) ends that session before returning the error, so it does not count toward the 32 (#251). Returns a session and initial 120-second stream ticket; preparation does not reserve a transfer lease or charge bytes. The session carries the selected file_size, bitrate_bps and content_revision, so a player needs no separate version-list request to open the stream. Off mode also starts a bounded background read of the selected file's first and last bytes into server memory (startup prefetch, Nimbus startup_head_mb/startup_tail_mb, default8MiB each), so the first ranges a player requests do not wait for the upstream first byte; the response does not wait for it, and it changes no authorization, admission or byte charge. #210: without version_id the default version is never a local extra or trailer; with the version_id of one (GET /media/{id}/extras) the session plays it. streamix#1950: without version_id the default version is never a disc; with the version_id of a disc version (Version.disc) the session plays that disc and session.disc says how to read it. A folder-disc session skips the startup prefetch. #250: in Nimbus private mode the version_id of a folder disc returns 409 disc_folder before any session is written or private ticket issued, unless the private runtime serves disc members (features.disc_folder_files true; the session then gets the Server's stx_sxdisc_ ticket for the disc routes); an image disc and an ordinary file are unchanged. #229: when the prepared version has no current complete MediaInfo (technical_status unknown, played with profile.allow_unverified=true), preparing the session also starts one detached background probe of that file. It is the same bounded probe ECAL PlaybackInfo runs (Google Drive sources only: 4 s, 8 MiB of the file head, at most 4 at once server-wide, one per user, 60 s cooldown after a failure), and the result is stored for every later reader: the next GET /media/{id}/versions or version detail shows the audio and subtitle tracks with technical_status verified. The response never waits for it, and the session itself is unchanged: its compatibility stays unverified even if the probe finishes first. Without an explicit version_id, the actual global media preferred_version_id ranks first among the existing eligible file/source/episode candidates, then quality_score/UUID. Incompatible preferred candidates fall back under the same profile checks; preference never grants access or file readiness. The first successful SXAPI account-authentication SQL freezes the minimum original JWT, persistent LOGIN and managed-account expiry in internal evidence bound to that same user/login/auth generation/JWT expiry. Preparation rechecks current authority and takes only the shorter deadline; an in-flight database renewal cannot prolong this request or revive an expired captured boundary. On the same uncommitted parent transaction connection, final preparation rechecks original identity, live grants, exact media/episode, enabled Nimbus, policy/quota, selected source facts and profile; selected media/source rows are locked and the original finite deadline is checked with the database clock after advisory/source-row waits and insertion/binding/update acknowledgement. A shorter current LOGIN/managed expiry tightens persisted parent deadlines before private binding. Denial rolls back the new parent/binding. Later renewed authority may prepare a separate new session. Post-COMMIT response, private SDK issuance and final output remain separate gates. This does not change credential serialization, Native/ECAL authentication or the separately required private SDK/Node acceptance. Private Nimbus mode: absent/off preserves the existing transport. Explicit remote or invalid/missing private runtime never falls back to signed SXAPI/provider bytes and returns sanitized503. A remote parent binds the exact original JWT fingerprint, immutable generation/profile/device/source facts and finite original deadlines when the parent is created. All private Range requests share the public parent admission key and byte ledger; HEAD does not reserve a transfer or charge bytes. The SDK and server composition require separately paired validation before enablement. Related to native POST /user/playback exact-version private issuance, not watch progress: supply its exact version_id plus the discovered media_id and episode_id where applicable. SXAPI keeps its own201 session/profile/short admission DTO and four-hour parent ceiling; native200/version-only input/native realm/twelve-hour ceiling remain independent. Explicit profile.allow_unverified=true permits missing/stale/partial MediaInfo without a provider lookup, while known mismatches remain rejected. Actual issue_sxapi and final original identity/SxapiParent checks are implemented host-port paths; private SDK/Node/GET/HEAD/Range/restart/client acceptance remains a separate required gate. streamix_server#280: optional preroll_for checks that the version is a pre-roll of that movie (GET /media/{id}/prerolls); until the administrator turns pre-rolls on (site setting preroll.allowed true; off by default) it is 403 prerolls_disabled. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. Device/client/User-Agent labels are retained on this verified login or preparation. Labels follow session_history_retention_days; no automatic replacement of previous logins. #175: preparing a session and renewing its ticket never take a concurrent-stream slot, for any purpose; only stream byte reads do. A session prepared by a preload keeps request_purpose prefetch until a playback request uses it.",
         "tags": [
           "SXAPI v1"
         ],
@@ -3865,7 +3865,7 @@
       "put": {
         "operationId": "sxapi_put_progress_put",
         "summary": "Report exact session progress",
-        "description": "Only the original SXAPI login can report to its active, unexpired session. Rechecks current account/UHDAdmin, library/domain, exact media/episode/version/path/revision and source eligibility. Positive per-session sequence; same sequence plus identical position/completed returns the original ack; a changed or lower sequence returns 409 progress_conflict. Gaps and backwards seeks with a newer sequence are allowed. Different sessions serialize item writes; last committed report supplies resume. completed defaults false; true marks watched once per false-to-true transition and clears stored resume, while the ack retains the submitted position. Report final progress before DELETE. These client reports do not authorize bytes or prove playback. Writes do not require Nimbus enabled or a bandwidth quota; prepare and streams retain their playback gates. #210: for a session that plays a local extra or trailer the report is checked and acknowledged as usual, but the work's resume point and played state are not written. In explicit private mode the current original JWT fingerprint must match the immutable private parent binding. Ending a bound parent cannot be reversed to revive issued capabilities. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #175: a preload request (User-Agent Streamix-Preload, or Sec-Purpose prefetch without Streamix-Play) is refused with 409 prefetch_not_recorded before any write: no progress, resume point, played state, history or playback statistic. Server-assigned item ownership orders playback reports across sessions. Superseded or unbound legacy reports retain diagnostic audit without overwriting a newer session or an explicit manual played/position edit. Authorized backward seeks remain valid; client timestamps and the maximum position do not decide ownership. This does not relax current account, credential, resource, source, revocation or quota checks. Wire fields and authentication are unchanged.",
+        "description": "Only the original SXAPI login can report to its active, unexpired session. Rechecks current account/UHDAdmin, library/domain, exact media/episode/version/path/revision and source eligibility. Positive per-session sequence; same sequence plus identical position/completed returns the original ack; a changed or lower sequence returns 409 progress_conflict. Gaps and backwards seeks with a newer sequence are allowed. Different sessions serialize item writes; last committed report supplies resume. completed defaults false; true marks watched once per false-to-true transition and clears stored resume, while the ack retains the submitted position. Report final progress before DELETE. These client reports do not authorize bytes or prove playback. Writes do not require Nimbus enabled or a bandwidth quota; prepare and streams retain their playback gates. #210: for a session that plays a local extra or trailer the report is checked and acknowledged as usual, but the work's resume point and played state are not written. In explicit private mode the current original JWT fingerprint must match the immutable private parent binding. Ending a bound parent cannot be reversed to revive issued capabilities. streamix_server#280: for a session of a local extra or trailer, or of an administrator intro work, the report is checked and acknowledged (state_revision is the unchanged item state) and nothing is recorded: no work state, no progress row, so no history entry, watch event, usage count or statistic, and no sequence conflict. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #175: a preload request (User-Agent Streamix-Preload, or Sec-Purpose prefetch without Streamix-Play) is refused with 409 prefetch_not_recorded before any write: no progress, resume point, played state, history or playback statistic. Server-assigned item ownership orders playback reports across sessions. Superseded or unbound legacy reports retain diagnostic audit without overwriting a newer session or an explicit manual played/position edit. Authorized backward seeks remain valid; client timestamps and the maximum position do not decide ownership. This does not relax current account, credential, resource, source, revocation or quota checks. Wire fields and authentication are unchanged.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8206,7 +8206,7 @@
       "get": {
         "operationId": "sxapi_resume_get",
         "summary": "Read continue watching",
-        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. Rows: movies and other non-series works, and file-backed episodes of a visible series, whose canonical season_number0 state row has a saved position (position_ticks>0) and is neither played nor hidden from resume (hide_from_resume), the same row rule as ECAL Resume progress. A played item never appears. One row per movie or episode, never per version. position_ms=position_ticks/10000. duration_ms is the longest current file-backed version of that movie or episode, null when unknown. last_played_at is the state row updated_at, which favorite and other state edits also move. Order last_played_at descending then item UUID descending. No next-episode supplementation: see GET /users/me/next-up. streamix_server#343: an episode row carries episode_external_ids, the episode's own {tmdb, tvdb, imdb} (Episode.external_ids); null on a movie row. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. Rows: movies and other non-series works, and file-backed episodes of a visible series, whose canonical season_number0 state row has a saved position (position_ticks>0) and is neither played nor hidden from resume (hide_from_resume), the same row rule as ECAL Resume progress. A played item never appears. One row per movie or episode, never per version. position_ms=position_ticks/10000. duration_ms is the longest current file-backed version of that movie or episode, null when unknown. last_played_at is the state row updated_at, which favorite and other state edits also move. Order last_played_at descending then item UUID descending. No next-episode supplementation: see GET /users/me/next-up. fxxkrlab/streamix#3213 G2: every row also carries its work's external_ids, has_logo, episode_count and season_count, the values of that work's Media (same rules, read once per page in the same snapshot), so a client can merge the rows of several servers without another request per row. streamix_server#343: an episode row carries episode_external_ids, the episode's own {tmdb, tvdb, imdb} (Episode.external_ids); null on a movie row. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8413,7 +8413,7 @@
       "get": {
         "operationId": "sxapi_next_up_get",
         "summary": "Read next episodes",
-        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. One row per visible series with canonical season_number0 history on any of its episodes (played, or positive position), counting episodes whose file is gone. With an in-progress episode (unplayed, position>0), the furthest one by season and episode number is next when still current and file-backed, else the first current unplayed episode after it. Without one, the first current file-backed unplayed episode after the furthest played episode. Season 0 orders before season 1. Never restarts at the first episode: a series whose remaining episodes are all played or have no current file is omitted. The in-progress episode can also appear in GET /users/me/resume; deduplicate by episode_id. position_ms is that episode saved position (0 when none); duration_ms as in resume. last_played_at is the latest updated_at of the series history rows. Order last_played_at descending then series UUID descending. streamix_server#343: an episode row carries episode_external_ids, the episode's own {tmdb, tvdb, imdb} (Episode.external_ids); null on a movie row. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client Bearer; no arbitrary user selection. Current original login/account generation/disabled/UHD expiry and catalog grants rechecked after bounded serialization before return. Existing catalog membership/current library/domain predicate reused, source-file inventory observed not guaranteed playback. 15s statement/5s lock budget,2MiB response maximum,private/no-store. One read-only repeatable-read SQL snapshot for count/page/time. Current grant changes409; infrastructure/error503, revocation401. Strict unknown/duplicate query fields and invalid limit/cursor400. HMAC keyset cursor binds original user/login/resource, tampered/cross-context400; page size can change; full timestamp/order fields retained. limit1..100/default30,limit+1 determines next page; current user state/inventory/grants/signals can change between pages, no export snapshot. Optional library_id narrows to one currently selected visible library (not visible or unknown404) and binds the cursor, so a cursor never continues a differently scoped queue. One row per visible series with canonical season_number0 history on any of its episodes (played, or positive position), counting episodes whose file is gone. With an in-progress episode (unplayed, position>0), the furthest one by season and episode number is next when still current and file-backed, else the first current unplayed episode after it. Without one, the first current file-backed unplayed episode after the furthest played episode. Season 0 orders before season 1. Never restarts at the first episode: a series whose remaining episodes are all played or have no current file is omitted. The in-progress episode can also appear in GET /users/me/resume; deduplicate by episode_id. position_ms is that episode saved position (0 when none); duration_ms as in resume. last_played_at is the latest updated_at of the series history rows. Order last_played_at descending then series UUID descending. fxxkrlab/streamix#3213 G2: every row also carries its work's external_ids, has_logo, episode_count and season_count, the values of that work's Media (same rules, read once per page in the same snapshot), so a client can merge the rows of several servers without another request per row. streamix_server#343: an episode row carries episode_external_ids, the episode's own {tmdb, tvdb, imdb} (Episode.external_ids); null on a movie row. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -16985,7 +16985,7 @@
       "get": {
         "operationId": "sxapi_list_account_settings_get",
         "summary": "Read own persisted account settings",
-        "description": "Independent current stx_sx_ client original login/AV/UHD only; no arbitrary target account or site/admin settings. Closed query/body. Persisted current-account key/value/category/updated_at, custom client data is stored and returned only to this account and is not authority or a runtime option. At most128 whole matched rows,16KiB serialized JSON per value,256KiB response/body; invalid legacy identity/categories, duplicates or whole budgets409, never truncate. Original-login/AV-bound HMAC collection revision over ordered actual rows/category/value/timestamps; cross-login/stale409, no permanent replay receipt. Shared actual user-preferences advisory lock serializes native/ECAL/SXAPI absent-row writes, current account/login/UHD checked after waits and before commit, including natural expiry. Known reserved values validated: stream_conflict_policy block_new|kick_old/null removes override, subtitle_language string<=32 UTF8 bytes/no controls/null removes override, player booleans true/false only, recommend.enabled (#242) JSON boolean only: false stops capturing the finished playbacks of this account into watch events and computing its taste signals, absent or true is on, display excludes unique current public active granted library UUIDs<=500 and canonical categories. Player uses actual shared canonical patch; library UUIDs normalized and hidden/foreign404 causes whole rollback. Other values are bounded custom JSON, unknown client keys confer no permissions. Atomic settings/audit/response; audit only login and count, no keys or values/secrets.15s per statement/5s lock, unavailable503; private/no-store. Stored preferences do not modify existing stream leases, increase policy limits, or activate unspecified custom runtime behavior. Native list/DTO and unbounded historical behavior differ; full client/combined/scale acceptance remains open.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client original login/AV/UHD only; no arbitrary target account or site/admin settings. Closed query/body. Persisted current-account key/value/category/updated_at, custom client data is stored and returned only to this account and is not authority or a runtime option. At most128 whole matched rows,16KiB serialized JSON per value,256KiB response/body; invalid legacy identity/categories, duplicates or whole budgets409, never truncate. Original-login/AV-bound HMAC collection revision over ordered actual rows/category/value/timestamps; cross-login/stale409, no permanent replay receipt. Shared actual user-preferences advisory lock serializes native/ECAL/SXAPI absent-row writes, current account/login/UHD checked after waits and before commit, including natural expiry. Known reserved values validated: stream_conflict_policy block_new|kick_old/null removes override, subtitle_language string<=32 UTF8 bytes/no controls/null removes override, player booleans true/false only, recommend.enabled (#242) JSON boolean only: false stops capturing the finished playbacks of this account into watch events and computing its taste signals, absent or true is on, display excludes unique current public active granted library UUIDs<=500 and canonical categories. Player uses actual shared canonical patch; library UUIDs normalized and hidden/foreign404 causes whole rollback. Other values are bounded custom JSON, unknown client keys confer no permissions. Atomic settings/audit/response; audit only login and count, no keys or values/secrets.15s per statement/5s lock, unavailable503; private/no-store. Stored preferences do not modify existing stream leases, increase policy limits, or activate unspecified custom runtime behavior. Native list/DTO and unbounded historical behavior differ; full client/combined/scale acceptance remains open.  streamix_server#280: preroll.enabled (JSON boolean, default false: the synced pre-roll switch, never a server filter), preroll.trailers (integer 0..10, default 2) and preroll.trailer_source (both, library or own, default both) are validated (400 otherwise, null included) and stored with category player; GET /media/{id}/prerolls reads them. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17125,7 +17125,7 @@
       "put": {
         "operationId": "sxapi_patch_account_settings_put",
         "summary": "Atomically patch own account settings",
-        "description": "Independent current stx_sx_ client original login/AV/UHD only; no arbitrary target account or site/admin settings. Closed query/body. Persisted current-account key/value/category/updated_at, custom client data is stored and returned only to this account and is not authority or a runtime option. At most128 whole matched rows,16KiB serialized JSON per value,256KiB response/body; invalid legacy identity/categories, duplicates or whole budgets409, never truncate. Original-login/AV-bound HMAC collection revision over ordered actual rows/category/value/timestamps; cross-login/stale409, no permanent replay receipt. Shared actual user-preferences advisory lock serializes native/ECAL/SXAPI absent-row writes, current account/login/UHD checked after waits and before commit, including natural expiry. Known reserved values validated: stream_conflict_policy block_new|kick_old/null removes override, subtitle_language string<=32 UTF8 bytes/no controls/null removes override, player booleans true/false only, recommend.enabled (#242) JSON boolean only: false stops capturing the finished playbacks of this account into watch events and computing its taste signals, absent or true is on, display excludes unique current public active granted library UUIDs<=500 and canonical categories. Player uses actual shared canonical patch; library UUIDs normalized and hidden/foreign404 causes whole rollback. Other values are bounded custom JSON, unknown client keys confer no permissions. Atomic settings/audit/response; audit only login and count, no keys or values/secrets.15s per statement/5s lock, unavailable503; private/no-store. Stored preferences do not modify existing stream leases, increase policy limits, or activate unspecified custom runtime behavior. Native list/DTO and unbounded historical behavior differ; full client/combined/scale acceptance remains open. Required1..64 unique key/value pairs, keys1..64 ASCII letters/digits/_.-; omitted keys retained, JSON null custom value stored. New result whole budget violation/audit/auth failure rolls back all writes. Known player/display keys normalized even if legacy category was user. Scalar wrong known type400; no supplied user_id or free category field. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client original login/AV/UHD only; no arbitrary target account or site/admin settings. Closed query/body. Persisted current-account key/value/category/updated_at, custom client data is stored and returned only to this account and is not authority or a runtime option. At most128 whole matched rows,16KiB serialized JSON per value,256KiB response/body; invalid legacy identity/categories, duplicates or whole budgets409, never truncate. Original-login/AV-bound HMAC collection revision over ordered actual rows/category/value/timestamps; cross-login/stale409, no permanent replay receipt. Shared actual user-preferences advisory lock serializes native/ECAL/SXAPI absent-row writes, current account/login/UHD checked after waits and before commit, including natural expiry. Known reserved values validated: stream_conflict_policy block_new|kick_old/null removes override, subtitle_language string<=32 UTF8 bytes/no controls/null removes override, player booleans true/false only, recommend.enabled (#242) JSON boolean only: false stops capturing the finished playbacks of this account into watch events and computing its taste signals, absent or true is on, display excludes unique current public active granted library UUIDs<=500 and canonical categories. Player uses actual shared canonical patch; library UUIDs normalized and hidden/foreign404 causes whole rollback. Other values are bounded custom JSON, unknown client keys confer no permissions. Atomic settings/audit/response; audit only login and count, no keys or values/secrets.15s per statement/5s lock, unavailable503; private/no-store. Stored preferences do not modify existing stream leases, increase policy limits, or activate unspecified custom runtime behavior. Native list/DTO and unbounded historical behavior differ; full client/combined/scale acceptance remains open. Required1..64 unique key/value pairs, keys1..64 ASCII letters/digits/_.-; omitted keys retained, JSON null custom value stored. New result whole budget violation/audit/auth failure rolls back all writes. Known player/display keys normalized even if legacy category was user. Scalar wrong known type400; no supplied user_id or free category field. streamix_server#280: preroll.enabled (JSON boolean, default false: the synced pre-roll switch, never a server filter), preroll.trailers (integer 0..10, default 2) and preroll.trailer_source (both, library or own, default both) are validated (400 otherwise, null included) and stored with category player; GET /media/{id}/prerolls reads them. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -24640,6 +24640,737 @@
         }
       ]
     },
+    "/media/{id}/prerolls": {
+      "get": {
+        "operationId": "sxapi_catalog_list_prerolls_get",
+        "summary": "Trailers and intros to play before a movie",
+        "description": "streamix_server#280, the Emby / Jellyfin Intros counterpart. Same visibility as GET /media/{id}/extras (unknown or hidden work 404, malformed ID 404). Movies and other non-series works: the local trailers, then every administrator intro that applies, in the site setting order. Series: an empty list. Online videos (GET /media/{id}/videos) never appear. Trailers, N = trailers: preroll.trailer_source=both (default, user decision 2026-11-29) lists up to N other movies' trailers, then the movie's own first trailer; library only the other movies' trailers; own up to N of the movie's own trailers in the extras order. Other movies' trailers: the first trailer (extras order) of each of up to N other visible ordinary movies with a current local trailer that the account has not played, in random order, chosen again on every request (an adult work gets none). Intros: the site setting preroll.intros lists works [{media_id, library_ids}] (at most 20); an intro applies to every movie (library_ids null) or to the movies of those libraries, never to itself, and is listed only while the account can see the intro work (RC29; intro works in hidden libraries need pre-roll session authorization, RC30). It plays its default version: the current main, non-disc version POST /playback/sessions picks without version_id; an intro work without one is left out. The account switch is reported but never filters the list. Pre-rolls are off by default: until the administrator turns them on (site setting preroll.allowed true; features.prerolls false until then) every movie gets an empty list, account_settings still reported. Rechecks the account and grants after the read (409 authorization_changed). One snapshot. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/catalog/prerolls.rs",
+          "handler": "list_prerolls"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrerollList"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "trailers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "description": "Trailers for this list; default the account setting preroll.trailers (default 2)."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "both",
+                "library",
+                "own"
+              ]
+            },
+            "description": "Where this list takes its trailers from; default the account setting preroll.trailer_source (default both). It applies to this request only and never changes the stored setting, which account_settings still reports. Any other value, and any other query parameter, is 400."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/media/{id}/versions/{version_id}/trickplay": {
+      "get": {
+        "operationId": "sxapi_catalog_get_trickplay_get",
+        "summary": "Progress-bar thumbnails of a version",
+        "description": "streamix_server#281. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. Until the RC30 generation pipeline every visible version answers so. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/catalog/trickplay.rs",
+          "handler": "get_trickplay"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trickplay"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/media/{id}/versions/{version_id}/trickplay/{width}/{sheet}": {
+      "get": {
+        "operationId": "sxapi_catalog_get_trickplay_sheet_get",
+        "summary": "One thumbnail sheet",
+        "description": "streamix_server#281. A JPEG sheet of Trickplay.tracks, with ETag and the image cache policy of GET /media/{id}/images/{kind}; If-None-Match returns 304. A width that is not listed or a sheet out of range is 404 trickplay_unavailable as well. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. Until the RC30 generation pipeline every visible version answers so. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/catalog/trickplay.rs",
+          "handler": "get_trickplay_sheet"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One JPEG sheet.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "width",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,4}$"
+            },
+            "description": "A width listed in Trickplay.tracks."
+          },
+          {
+            "name": "sheet",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,6}\\.jpg$"
+            },
+            "description": "<index>.jpg, the 0-based sheet index."
+          }
+        ]
+      },
+      "head": {
+        "operationId": "sxapi_catalog_get_trickplay_sheet_head",
+        "summary": "One thumbnail sheet",
+        "description": "streamix_server#281. A JPEG sheet of Trickplay.tracks, with ETag and the image cache policy of GET /media/{id}/images/{kind}; If-None-Match returns 304. A width that is not listed or a sheet out of range is 404 trickplay_unavailable as well. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. Until the RC30 generation pipeline every visible version answers so. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/catalog/trickplay.rs",
+          "handler": "get_trickplay_sheet"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One JPEG sheet.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol."
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175)."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "width",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,4}$"
+            },
+            "description": "A width listed in Trickplay.tracks."
+          },
+          {
+            "name": "sheet",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,6}\\.jpg$"
+            },
+            "description": "<index>.jpg, the 0-based sheet index."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/sessions/current/logout": {
       "parameters": [
         {
@@ -26132,7 +26863,12 @@
               "logo_languages",
               "session_refresh",
               "taste_profiles",
+              "media_season_count",
+              "watch_queue_work_facts",
+              "prerolls",
+              "trickplay",
               "episode_external_ids",
+              "device_links",
               "prefetch",
               "prefetch_user_agent_purpose",
               "prefetch_stream_limit_exempt",
@@ -26615,10 +27351,34 @@
                 "const": true,
                 "description": "GET /users/me/recommendations?scope= and the taste-profile, recommendation-settings, -feedback and -events operations (#242)."
               },
+              "media_season_count": {
+                "type": "boolean",
+                "description": "Every Media carries season_count (fxxkrlab/streamix#3213 G1).",
+                "const": true
+              },
+              "watch_queue_work_facts": {
+                "type": "boolean",
+                "description": "GET /users/me/resume and /users/me/next-up rows carry external_ids, has_logo, episode_count and season_count (fxxkrlab/streamix#3213 G2).",
+                "const": true
+              },
+              "prerolls": {
+                "type": "boolean",
+                "description": "GET /media/{id}/prerolls and the POST /playback/sessions preroll_for check (streamix_server#280), once the administrator has turned pre-rolls on. Off by default: false until the site setting preroll.allowed is true (until then every list is empty and preroll_for is 403 prerolls_disabled); do not offer pre-roll settings while false. Playing still requires playback."
+              },
+              "trickplay": {
+                "type": "boolean",
+                "description": "The server generates progress-bar thumbnails (streamix_server#281). False until the RC30 generation pipeline: the trickplay reads exist but every version answers trickplay_unavailable, so a client uses its own frames or shows the time only.",
+                "const": false
+              },
               "episode_external_ids": {
                 "type": "boolean",
                 "const": true,
                 "description": "Every episode object carries external_ids and the resume / next-up rows episode_external_ids, the episode's own IDs (streamix_server#343)."
+              },
+              "device_links": {
+                "type": "boolean",
+                "const": true,
+                "description": "POST /device-links and its token, renew, lookup, approve and deny operations (streamix_server#303)."
               },
               "prefetch": {
                 "type": "boolean",
@@ -26703,7 +27463,12 @@
               "event_stream_catch_up_days",
               "media_lookup_ids_max",
               "person_external_ids_max",
-              "prefetch_max_bytes_ceiling"
+              "prefetch_max_bytes_ceiling",
+              "device_link_ttl_seconds",
+              "device_link_poll_interval_seconds",
+              "device_link_validity_days_default",
+              "device_link_validity_days_min",
+              "device_link_validity_days_max"
             ],
             "properties": {
               "media_page_size_max": {
@@ -26965,6 +27730,26 @@
                 "format": "int64",
                 "const": 10737418240,
                 "description": "Largest prefetch_max_bytes a site setting or user override may hold (10 GiB, #175)."
+              },
+              "device_link_ttl_seconds": {
+                "type": "integer",
+                "const": 600
+              },
+              "device_link_poll_interval_seconds": {
+                "type": "integer",
+                "const": 2
+              },
+              "device_link_validity_days_default": {
+                "type": "integer",
+                "const": 90
+              },
+              "device_link_validity_days_min": {
+                "type": "integer",
+                "const": 30
+              },
+              "device_link_validity_days_max": {
+                "type": "integer",
+                "const": 365
               }
             }
           },
@@ -29162,7 +29947,8 @@
           "has_backdrop",
           "best_version",
           "version_count",
-          "logos"
+          "logos",
+          "season_count"
         ],
         "properties": {
           "id": {
@@ -29584,6 +30370,19 @@
                 }
               }
             }
+          },
+          "season_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "fxxkrlab/streamix#3213 G1, the ECAL ChildCount counterpart. Ordinary TV only: the distinct season numbers (season 0 and up) of the episodes with a current file, read in the same pass as episode_count, so it equals the total of GET /media/{id}/seasons. Null for movies, other works and PMMS works. Not a provider season total."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -30758,7 +31557,8 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
-            }
+            },
+            "description": "Stored metadata, not authority: current account grants authorize. Helper credentials minted by a device link (streamix_server#303) carry [\"sxapi.client\",\"streamix.helper\"]."
           },
           "revision": {
             "type": "string",
@@ -31643,6 +32443,10 @@
           "position_ms",
           "duration_ms",
           "last_played_at",
+          "external_ids",
+          "has_logo",
+          "episode_count",
+          "season_count",
           "episode_external_ids"
         ],
         "properties": {
@@ -31695,6 +32499,87 @@
           "last_played_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "external_ids": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tmdb",
+                  "imdb",
+                  "tvdb"
+                ],
+                "properties": {
+                  "tmdb": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "imdb": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^tt[0-9]+$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tvdb": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_logo": {
+            "type": "boolean",
+            "description": "The work's Media.has_logo, by the same rule."
+          },
+          "episode_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "TV only: distinct current file-backed episode IDs; alternate versions do not add episodes. Not provider total or remote availability."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "fxxkrlab/streamix#3213 G1, the ECAL ChildCount counterpart. Ordinary TV only: the distinct season numbers (season 0 and up) of the episodes with a current file, read in the same pass as episode_count, so it equals the total of GET /media/{id}/seasons. Null for movies, other works and PMMS works. Not a provider season total."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "episode_external_ids": {
             "$ref": "#/components/schemas/EpisodeExternalIds",
@@ -31862,6 +32747,10 @@
           "position_ms",
           "duration_ms",
           "last_played_at",
+          "external_ids",
+          "has_logo",
+          "episode_count",
+          "season_count",
           "episode_external_ids"
         ],
         "properties": {
@@ -31949,6 +32838,87 @@
           "last_played_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "external_ids": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tmdb",
+                  "imdb",
+                  "tvdb"
+                ],
+                "properties": {
+                  "tmdb": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "imdb": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^tt[0-9]+$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tvdb": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_logo": {
+            "type": "boolean",
+            "description": "The work's Media.has_logo, by the same rule."
+          },
+          "episode_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "TV only: distinct current file-backed episode IDs; alternate versions do not add episodes. Not provider total or remote availability."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "season_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "fxxkrlab/streamix#3213 G1, the ECAL ChildCount counterpart. Ordinary TV only: the distinct season numbers (season 0 and up) of the episodes with a current file, read in the same pass as episode_count, so it equals the total of GET /media/{id}/seasons. Null for movies, other works and PMMS works. Not a provider season total."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "episode_external_ids": {
             "anyOf": [
@@ -32204,6 +33174,18 @@
               }
             ],
             "description": "Optional descriptive client device label, bounded to 256 UTF-8 bytes and no Unicode control character. It never authenticates or grants access; original login/token state remains authoritative."
+          },
+          "preroll_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "description": "streamix_server#280: the movie this session plays a pre-roll for. version_id is required and episode_id prohibited (400); a series is 400. The movie must be visible, and the version of media_id must be one of its pre-rolls: a current local trailer of a visible work, or a current main version of an administrator intro that applies to the movie (404 otherwise). The session is an ordinary session of media_id with the same tickets, header credentials and Range. The server marks the session as a pre-roll after this check: its stream bytes are recorded as pre-roll usage and are not charged to the account's monthly traffic, on the public path and on the Nimbus private output port alike. Stream limits, revocation and deadlines are unchanged, and an account whose monthly traffic is already used up is refused like for any other session."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -33515,6 +34497,110 @@
               "unsupported"
             ],
             "description": "What preparing this session did about missing MediaInfo (#229). not_needed: the version already has current complete facts. started: a background probe of the file was started; re-read the version later to see its tracks (the probe can still be skipped or fail: another probe of the same file or user is running, the source is not Google Drive, or the read failed). busy: the server already has 8 such probes pending, none was started. unsupported: a disc version, which is never probed."
+          }
+        }
+      },
+      "Preroll": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "media_id",
+          "media_name",
+          "title",
+          "version"
+        ],
+        "description": "streamix_server#280: one trailer or administrator intro to play before a movie.",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "trailer",
+              "intro"
+            ],
+            "description": "trailer: a local trailer file (kind trailer of GET /media/{id}/extras). intro: the default version of an administrator intro work."
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The work the version belongs to: the media_id of POST /playback/sessions. With library trailers it is another movie."
+          },
+          "media_name": {
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Title from the file name, the rule of MediaExtra.title (extension and Emby suffix removed); null when nothing is left. Show a trailer or intro label then."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version",
+            "description": "The same object GET /media/{id}/versions returns; duration_secs is the length, version.id the version_id."
+          }
+        }
+      },
+      "PrerollAccountSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "trailers",
+          "trailer_source"
+        ],
+        "description": "The account settings preroll.enabled, preroll.trailers and preroll.trailer_source (absent or invalid stored values read as the defaults).",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "preroll.enabled, default false: the synced switch. The server never filters on it; clients use it as the default of their own switch."
+          },
+          "trailers": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "preroll.trailers, default 2."
+          },
+          "trailer_source": {
+            "type": "string",
+            "enum": [
+              "both",
+              "library",
+              "own"
+            ],
+            "description": "preroll.trailer_source, default both."
+          }
+        }
+      },
+      "PrerollList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total",
+          "account_settings"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 31,
+            "items": {
+              "$ref": "#/components/schemas/Preroll"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "account_settings": {
+            "$ref": "#/components/schemas/PrerollAccountSettings"
           }
         }
       },
@@ -37228,6 +38314,109 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "Trickplay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version_id",
+          "content_revision",
+          "generated_at",
+          "interval_ms",
+          "duration_ms",
+          "tracks"
+        ],
+        "description": "streamix_server#281: progress-bar thumbnails of one version. Thumbnail i covers [i*interval_ms, (i+1)*interval_ms); it is on sheet i div (columns*rows), at index k = i mod (columns*rows), top-left x = (k mod columns)*width, y = (k div columns)*height.",
+        "properties": {
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Version.content_revision the thumbnails were made from."
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "interval_ms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/TrickplayTrack"
+            },
+            "description": "One per thumbnail width, by width ascending."
+          }
+        }
+      },
+      "TrickplayTrack": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "width",
+          "height",
+          "columns",
+          "rows",
+          "thumbnail_count",
+          "sheet_count",
+          "format",
+          "sheet_path"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Thumbnail width in pixels."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Thumbnail height in pixels, from the picture aspect ratio."
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "thumbnail_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sheet_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The last sheet may be partly filled."
+          },
+          "format": {
+            "const": "jpeg"
+          },
+          "sheet_path": {
+            "type": "string",
+            "description": "Path template of the sheets; replace {sheet} with the 0-based sheet index."
           }
         }
       },

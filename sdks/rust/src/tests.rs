@@ -107,7 +107,7 @@ fn end_step() -> Step {
 }
 
 fn playback_request() -> PlaybackRequest {
-    PlaybackRequest { media_id:Uuid::parse_str("33333333-3333-4333-8333-333333333333").unwrap(), episode_id:None, version_id:None, profile:PlaybackProfile::default(), device_id:None }
+    PlaybackRequest { media_id:Uuid::parse_str("33333333-3333-4333-8333-333333333333").unwrap(), episode_id:None, version_id:None, profile:PlaybackProfile::default(), device_id:None, preroll_for:None }
 }
 
 #[test]
@@ -571,4 +571,36 @@ async fn logo_language_is_sent_only_with_the_discovered_feature() {
     let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
     assert!(matches!(login.logo(media,Some("en"),1024).await,Err(Error::UnsupportedFeature)));
     task.join().unwrap();
+}
+
+#[tokio::test]
+async fn preroll_session_names_its_movie_only_with_the_feature() {
+    let movie = Uuid::parse_str("66666666-6666-4666-8666-666666666666").unwrap();
+    let mut request = playback_request();
+    request.preroll_for = Some(movie);
+    let (client,task) = server(vec![discovery_with(&["prerolls"]),login_step(),discovery_with(&["prerolls"]),prepared(),end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    // A pre-roll names one listed version and never an episode; both fail before any request.
+    assert!(matches!(login.prepare(&request).await,Err(Error::InvalidInput)));
+    request.version_id = Some(Uuid::parse_str("44444444-4444-4444-8444-444444444444").unwrap());
+    request.episode_id = Some(movie);
+    assert!(matches!(login.prepare(&request).await,Err(Error::InvalidInput)));
+    request.episode_id = None;
+    let wire = serde_json::to_value(&request).unwrap();
+    assert_eq!(wire["preroll_for"],movie.to_string());
+    let document: Value = serde_json::from_str(include_str!("../../../spec/sxapi-v1-client.openapi.json")).unwrap();
+    let schemas = &document["components"]["schemas"];
+    let properties = schemas["PlaybackRequest"]["properties"].as_object().unwrap();
+    assert!(wire.as_object().unwrap().keys().all(|key|properties.contains_key(key)));
+    assert_eq!(schemas["Capabilities"]["properties"]["features"]["properties"]["prerolls"]["type"],"boolean");
+    let mut playback = login.prepare(&request).await.unwrap();
+    playback.end().await.unwrap();
+    task.join().unwrap();
+    // While the administrator has pre-rolls off the session is not prepared at all.
+    let (client,task) = server(vec![discovery(),login_step(),discovery()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    assert!(matches!(login.prepare(&request).await,Err(Error::UnsupportedFeature)));
+    task.join().unwrap();
+    // An ordinary session never sends the member.
+    assert!(serde_json::to_value(playback_request()).unwrap().get("preroll_for").is_none());
 }

@@ -154,6 +154,14 @@ pub struct PlaybackRequest {
     pub profile: PlaybackProfile,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device_id: Option<String>,
+    /// The movie this session plays a pre-roll for (server 0.9.0-rc.29, `features.prerolls`).
+    ///
+    /// Set it only for an entry of `GET /media/{id}/prerolls` of that movie: `media_id` and
+    /// `version_id` are then the trailer's or intro's work and version, and `episode_id` stays
+    /// `None`. The server checks that the version is one of the movie's pre-rolls and does not
+    /// charge the stream to the account's monthly traffic; `None` for every ordinary session.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preroll_for: Option<Uuid>,
 }
 
 /// Bound playback session. No transport credential is exposed by this model.

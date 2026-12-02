@@ -2,36 +2,36 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "d13db85d25502d79906381e30b1631e5f5392fd6",
+  "upstream_commit": "31e0acbf5cdc84814dc0332b0a5d48957a306e75",
   "upstream_release": null,
-  "intended_server_version": "0.9.0-rc.28",
+  "intended_server_version": "0.9.0-rc.29",
   "candidate_status": "UNRELEASED",
   "compatibility_status": "NOT_VALIDATED",
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-01T19:00:32.422367+00:00",
+  "synchronized_at": "2026-12-02T15:06:14.854501+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "c7bc3e5b818ddbf69fb3a57ed7fa6dc151def10685817f0f7e045f4193ae2e07",
-      "bytes": 1541607
+      "sha256": "50fc0a24af99cdb4879912b211ec761c40ff7e66494fc4525a8a0e8dc6602221",
+      "bytes": 1589471
     }
   },
   "upstream_full_export": {
-    "sha256": "6589c1621c47934933b541e6292c3d69c2fc9aae5ba810db79f3f146fc25b30b",
-    "bytes": 4179449,
+    "sha256": "1cbb8791aacb6c9ba30be5077975f6b744e1e82599450a17b67ba7bd1c2f4933",
+    "bytes": 4275367,
     "published": false
   },
-  "kit_build": "20261201.025",
+  "kit_build": "20261203.001",
   "upstream_api_review": {
-    "actual_validation_source": "d13db85d25502d79906381e30b1631e5f5392fd6",
-    "actual_validation_tree": "e5af55571976cf99f7ad314a9114dbcbcda7dd15",
-    "final_metadata_source": "d13db85d25502d79906381e30b1631e5f5392fd6",
-    "final_metadata_tree": "e5af55571976cf99f7ad314a9114dbcbcda7dd15",
+    "actual_validation_source": "31e0acbf5cdc84814dc0332b0a5d48957a306e75",
+    "actual_validation_tree": "757fe1b71e1972c282c835ec6037dde67b1e72d5",
+    "final_metadata_source": "31e0acbf5cdc84814dc0332b0a5d48957a306e75",
+    "final_metadata_tree": "757fe1b71e1972c282c835ec6037dde67b1e72d5",
     "metadata_child_changed_paths": [],
-    "review_manifest_sha256": "bb7b367ce827bd5cde61d36eda488b30f6f0c06fa817c5671e95b3e3494d22e6",
-    "spec_delta_from_previous_binding": "Additive over the previous binding 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff (0.9.0-rc.28, Build 20261129.001). The bound commit is the 0.9.0-rc.28 patch build (Build 20261201.001), which adds only streamix_server#343 phase 1 (PR #345); info.version is unchanged (0.9.0-rc.28). No operation is added (client subset 130, full specification 406); both documents change the same 24 places, none of them administration-only. New schema EpisodeExternalIds: the episode's own tmdb, tvdb and imdb (strings or null), all three keys required, never filled with the series' IDs; phase 1 fills tmdb for ordinary works only and tvdb and imdb stay null until a later server backfill. Episode, SeriesMetadataEpisode, ScheduledEpisode and SearchEpisode gain the required external_ids; PersonalResumeItem gains the required, nullable episode_external_ids (null on a movie row) and PersonalNextUpItem the required episode_external_ids. Capabilities features gain the required episode_external_ids (const true). The descriptions of nine operations change: GET /episodes, /episodes/missing, /episodes/upcoming, /episodes/{id}, /media/{id}/children, /series/{id}, /series/{id}/seasons/{season}, /users/me/next-up and /users/me/resume. OPERATIONS.json is unchanged and the fields the Rust SDK reads are unchanged. The two builds share the version string, so clients must test features.episode_external_ids, never the version.",
-    "scope": "The review record at the bound commit (docs/api/review-manifest.json) hashes 1326 source paths, all identical in the bound tree. The bound commit is the build commit of the 0.9.0-rc.28 patch build (Build 20261201.001) on the server branch hotfix/0.9.0-rc.28-b20261201.001: the deployed 0.9.0-rc.28 source 40e5dfbf4d3f783e45aaa94a0fa3800fee0502ff, PR #345 (03be50ad4d444bf7beee4713959d800dea789528), a version commit (4b863c023eea6eceb00499142c257b6d03d9ff04) that changes only BUILD in VERSION and documentation, and one commit that only upgrades frontend dependencies (react-router, cross-spawn) for the npm advisories of 2026-12-01. The four OpenAPI documents are byte-identical to the PR #345 head, whose push runs of release correctness and security (46342924781) and API documentation contracts (46342924776) passed. The full push runs of the bound commit, release correctness and security (46689154257) and API documentation contracts (46689154353), passed; no server tag for this build existed when this binding was made. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "review_manifest_sha256": "df269203b2c4664f5526312575e0579f64561e0a971e4adb98b9a582b90613e9",
+    "spec_delta_from_previous_binding": "Additive over the previous binding d13db85d25502d79906381e30b1631e5f5392fd6 (the 0.9.0-rc.28 patch build, Build 20261201.001). The client subset grows from 130 to 134 operations and the full specification from 406 to 416. Apart from info.version the client subset changes 40 places, and the full specification changes 27 more outside the player subset (not published). New operations: GET /media/{id}/prerolls (streamix_server#280: PrerollList with Preroll and PrerollAccountSettings, the trailers and administrator intros to play before a movie), GET /media/{id}/versions/{version_id}/trickplay and GET|HEAD /media/{id}/versions/{version_id}/trickplay/{width}/{sheet} (streamix_server#281: Trickplay and TrickplayTrack, progress-bar thumbnail sheets; every visible version answers 404 trickplay_unavailable until the server's generation pipeline ships). PlaybackRequest gains the optional, nullable preroll_for (403 prerolls_disabled while pre-rolls are off). Media gains the required, nullable season_count; PersonalResumeItem and PersonalNextUpItem gain the required external_ids (nullable), has_logo, episode_count (nullable) and season_count (nullable) (fxxkrlab/streamix#3213 G1 and G2). OwnCredential.scopes gains a description. Capabilities features gain the required device_links (const true), media_season_count (const true), prerolls (boolean, false until the administrator allows pre-rolls), trickplay (const false) and watch_queue_work_facts (const true); limits gain the required device_link_ttl_seconds (600), device_link_poll_interval_seconds (2), device_link_validity_days_default (90), device_link_validity_days_min (30) and device_link_validity_days_max (365). The device-link operations those name are not part of the player subset. The descriptions of POST /playback/sessions, PUT /playback/sessions/{id}/progress, GET /users/me/next-up, GET /users/me/resume and GET|PUT /users/me/settings change. OPERATIONS.json adds the four operations and the Media and PlaybackRequest shape hashes change; the Rust SDK adds PlaybackRequest.preroll_for and its typed contract follows.",
+    "scope": "The bound commit is the commit of the server tag v0.9.0-rc.29 (annotated tag object a0ecea69c493b5548d2c97716fd9f306e52bd064; 0.9.0-rc.29, Build 20261202.001), the head of the RC29 integration pull request #388, which merged to server master as 8cc1b66d17fe94ff7be964a4bd8aff5bc29d4e08 with the same tree. The review record at the bound commit (docs/api/review-manifest.json) hashes 1427 source paths, all identical in the bound tree. The bound commit passed the server's pull request runs of release correctness and security (46873826245), API documentation contracts (46873826307) and container CI (46873826191), and the tag push runs of the release workflow (46906861745) and API documentation contracts (46906861797). Server master 2f27556d78a4ed957e081f278f1009b9aa886fe4 is six commits ahead with sxplay and CHANGELOG changes only; the OpenAPI documents are the same there. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -41,14 +41,14 @@
   },
   "current_build_validation": {
     "spec_sync": "COMPLETED",
-    "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_CREDENTIALS_LINKS_WORKSTATION",
-    "local_rust_tests": "PASSED_32_HOSTED_CI_RUN_46726287155",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_46726287155",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 46726287155 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit cbe1164e6e65cc433a608dafa03458187c201e75 passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 32 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261201.025.",
+    "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_WORKSTATION",
+    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_46913461941",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_46913461941",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 46913461941 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit b2e80f615cfabc25a0bba182ec70b92821b3d367 passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 33 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261203.001.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
-    "rust_sources_and_cargo_inputs_changed": false,
+    "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
-    "package_or_tag_published": false
+    "package_or_tag_published": "GIT_TAG_V0_1_0_RC_4_ON_MERGE_COMMIT_NO_PACKAGE_NO_RELEASE"
   }
 }

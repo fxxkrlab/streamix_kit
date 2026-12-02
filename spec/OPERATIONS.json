@@ -194,6 +194,11 @@
     },
     {
       "method": "GET",
+      "path": "/media/{id}/prerolls",
+      "operation_id": "sxapi_catalog_list_prerolls_get"
+    },
+    {
+      "method": "GET",
       "path": "/media/{id}/sample-images/{sample_id}",
       "operation_id": "sxapi_get_sample_image_get"
     },
@@ -231,6 +236,21 @@
       "method": "GET",
       "path": "/media/{id}/versions/{version_id}",
       "operation_id": "sxapi_catalog_get_version_get"
+    },
+    {
+      "method": "GET",
+      "path": "/media/{id}/versions/{version_id}/trickplay",
+      "operation_id": "sxapi_catalog_get_trickplay_get"
+    },
+    {
+      "method": "GET",
+      "path": "/media/{id}/versions/{version_id}/trickplay/{width}/{sheet}",
+      "operation_id": "sxapi_catalog_get_trickplay_sheet_get"
+    },
+    {
+      "method": "HEAD",
+      "path": "/media/{id}/versions/{version_id}/trickplay/{width}/{sheet}",
+      "operation_id": "sxapi_catalog_get_trickplay_sheet_head"
     },
     {
       "method": "GET",
@@ -660,12 +680,12 @@
     "OwnCredentialRefreshed": "fd6c2bb22774089768cdaefa0a108f1d883e139e3c69d9f1061ccc070c710837",
     "User": "ab663f5eee9e24a583bf3ea2188e1273bb183e1dac63711d1022b692815ceec6",
     "Library": "ac606588e1b7b78faee259be1107ec8f9978fc7ce520c329dd5eedc125f706e8",
-    "Media": "f7ff71dd97c35294439ac5487916177f44b61c78342d9dd23f1a4cd1ad8b517a",
+    "Media": "ac72784066b2bb390ee42f1ec94b602cb5644d975bf6ef2c545418274fb545a4",
     "MediaPage": "864e9ff6fb97e26bac17a7233d89fcae00f57d185e1dee996e2066ad26d957ab",
     "Version": "4f60dd0dcd069daf30b41c699848ab9e3e8ad7815f5c19bf120e78a1ee67423d",
     "VersionPage": "ed0508a7cdbd5d19ba40c5880ac464fe4dfada1497737fe199a424aa07bfeda7",
     "PlaybackProfile": "86c22fb6c1e53fe747498ccc7027b5476277de24f3d996d212ea458292212d26",
-    "PlaybackRequest": "bfff1298b24839873db907ab734b6f512d786eee15b0152438a25e12b7fd9a45",
+    "PlaybackRequest": "b634edc90d7f6b8d7e081cdbd3d6aa51a82d4bdd2d911b87c711fca656c99635",
     "PlaybackSession": "ae79f51249b5329cdbadff875832c4973d484ae4964c2f8c490224acf81522ab",
     "PreparedPlayback": "6fe61f17d9b9d17d4189b50f879446ca03448704371f244ac6c4dae3fc092d2c",
     "StreamTicket": "c6c3d882165733e003a72a3ef09c5735ee6ae381528fc6bdf330d2218b0d1e6b",

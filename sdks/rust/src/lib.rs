@@ -375,10 +375,17 @@ impl AuthenticatedClient {
     }
 
     /// Prepare a typed playback handle. A rejected grant is ended if its ID is known.
+    ///
+    /// A pre-roll (`preroll_for`, server 0.9.0-rc.29) needs `version_id`, no `episode_id`
+    /// (`Error::InvalidInput` before any request) and `features.prerolls`
+    /// (`Error::UnsupportedFeature` while the administrator has pre-rolls off).
     pub async fn prepare(&self, input: &PlaybackRequest) -> Result<Playback<'_>, Error> {
+        let preroll = input.preroll_for.is_some();
+        if preroll && (input.version_id.is_none() || input.episode_id.is_some()) { return Err(Error::InvalidInput); }
         let capabilities = self.client.capabilities().await?;
         require_contract(&capabilities)?;
         if capabilities.features.get("playback") != Some(&true) { return Err(Error::UnsupportedFeature); }
+        if preroll && capabilities.features.get("prerolls") != Some(&true) { return Err(Error::UnsupportedFeature); }
         #[derive(Deserialize)] struct Prepared { session: PlaybackSession, #[serde(default)] ticket: Value }
         let wire: Prepared = self.client.inner.json(self.request(Method::POST, "/playback/sessions")?.json(input)).await?;
         let grant = serde_json::from_value::<VideoGrant>(wire.ticket).map_err(|_| Error::InvalidResponse)

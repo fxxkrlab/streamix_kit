@@ -30,7 +30,7 @@ async fn run() -> Result<(), Error> {
     let password = Secret::new(required("STREAMIX_PASSWORD")?);
     let media_id = Uuid::parse_str(&required("STREAMIX_MEDIA_ID")?).map_err(|_| Error::InvalidInput)?;
     let version_id = env::var("STREAMIX_VERSION_ID").ok().map(|v| Uuid::parse_str(&v).map_err(|_| Error::InvalidInput)).transpose()?;
-    let request = PlaybackRequest { media_id,episode_id:None,version_id,profile:profile()?,device_id:Some("StreamixKit bounded example".into()) };
+    let request = PlaybackRequest { media_id,episode_id:None,version_id,profile:profile()?,device_id:Some("StreamixKit bounded example".into()),preroll_for:None };
     let login = client.login(&username,password).await?;
     println!("LOGIN_OK");
     let flow = async {

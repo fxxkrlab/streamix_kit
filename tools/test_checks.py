@@ -83,6 +83,11 @@ class ContractChecks(unittest.TestCase):
         # Folder-disc member tickets (server 0.9.0-rc.28) are credentials too.
         self.assertIsNotNone(REAL_TOKEN.search("stx_sxdisc_" + "a" * 64))
         self.assertIsNotNone(PATH_SECRET.search("/" + "stx_sxdisc_" + "fixture"))
+        # External player link tickets (server 0.9.0-rc.30) sit in a URL path by design; never publish one.
+        self.assertIsNotNone(REAL_TOKEN.search("stx_sxext_" + "a" * 64))
+        self.assertIsNotNone(PATH_SECRET.search("/sxapi/v1/external/" + "stx_sxext_" + "a" * 64 + "/fixture.mkv"))
+        # The published pattern of IssuedExternalLink.stream_path is a template, not a ticket.
+        self.assertIsNone(PATH_SECRET.search("^/sxapi/v1/external/stx_sxext_[0-9a-f]{64}/[^/]+$"))
         self.assertIsNone(QUERY_SECRET.search("/media?cursor=opaque&limit=20"))
 
     def test_header_label_privacy_rule(self):

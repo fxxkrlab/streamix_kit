@@ -283,6 +283,36 @@
       "operation_id": "sxapi_person_media_get"
     },
     {
+      "method": "GET",
+      "path": "/playback/external-links",
+      "operation_id": "sxapi_list_external_links_get"
+    },
+    {
+      "method": "POST",
+      "path": "/playback/external-links",
+      "operation_id": "sxapi_issue_external_link_post"
+    },
+    {
+      "method": "DELETE",
+      "path": "/playback/external-links/network",
+      "operation_id": "sxapi_delete_external_link_network_delete"
+    },
+    {
+      "method": "GET",
+      "path": "/playback/external-links/network",
+      "operation_id": "sxapi_get_external_link_network_get"
+    },
+    {
+      "method": "PUT",
+      "path": "/playback/external-links/network",
+      "operation_id": "sxapi_put_external_link_network_put"
+    },
+    {
+      "method": "DELETE",
+      "path": "/playback/external-links/{id}",
+      "operation_id": "sxapi_revoke_external_link_delete"
+    },
+    {
       "method": "POST",
       "path": "/playback/sessions",
       "operation_id": "sxapi_create_playback_session_post"
@@ -471,6 +501,21 @@
       "method": "GET",
       "path": "/users/me/history/legacy",
       "operation_id": "sxapi_get_legacy_history_get"
+    },
+    {
+      "method": "DELETE",
+      "path": "/users/me/history/{session_id}",
+      "operation_id": "sxapi_hide_history_delete"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/history/{session_id}/delete",
+      "operation_id": "sxapi_hide_history_delete_post"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/history/{session_id}/restore",
+      "operation_id": "sxapi_restore_history_post"
     },
     {
       "method": "PUT",
@@ -669,6 +714,11 @@
     },
     {
       "method": "GET",
+      "path": "/users/me/traffic",
+      "operation_id": "sxapi_get_my_traffic_get"
+    },
+    {
+      "method": "GET",
       "path": "/users/me/usage",
       "operation_id": "sxapi_usage_get"
     }
@@ -680,9 +730,9 @@
     "OwnCredentialRefreshed": "fd6c2bb22774089768cdaefa0a108f1d883e139e3c69d9f1061ccc070c710837",
     "User": "ab663f5eee9e24a583bf3ea2188e1273bb183e1dac63711d1022b692815ceec6",
     "Library": "ac606588e1b7b78faee259be1107ec8f9978fc7ce520c329dd5eedc125f706e8",
-    "Media": "ac72784066b2bb390ee42f1ec94b602cb5644d975bf6ef2c545418274fb545a4",
+    "Media": "99ef6f5b3f15e7c3222ecb7a3fdb49814f31b662810ae8ab7d7f10b336695b77",
     "MediaPage": "864e9ff6fb97e26bac17a7233d89fcae00f57d185e1dee996e2066ad26d957ab",
-    "Version": "4f60dd0dcd069daf30b41c699848ab9e3e8ad7815f5c19bf120e78a1ee67423d",
+    "Version": "1b022d4f46c46103bbe10bcfac3510dc02e87397ae03dd939d24970a4abd201e",
     "VersionPage": "ed0508a7cdbd5d19ba40c5880ac464fe4dfada1497737fe199a424aa07bfeda7",
     "PlaybackProfile": "86c22fb6c1e53fe747498ccc7027b5476277de24f3d996d212ea458292212d26",
     "PlaybackRequest": "b634edc90d7f6b8d7e081cdbd3d6aa51a82d4bdd2d911b87c711fca656c99635",

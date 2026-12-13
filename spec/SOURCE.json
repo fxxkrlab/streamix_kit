@@ -2,36 +2,36 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "31e0acbf5cdc84814dc0332b0a5d48957a306e75",
+  "upstream_commit": "ab9fd358e2c2e58c569b1ac07e61fff9dde4df72",
   "upstream_release": null,
-  "intended_server_version": "0.9.0-rc.29",
+  "intended_server_version": "0.9.0-rc.30",
   "candidate_status": "UNRELEASED",
   "compatibility_status": "NOT_VALIDATED",
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-02T15:06:14.854501+00:00",
+  "synchronized_at": "2026-12-08T01:07:15.258138+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "50fc0a24af99cdb4879912b211ec761c40ff7e66494fc4525a8a0e8dc6602221",
-      "bytes": 1589471
+      "sha256": "45f9546d4d6296aea7d233c94d58bec769f169a55c631529bd5874baab3b547a",
+      "bytes": 1720404
     }
   },
   "upstream_full_export": {
-    "sha256": "1cbb8791aacb6c9ba30be5077975f6b744e1e82599450a17b67ba7bd1c2f4933",
-    "bytes": 4275367,
+    "sha256": "723c53f07ceebce204ea781ef3381b0f8955e55fe11b93b43130bec1818fd08f",
+    "bytes": 4509211,
     "published": false
   },
-  "kit_build": "20261203.001",
+  "kit_build": "20261208.001",
   "upstream_api_review": {
-    "actual_validation_source": "31e0acbf5cdc84814dc0332b0a5d48957a306e75",
-    "actual_validation_tree": "757fe1b71e1972c282c835ec6037dde67b1e72d5",
-    "final_metadata_source": "31e0acbf5cdc84814dc0332b0a5d48957a306e75",
-    "final_metadata_tree": "757fe1b71e1972c282c835ec6037dde67b1e72d5",
+    "actual_validation_source": "ab9fd358e2c2e58c569b1ac07e61fff9dde4df72",
+    "actual_validation_tree": "974c27369f7f7f5a49ce6395ba55f833476d59ba",
+    "final_metadata_source": "ab9fd358e2c2e58c569b1ac07e61fff9dde4df72",
+    "final_metadata_tree": "974c27369f7f7f5a49ce6395ba55f833476d59ba",
     "metadata_child_changed_paths": [],
-    "review_manifest_sha256": "df269203b2c4664f5526312575e0579f64561e0a971e4adb98b9a582b90613e9",
-    "spec_delta_from_previous_binding": "Additive over the previous binding d13db85d25502d79906381e30b1631e5f5392fd6 (the 0.9.0-rc.28 patch build, Build 20261201.001). The client subset grows from 130 to 134 operations and the full specification from 406 to 416. Apart from info.version the client subset changes 40 places, and the full specification changes 27 more outside the player subset (not published). New operations: GET /media/{id}/prerolls (streamix_server#280: PrerollList with Preroll and PrerollAccountSettings, the trailers and administrator intros to play before a movie), GET /media/{id}/versions/{version_id}/trickplay and GET|HEAD /media/{id}/versions/{version_id}/trickplay/{width}/{sheet} (streamix_server#281: Trickplay and TrickplayTrack, progress-bar thumbnail sheets; every visible version answers 404 trickplay_unavailable until the server's generation pipeline ships). PlaybackRequest gains the optional, nullable preroll_for (403 prerolls_disabled while pre-rolls are off). Media gains the required, nullable season_count; PersonalResumeItem and PersonalNextUpItem gain the required external_ids (nullable), has_logo, episode_count (nullable) and season_count (nullable) (fxxkrlab/streamix#3213 G1 and G2). OwnCredential.scopes gains a description. Capabilities features gain the required device_links (const true), media_season_count (const true), prerolls (boolean, false until the administrator allows pre-rolls), trickplay (const false) and watch_queue_work_facts (const true); limits gain the required device_link_ttl_seconds (600), device_link_poll_interval_seconds (2), device_link_validity_days_default (90), device_link_validity_days_min (30) and device_link_validity_days_max (365). The device-link operations those name are not part of the player subset. The descriptions of POST /playback/sessions, PUT /playback/sessions/{id}/progress, GET /users/me/next-up, GET /users/me/resume and GET|PUT /users/me/settings change. OPERATIONS.json adds the four operations and the Media and PlaybackRequest shape hashes change; the Rust SDK adds PlaybackRequest.preroll_for and its typed contract follows.",
-    "scope": "The bound commit is the commit of the server tag v0.9.0-rc.29 (annotated tag object a0ecea69c493b5548d2c97716fd9f306e52bd064; 0.9.0-rc.29, Build 20261202.001), the head of the RC29 integration pull request #388, which merged to server master as 8cc1b66d17fe94ff7be964a4bd8aff5bc29d4e08 with the same tree. The review record at the bound commit (docs/api/review-manifest.json) hashes 1427 source paths, all identical in the bound tree. The bound commit passed the server's pull request runs of release correctness and security (46873826245), API documentation contracts (46873826307) and container CI (46873826191), and the tag push runs of the release workflow (46906861745) and API documentation contracts (46906861797). Server master 2f27556d78a4ed957e081f278f1009b9aa886fe4 is six commits ahead with sxplay and CHANGELOG changes only; the OpenAPI documents are the same there. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "review_manifest_sha256": "7c892c6aedd57fa6bc9eefe5054b1505ae80b61a1f4e3b981b0b57b0beb239b1",
+    "spec_delta_from_previous_binding": "Additive over the previous binding 31e0acbf5cdc84814dc0332b0a5d48957a306e75 (0.9.0-rc.29, Build 20261202.001). The client subset grows from 134 to 144 operations and the full specification from 416 to 435; no operation, schema or field is removed. Apart from info.version the client subset changes 163 places, and the full specification changes 64 more outside the player subset (not published: administration media merge and series classification operations, the external-link policy and account-override settings, task types, and the external player byte routes GET|HEAD /external/{ticket}/{file_name} and /external/{ticket}/subtitles/{subtitle_id}/{file_name}). New operations: GET|POST /playback/external-links, DELETE /playback/external-links/{id} and GET|PUT|DELETE /playback/external-links/network (streamix_server#298: ExternalLink, ExternalLinkBinding, ExternalLinkDecision, ExternalLinkList, ExternalLinkNetwork, ExternalLinkNetworkRequest, ExternalLinkRequest and IssuedExternalLink; an issued link's stream_path carries an stx_sxext_ ticket in the path, the contract's one documented exception to keeping credentials out of URLs, off by default); GET /users/me/traffic (streamix_server#347: TrafficUsage over TrafficQuota); DELETE /users/me/history/{session_id} with its POST .../delete form and POST /users/me/history/{session_id}/restore (streamix_server#297: HistoryVisibility). The 403 response of POST /playback/sessions, POST /playback/sessions/{id}/tickets, GET /playback/sessions/{id}/stream, GET /playback/sessions/{id}/disc/files/{file_id}, POST /prefetch/grants and POST /playback/external-links becomes an anyOf of Error and the new TrafficExhaustedError (monthly_traffic_exhausted with used_bytes, quota_bytes, period_start, resets_at and scope; only video and audio bytes count). Version and BestVersion gain the required, nullable container and container_source; TechnicalTrack gains the required, nullable profile, level, bit_depth, video_range, pixel_format, color_primaries, color_transfer, color_space, is_interlaced, codec_long and title, and CompleteInternalTrack the required, nullable pixel_format, color_primaries, color_transfer, color_space and is_interlaced (streamix_server#298); the DTS descriptions of channels, channel_layout, sample_rate_hz, profile and bit_depth change (streamix_server#449). HistoryItem gains the required, nullable client_name, app_version, device_name and device_id, and OwnStream 24 required, nullable session-card fields (streamix_server#377). ItemState gains the required hide_from_next_up and StateFlags the optional hide_from_next_up and clear_progress (streamix_server#487). The search parameter of GET /media, /media/initials and /media/ids and q of GET /episodes and GET /persons answer 400 query_too_long beyond 200 Unicode scalars or 800 UTF-8 bytes as sent (streamix_server#534); has_poster and the image routes accept local artwork references (streamix_server#522). Capabilities features gain the required administration_media_merge, administration_series_classification, event_stream_revoked, external_link_network, history_remove, next_up_hide, resume_hide_clears_on_play, state_clear_progress, technical_track_details and version_container (const true) and external_links (boolean). The descriptions of GET /events (the revoked event, streamix_server#539), the session operations (Web sessions), the playback, stream, ticket, subtitle, disc and preload-grant operations (monthly traffic), PUT /playback/sessions/{id}/progress, GET /media/{id}/tracks and the version reads (track details, container), GET /users/me/history, /users/me/resume, /users/me/next-up, /users/me/streams, GET|PUT /users/me/media/{id}/state, GET|PUT /users/me/preferences/libraries, GET|PUT /users/me/settings and PUT /users/me/settings/{key} (default_quality) change. The tagged JSON reads grow from 69 to 72. OPERATIONS.json adds the ten operations and the Media and Version shape hashes change; the Rust SDK sources and its typed contract are unchanged (Kit 0.1.0-rc.5 changes only the version).",
+    "scope": "The bound commit is the head of the RC30 version pull request #568 (0.9.0-rc.30, Build 20261208.001), two commits on server master 1ebb90b456e85f8fe8495ef10b70535c4905e3da (the RC30 candidate 219a1722533747384f679cbc1554a9ac626a0925 plus two CI and documentation merges that leave the OpenAPI documents unchanged): the version change bb09218d4de34b338ddd726fa57d405e92508e31 and a change to 20 descriptions of the SXAPI documents that keeps internal names out of the published subset. It is the commit of the server tag v0.9.0-rc.30 (annotated tag object b026e0d7f7c69184ce7f7f03cd0fc4c82e688cc4, pushed 2026-12-13); the pull request is merged as server master commit c9fba52ece2c2d80374e1ca1fe750858f5c4a6b3, whose tree equals the bound tree. The review record at the bound commit (docs/api/review-manifest.json) hashes 1911 source paths, all identical in the bound tree. The server's pull request runs of release correctness and security (47959052346), API documentation contracts (47959052599) and container CI (47959052573) and the tag push runs of the release workflow (49070455634) and API documentation contracts (49070455730) succeeded. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -41,14 +41,14 @@
   },
   "current_build_validation": {
     "spec_sync": "COMPLETED",
-    "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_WORKSTATION",
-    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_46913461941",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_46913461941",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 46913461941 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit b2e80f615cfabc25a0bba182ec70b92821b3d367 passed cargo check --workspace --all-targets, cargo clippy --workspace --all-targets -- -D warnings and 33 Rust tests (0 doc tests). No workstation Rust build was made for Build 20261203.001.",
+    "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
+    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_49070873273",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_49070873273",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 49070873273 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit c6f83cdde0dfcb583174228cef079a123076af98 passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests); the follow-up commit moves serde, serde_core and serde_derive in Cargo.lock from the withdrawn 1.0.229 to 1.0.230 (same dependency declarations), and the pull request's second hosted run rebuilds and retests on that lock; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
-    "package_or_tag_published": "GIT_TAG_V0_1_0_RC_4_ON_MERGE_COMMIT_NO_PACKAGE_NO_RELEASE"
+    "package_or_tag_published": "GIT_TAG_V0_1_0_RC_5_ON_MERGE_COMMIT_NO_PACKAGE_NO_RELEASE"
   }
 }

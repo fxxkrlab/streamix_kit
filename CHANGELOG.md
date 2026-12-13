@@ -20,7 +20,7 @@
 - `spec/OPERATIONS.json` 新增 10 个操作；`typed_sdk_schema_sha256` 里 `Media` 和 `Version` 的哈希变了。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成先关闭临时文件再替换；工具本身没有改。
 - 文档：`docs/playback.md`（外部播放器链接、月流量）、`docs/browsing.md`（历史隐藏、下一集隐藏和清除进度、版本容器和轨道细节、客户端标签、搜索长度、`revoked` 事件、带 `ETag` 的 JSON 读取 72 个）、`docs/credentials-in-headers.md`（外部链接这个例外）、`docs/errors.md`、`docs/images.md`、`docs/quickstart.md`、`docs/versioning.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README 更新。
-- 本机工作站：规范、类型契约、版本、凭据和链接检查、13 项检查测试和 OpenAPI 3.1 校验（openapi-spec-validator 0.7.2，与 CI 同一版本）通过，没有编译 Rust。Rust 结果和 CI 里的同一套检查来自本仓库 PR 的 GitHub 托管 CI，待记录。指定服务器检查、真实播放器验收和发包都未执行。合并后是否在 main 上打注释标签 `v0.1.0-rc.5` 另行授权；不建 GitHub Release，也不发包。
+- 本机工作站：规范、类型契约、版本、凭据和链接检查、13 项检查测试和 OpenAPI 3.1 校验（openapi-spec-validator 0.7.2，与 CI 同一版本）通过，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49070873273 在提交 `c6f83cdd` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）、33 项 Rust 测试（文档测试 0 项），以及同样的 Python 检查和 OpenAPI 3.1 校验。之后 `Cargo.lock` 里的 `serde`、`serde_core`、`serde_derive` 从上游已撤回的 1.0.229 换成 1.0.230（依赖声明不变，只换版本和校验和），PR 的第 2 轮托管 CI 在新锁上重新编译和测试。指定服务器检查、真实播放器验收和发包都未执行。合并后是否在 main 上打注释标签 `v0.1.0-rc.5` 另行授权；不建 GitHub Release，也不发包。
 
 ## 0.1.0-rc.4 — 2026-12-03
 

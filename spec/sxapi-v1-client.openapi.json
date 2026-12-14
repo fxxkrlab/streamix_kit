@@ -28262,6 +28262,7 @@
               "list_user_state",
               "media_initials",
               "administration_observability_write",
+              "integrations_console_accounts",
               "integrations_uhdadmin",
               "administration_processing_observations",
               "administration_processing_queue_commands",
@@ -28484,6 +28485,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "Desired logging configuration, actual health dispatch, bounded diagnostics cleanup and original-login job observation; full administration/services still incomplete."
+              },
+              "integrations_console_accounts": {
+                "type": "boolean",
+                "const": true,
+                "description": "Console tenant-scoped account access, deletion and receipt endpoints. Per-credential capabilities require the authenticated Console health call."
               },
               "integrations_uhdadmin": {
                 "type": "boolean",

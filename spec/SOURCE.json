@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "ab9fd358e2c2e58c569b1ac07e61fff9dde4df72",
+  "upstream_commit": "90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.30",
   "candidate_status": "UNRELEASED",
@@ -10,28 +10,27 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-08T01:07:15.258138+00:00",
+  "synchronized_at": "2026-12-14T00:08:35.503873+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "45f9546d4d6296aea7d233c94d58bec769f169a55c631529bd5874baab3b547a",
-      "bytes": 1720404
+      "sha256": "4b3d134b07e666c9b451d98509449d34581766f90070474d7a2ab16be14f2186",
+      "bytes": 1720761
     }
   },
   "upstream_full_export": {
-    "sha256": "723c53f07ceebce204ea781ef3381b0f8955e55fe11b93b43130bec1818fd08f",
-    "bytes": 4509211,
+    "sha256": "2640f2a52725d95f0384feb6be1ce3370bc39184771d64a01e55413b8f6a218f",
+    "bytes": 4570730,
     "published": false
   },
-  "kit_build": "20261208.001",
+  "kit_build": "20261214.001",
   "upstream_api_review": {
-    "actual_validation_source": "ab9fd358e2c2e58c569b1ac07e61fff9dde4df72",
-    "actual_validation_tree": "974c27369f7f7f5a49ce6395ba55f833476d59ba",
-    "final_metadata_source": "ab9fd358e2c2e58c569b1ac07e61fff9dde4df72",
-    "final_metadata_tree": "974c27369f7f7f5a49ce6395ba55f833476d59ba",
+    "actual_validation_source": "90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1",
+    "actual_validation_tree": "659c01af7815984386cce0bfd3de8ad607fcdec7",
+    "final_metadata_source": "90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1",
+    "final_metadata_tree": "659c01af7815984386cce0bfd3de8ad607fcdec7",
     "metadata_child_changed_paths": [],
-    "review_manifest_sha256": "7c892c6aedd57fa6bc9eefe5054b1505ae80b61a1f4e3b981b0b57b0beb239b1",
-    "spec_delta_from_previous_binding": "Additive over the previous binding 31e0acbf5cdc84814dc0332b0a5d48957a306e75 (0.9.0-rc.29, Build 20261202.001). The client subset grows from 134 to 144 operations and the full specification from 416 to 435; no operation, schema or field is removed. Apart from info.version the client subset changes 163 places, and the full specification changes 64 more outside the player subset (not published: administration media merge and series classification operations, the external-link policy and account-override settings, task types, and the external player byte routes GET|HEAD /external/{ticket}/{file_name} and /external/{ticket}/subtitles/{subtitle_id}/{file_name}). New operations: GET|POST /playback/external-links, DELETE /playback/external-links/{id} and GET|PUT|DELETE /playback/external-links/network (streamix_server#298: ExternalLink, ExternalLinkBinding, ExternalLinkDecision, ExternalLinkList, ExternalLinkNetwork, ExternalLinkNetworkRequest, ExternalLinkRequest and IssuedExternalLink; an issued link's stream_path carries an stx_sxext_ ticket in the path, the contract's one documented exception to keeping credentials out of URLs, off by default); GET /users/me/traffic (streamix_server#347: TrafficUsage over TrafficQuota); DELETE /users/me/history/{session_id} with its POST .../delete form and POST /users/me/history/{session_id}/restore (streamix_server#297: HistoryVisibility). The 403 response of POST /playback/sessions, POST /playback/sessions/{id}/tickets, GET /playback/sessions/{id}/stream, GET /playback/sessions/{id}/disc/files/{file_id}, POST /prefetch/grants and POST /playback/external-links becomes an anyOf of Error and the new TrafficExhaustedError (monthly_traffic_exhausted with used_bytes, quota_bytes, period_start, resets_at and scope; only video and audio bytes count). Version and BestVersion gain the required, nullable container and container_source; TechnicalTrack gains the required, nullable profile, level, bit_depth, video_range, pixel_format, color_primaries, color_transfer, color_space, is_interlaced, codec_long and title, and CompleteInternalTrack the required, nullable pixel_format, color_primaries, color_transfer, color_space and is_interlaced (streamix_server#298); the DTS descriptions of channels, channel_layout, sample_rate_hz, profile and bit_depth change (streamix_server#449). HistoryItem gains the required, nullable client_name, app_version, device_name and device_id, and OwnStream 24 required, nullable session-card fields (streamix_server#377). ItemState gains the required hide_from_next_up and StateFlags the optional hide_from_next_up and clear_progress (streamix_server#487). The search parameter of GET /media, /media/initials and /media/ids and q of GET /episodes and GET /persons answer 400 query_too_long beyond 200 Unicode scalars or 800 UTF-8 bytes as sent (streamix_server#534); has_poster and the image routes accept local artwork references (streamix_server#522). Capabilities features gain the required administration_media_merge, administration_series_classification, event_stream_revoked, external_link_network, history_remove, next_up_hide, resume_hide_clears_on_play, state_clear_progress, technical_track_details and version_container (const true) and external_links (boolean). The descriptions of GET /events (the revoked event, streamix_server#539), the session operations (Web sessions), the playback, stream, ticket, subtitle, disc and preload-grant operations (monthly traffic), PUT /playback/sessions/{id}/progress, GET /media/{id}/tracks and the version reads (track details, container), GET /users/me/history, /users/me/resume, /users/me/next-up, /users/me/streams, GET|PUT /users/me/media/{id}/state, GET|PUT /users/me/preferences/libraries, GET|PUT /users/me/settings and PUT /users/me/settings/{key} (default_quality) change. The tagged JSON reads grow from 69 to 72. OPERATIONS.json adds the ten operations and the Media and Version shape hashes change; the Rust SDK sources and its typed contract are unchanged (Kit 0.1.0-rc.5 changes only the version).",
-    "scope": "The bound commit is the head of the RC30 version pull request #568 (0.9.0-rc.30, Build 20261208.001), two commits on server master 1ebb90b456e85f8fe8495ef10b70535c4905e3da (the RC30 candidate 219a1722533747384f679cbc1554a9ac626a0925 plus two CI and documentation merges that leave the OpenAPI documents unchanged): the version change bb09218d4de34b338ddd726fa57d405e92508e31 and a change to 20 descriptions of the SXAPI documents that keeps internal names out of the published subset. It is the commit of the server tag v0.9.0-rc.30 (annotated tag object b026e0d7f7c69184ce7f7f03cd0fc4c82e688cc4, pushed 2026-12-13); the pull request is merged as server master commit c9fba52ece2c2d80374e1ca1fe750858f5c4a6b3, whose tree equals the bound tree. The review record at the bound commit (docs/api/review-manifest.json) hashes 1911 source paths, all identical in the bound tree. The server's pull request runs of release correctness and security (47959052346), API documentation contracts (47959052599) and container CI (47959052573) and the tag push runs of the release workflow (49070455634) and API documentation contracts (49070455730) succeeded. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Additive over the previous binding ab9fd358e2c2e58c569b1ac07e61fff9dde4df72 (0.9.0-rc.30, Build 20261208.001). The player subset keeps its 144 operations and adds one required capability: features.integrations_console_accounts (boolean, const true), which advertises server-side tenant-scoped account management for service integrations; those operations are not in the player subset. No operation, schema or field is removed and info.version is unchanged. The full specification changes outside the player subset (not published: service-integration account management, a permission registry and their administration reads). OPERATIONS.json is unchanged; the Rust SDK sources and typed contract are unchanged (Kit 0.1.0-rc.6 changes only the version).",
+    "scope": "The bound commit is a server master merge commit after the 0.9.0-rc.30 tag; it is not a tagged release, so intended_server_version stays 0.9.0-rc.30 as written in the specification's info.version. The server's pull request run of release correctness and security succeeded on the exact head of the merged change. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -42,13 +41,13 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_49070873273",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_49070873273",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 49070873273 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit c6f83cdde0dfcb583174228cef079a123076af98 passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests); the follow-up commit moves serde, serde_core and serde_derive in Cargo.lock from the withdrawn 1.0.229 to 1.0.230 (same dependency declarations), and the pull request's second hosted run rebuilds and retests on that lock; no workstation Rust build is made.",
+    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_49183269292",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_49183269292",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 49183269292 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit daa0dba03906256355fb711f73e58931b1d153f5 passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
-    "package_or_tag_published": "GIT_TAG_V0_1_0_RC_5_ON_MERGE_COMMIT_NO_PACKAGE_NO_RELEASE"
+    "package_or_tag_published": "NONE"
   }
 }

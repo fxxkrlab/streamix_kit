@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1",
+  "upstream_commit": "70f1b7d61af5f56101ea48297dfe873a2350dbe1",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.30",
   "candidate_status": "UNRELEASED",
@@ -10,27 +10,27 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-14T00:08:35.503873+00:00",
+  "synchronized_at": "2026-12-14T04:28:03.933700+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "4b3d134b07e666c9b451d98509449d34581766f90070474d7a2ab16be14f2186",
-      "bytes": 1720761
+      "sha256": "bd872e3edad7a1685ad309cc1009f2c8e32ef9ae6c715eb79aa92a6572e8a899",
+      "bytes": 1722417
     }
   },
   "upstream_full_export": {
-    "sha256": "2640f2a52725d95f0384feb6be1ce3370bc39184771d64a01e55413b8f6a218f",
-    "bytes": 4570730,
+    "sha256": "c06275542c9d860e9b80e8a685596fbb66a807276bb5dc1b80942000892baa0c",
+    "bytes": 4572386,
     "published": false
   },
-  "kit_build": "20261214.001",
+  "kit_build": "20261214.002",
   "upstream_api_review": {
-    "actual_validation_source": "90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1",
-    "actual_validation_tree": "659c01af7815984386cce0bfd3de8ad607fcdec7",
-    "final_metadata_source": "90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1",
-    "final_metadata_tree": "659c01af7815984386cce0bfd3de8ad607fcdec7",
+    "actual_validation_source": "70f1b7d61af5f56101ea48297dfe873a2350dbe1",
+    "actual_validation_tree": "2c91b9c0b1e204bece5bcef832a165cdab5610fb",
+    "final_metadata_source": "70f1b7d61af5f56101ea48297dfe873a2350dbe1",
+    "final_metadata_tree": "2c91b9c0b1e204bece5bcef832a165cdab5610fb",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Additive over the previous binding ab9fd358e2c2e58c569b1ac07e61fff9dde4df72 (0.9.0-rc.30, Build 20261208.001). The player subset keeps its 144 operations and adds one required capability: features.integrations_console_accounts (boolean, const true), which advertises server-side tenant-scoped account management for service integrations; those operations are not in the player subset. No operation, schema or field is removed and info.version is unchanged. The full specification changes outside the player subset (not published: service-integration account management, a permission registry and their administration reads). OPERATIONS.json is unchanged; the Rust SDK sources and typed contract are unchanged (Kit 0.1.0-rc.6 changes only the version).",
-    "scope": "The bound commit is a server master merge commit after the 0.9.0-rc.30 tag; it is not a tagged release, so intended_server_version stays 0.9.0-rc.30 as written in the specification's info.version. The server's pull request run of release correctness and security succeeded on the exact head of the merged change. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Additive over the previous binding 90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1 (0.9.0-rc.30, Build 20261214.001). The player subset keeps its 144 operations. Version gains the required, nullable duration_ms (int64, minimum 1: duration_secs rounded to whole milliseconds, from the container duration read at scan time; null when unknown). SkipMarker.source changes from the one-value enum chapter_title to an open set (pattern ^[a-z][a-z0-9_]*$, 1 to 32 bytes; only chapter_title is written today, detected and manual are reserved; clients treat an unknown value as an unknown source and still use the range), and the SkipMarkers description says so. The trickplay reads and features.trickplay now state that the server never generates thumbnails, so every visible version answers trickplay_unavailable and features.trickplay stays const false. No operation, schema or field is removed and info.version is unchanged. OPERATIONS.json changes only the Version schema digest. The full specification carries the same changes and nothing else. The Rust SDK types Version.duration_ms as Option<i64> (Kit 0.1.0-rc.7).",
+    "scope": "The bound commit is a server master merge commit after the 0.9.0-rc.30 tag; it is not a tagged release, so intended_server_version stays 0.9.0-rc.30 as written in the specification's info.version. The server's pull request checks, including release correctness and security, succeeded on the exact head of the merged change. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_49183269292",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_49183269292",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 49183269292 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit daa0dba03906256355fb711f73e58931b1d153f5 passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_49212742366",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_49212742366",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 49212742366 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 6d69503872b4e33627a49e19cfc5cfa4a9f808d6 passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests), with Version.duration_ms typed. The follow-up commit only records these results; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,

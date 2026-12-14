@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-rc.7 — 2026-12-14
+
+- Build 20261214.002 把播放器子集改绑到服务器 master 提交 `70f1b7d61af5f56101ea48297dfe873a2350dbe1`（在服务器标签 `v0.9.0-rc.30` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.30），完整规范只用来核对，不公开。相对上次绑定的 `90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1`（Build 20261214.001），播放器子集仍是 144 个操作，没有删除任何操作、结构或字段，改了三处：
+  - `Version` 新增必有、可为 null 的 `duration_ms`：整数毫秒（int64，最小 1），是 `duration_secs` 四舍五入的结果，来自扫描时读到的容器时长；未知时为 null。`duration_secs` 不变。
+  - `SkipMarker.source`（`VersionDetail.markers` 的 `intro`、`recap`、`credits`、`preview`）从只有 `chapter_title` 的枚举改为开放取值：小写字母开头，只含小写字母、数字和下划线，1 到 32 字节。服务器现在只写 `chapter_title`；`detected`（音频检测）和 `manual`（管理员手动标注）已预留。不认识的值当作来源未知，区间照用。
+  - 进度条缩略图的两个读取接口和 `features.trickplay` 的说明改为：服务器不解码视频，永远不生成缩略图，由客户端自己取帧；接口保留，每个可见版本都回答 404 `trickplay_unavailable`，`features.trickplay` 一直是 false。
+- `spec/OPERATIONS.json` 只有 `Version` 结构的摘要变了。完整规范的改动和播放器子集相同，没有别的变化。
+- SDK 版本 0.1.0-rc.6 → 0.1.0-rc.7：Rust SDK 的 `Version` 新增 `duration_ms: Option<i64>`，`tools/check_sdk_contract.py` 同步核对这一项；Cargo 依赖声明不变。
+- 上一个版本 0.1.0-rc.6 已打注释标签 `v0.1.0-rc.6`，README、README_en、SDK README 和 `docs/versioning.md` 里「还没有 Git 标签」的说法随之改正。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/playback.md`、`docs/errors.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49212742366 在提交 `6d695038` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.6 — 2026-12-14
 
 - Build 20261214.001 把播放器子集改绑到服务器 master 提交 `90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1`（在服务器标签 `v0.9.0-rc.30` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.30），完整规范只用来核对，不公开。相对上次绑定的 `ab9fd358e2c2e58c569b1ac07e61fff9dde4df72`（0.9.0-rc.30，Build 20261208.001），播放器子集只新增一个必有能力 `features.integrations_console_accounts`（恒为 true）：服务器向服务集成方提供按租户的账号管理，这些接口不在播放器子集里。播放器子集仍是 144 个操作，没有删除或改动别的操作、结构或字段，播放器不用改；完整规范在播放器子集之外另有改动（服务集成的账号管理和权限登记，不公开）。
@@ -7,7 +20,7 @@
 - `spec/OPERATIONS.json` 不变。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的来源记录随之更新。
 - 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README 更新绑定和版本。
-- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49183269292 在提交 `daa0dba0` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49183269292 在提交 `daa0dba0` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本后来只打了 Git 标签 `v0.1.0-rc.6`，没有 GitHub Release。
 
 ## 0.1.0-rc.5 — 2026-12-08
 

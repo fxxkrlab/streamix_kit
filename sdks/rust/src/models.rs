@@ -127,6 +127,9 @@ pub struct Version {
     pub episode_id: Option<Uuid>,
     pub technical_status: String,
     pub duration_secs: Option<f64>,
+    /// The container duration in whole milliseconds (`duration_secs` rounded), `None` when
+    /// unknown (server master after 0.9.0-rc.30).
+    pub duration_ms: Option<i64>,
     pub video_codec: Option<String>,
     pub audio_codec: Option<String>,
     #[serde(flatten)]

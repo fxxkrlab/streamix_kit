@@ -15,7 +15,7 @@ EXPECTED = {
     "MediaRemoval": {"id": "string:uuid", "removed_at": "string:date-time", "reason": "string"},
     "MediaRemovalPage": {"data": "array:ref:MediaRemoval", "next_cursor": "null|string", "tracked_since": "string:date-time"},
     "MediaRemovalHistoryUnavailable": {"error": "object", "tracked_since": "null|string:date-time"},
-    "Version": {"id": "string:uuid", "media_id": "string:uuid", "episode_id": "null|string:uuid", "technical_status": "string", "duration_secs": "null|number", "video_codec": "null|string", "audio_codec": "null|string"},
+    "Version": {"id": "string:uuid", "media_id": "string:uuid", "episode_id": "null|string:uuid", "technical_status": "string", "duration_secs": "null|number", "duration_ms": "integer:int64|null", "video_codec": "null|string", "audio_codec": "null|string"},
     "MediaPage": {"data": "array:ref:Media", "total": "integer:int64|null", "next_cursor": "null|string"},
     "VersionPage": {"data": "array:ref:Version", "total": "integer:int64", "next_cursor": "null|string"},
     "PlaybackProfile": {"containers": "array:string", "video_codecs": "array:string", "audio_codecs": "array:string", "max_bitrate_bps": "integer:int64|null", "allow_unverified": "boolean"},

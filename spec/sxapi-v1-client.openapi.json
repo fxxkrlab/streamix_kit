@@ -25185,7 +25185,7 @@
       "get": {
         "operationId": "sxapi_catalog_get_trickplay_get",
         "summary": "Progress-bar thumbnails of a version",
-        "description": "streamix_server#281. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. Until the RC30 generation pipeline every visible version answers so. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "streamix_server#281. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. The server does not generate thumbnails (it never decodes video; the user decided on 12-13 that clients extract frames themselves), so every visible version always answers so; the operation is kept for compatibility. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -25381,7 +25381,7 @@
       "get": {
         "operationId": "sxapi_catalog_get_trickplay_sheet_get",
         "summary": "One thumbnail sheet",
-        "description": "streamix_server#281. A JPEG sheet of Trickplay.tracks, with ETag and the image cache policy of GET /media/{id}/images/{kind}; If-None-Match returns 304. A width that is not listed or a sheet out of range is 404 trickplay_unavailable as well. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. Until the RC30 generation pipeline every visible version answers so. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "streamix_server#281. A JPEG sheet of Trickplay.tracks, with ETag and the image cache policy of GET /media/{id}/images/{kind}; If-None-Match returns 304. A width that is not listed or a sheet out of range is 404 trickplay_unavailable as well. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. The server does not generate thumbnails (it never decodes video; the user decided on 12-13 that clients extract frames themselves), so every visible version always answers so; the operation is kept for compatibility. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -25539,7 +25539,7 @@
       "head": {
         "operationId": "sxapi_catalog_get_trickplay_sheet_head",
         "summary": "One thumbnail sheet",
-        "description": "streamix_server#281. A JPEG sheet of Trickplay.tracks, with ETag and the image cache policy of GET /media/{id}/images/{kind}; If-None-Match returns 304. A width that is not listed or a sheet out of range is 404 trickplay_unavailable as well. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. Until the RC30 generation pipeline every visible version answers so. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "streamix_server#281. A JPEG sheet of Trickplay.tracks, with ETag and the image cache policy of GET /media/{id}/images/{kind}; If-None-Match returns 304. A width that is not listed or a sheet out of range is 404 trickplay_unavailable as well. No thumbnail: the version is visible but has no thumbnails (never generated, failed, older than the current file content, or generation off): 404 with error.code trickplay_unavailable; a client then uses its own frames or shows the time only. The server does not generate thumbnails (it never decodes video; the user decided on 12-13 that clients extract frames themselves), so every visible version always answers so; the operation is kept for compatibility. Unknown or hidden work or version: 404 not_found; malformed IDs 400; account or grant change 409 authorization_changed. Same visibility as GET /media/{id}/versions/{version_id}; the account Bearer in the Authorization header, never a credential in the URL. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -28885,7 +28885,7 @@
               },
               "trickplay": {
                 "type": "boolean",
-                "description": "The server generates progress-bar thumbnails (streamix_server#281). False until the RC30 generation pipeline: the trickplay reads exist but every version answers trickplay_unavailable, so a client uses its own frames or shows the time only.",
+                "description": "The server generates progress-bar thumbnails (streamix_server#281). Always false: the server never decodes video, so it does not generate them (user decision 12-13); the trickplay reads stay but every version answers trickplay_unavailable, and a client extracts its own frames or shows the time only.",
                 "const": false
               },
               "episode_external_ids": {
@@ -39564,9 +39564,10 @@
           },
           "source": {
             "type": "string",
-            "enum": [
-              "chapter_title"
-            ]
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Where the range came from, an open set (#578): chapter_title (the chapter title names it; the only value written today); detected and manual are reserved for audio analysis and administrator markers. Treat an unknown value as an unknown source and still use the range."
           }
         },
         "description": "One skip range (#210)."
@@ -39622,7 +39623,7 @@
             ]
           }
         },
-        "description": "#210: skip ranges derived from the chapter titles of the current scan, the same rule the ECAL item Chapters IntroStart/IntroEnd/CreditsStart entries use. intro: the first chapter in the first half named like Opening, OP, OP1, Intro, Main Title, 片头, オープニング (at most 6 minutes); recap: Recap, Previously on, 前情提要 in the first half; credits: the first chapter in the second half named like Ending, ED, Credits, End Titles, 片尾, エンディング (at most 15 minutes; end_ms null when it is the last chapter of unknown length); preview: Preview, Next Episode, 次回予告, 下集预告 in the second half. Halves use the measured duration, else the last chapter end. Every member is null when no chapter qualifies, including files whose chapters are only numbered (Chapter 01). source is always chapter_title in this release: there is no audio fingerprinting and no manual marker editing yet. Show a skip button for intro / recap while the position is inside [start_ms, end_ms); credits start_ms is where \"next episode\" prompts can appear."
+        "description": "#210: skip ranges derived from the chapter titles of the current scan, the same rule the ECAL item Chapters IntroStart/IntroEnd/CreditsStart entries use. intro: the first chapter in the first half named like Opening, OP, OP1, Intro, Main Title, 片头, オープニング (at most 6 minutes); recap: Recap, Previously on, 前情提要 in the first half; credits: the first chapter in the second half named like Ending, ED, Credits, End Titles, 片尾, エンディング (at most 15 minutes; end_ms null when it is the last chapter of unknown length); preview: Preview, Next Episode, 次回予告, 下集预告 in the second half. Halves use the measured duration, else the last chapter end. Every member is null when no chapter qualifies, including files whose chapters are only numbered (Chapter 01). source says where a range came from and is an open set (#578): the server writes only chapter_title today; detected (audio analysis) and manual (an administrator's marker) are reserved, and other values may follow. A client that does not know a value treats it as an unknown source and still uses the range. Show a skip button for intro / recap while the position is inside [start_ms, end_ms); credits start_ms is where \"next episode\" prompts can appear."
       },
       "StateFlags": {
         "type": "object",
@@ -41218,6 +41219,7 @@
           "video_codec",
           "audio_codec",
           "duration_secs",
+          "duration_ms",
           "technical_status",
           "bitrate_bps",
           "hdr_type",
@@ -41301,6 +41303,19 @@
             "anyOf": [
               {
                 "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "description": "#578: the same length as duration_secs in whole milliseconds (rounded): the container duration the probe of the current file content read. Null exactly when duration_secs is (no current probe, or no usable duration). Episode.duration_ms is a different value: the longest version of the episode."
               },
               {
                 "type": "null"

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.6 — 2026-12-14
+
+- Build 20261214.001 把播放器子集改绑到服务器 master 提交 `90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1`（在服务器标签 `v0.9.0-rc.30` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.30），完整规范只用来核对，不公开。相对上次绑定的 `ab9fd358e2c2e58c569b1ac07e61fff9dde4df72`（0.9.0-rc.30，Build 20261208.001），播放器子集只新增一个必有能力 `features.integrations_console_accounts`（恒为 true）：服务器向服务集成方提供按租户的账号管理，这些接口不在播放器子集里。播放器子集仍是 144 个操作，没有删除或改动别的操作、结构或字段，播放器不用改；完整规范在播放器子集之外另有改动（服务集成的账号管理和权限登记，不公开）。
+- SDK 版本 0.1.0-rc.5 → 0.1.0-rc.6，只改版本号：Rust SDK 的源码、类型契约和 Cargo 依赖声明都不变，新能力留在 `Capabilities` 的 `extra`。
+- `spec/OPERATIONS.json` 不变。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的来源记录随之更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README 更新绑定和版本。
+- 本机只跑了 Python 检查，没有编译 Rust；`cargo check`、严格 Clippy 和 Rust 测试由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.5 — 2026-12-08
 
 - Build 20261208.001 按服务器提交 `ab9fd358e2c2e58c569b1ac07e61fff9dde4df72`（0.9.0-rc.30，Build 20261208.001，即服务器标签 `v0.9.0-rc.30` 的提交，也是服务器 RC30 版本号 PR #568 的头提交）同步播放器子集（完整规范只用来核对，不公开）。服务器 PR 已合入 master（合并提交 `c9fba52ece2c2d80374e1ca1fe750858f5c4a6b3`，树和绑定的提交相同）；服务器 PR 那一轮 CI 和标签触发的 CI 都已通过，运行编号记在 `spec/SOURCE.json`。RC30 规范相对上次绑定的 0.9.0-rc.29（`31e0acbf5cdc84814dc0332b0a5d48957a306e75`）没有删除任何操作、结构或字段：播放器子集从 134 个操作增至 144 个，完整规范从 416 个增至 435 个；除 `info.version` 外播放器子集改了 163 处，完整规范另有 64 处不在播放器子集里（不公开：管理端的作品合并和剧集分类接口、策略和账号的外部链接设置、任务类型，以及外部播放器取流用的 `/external/...` 路由）。播放器子集里新增和改动的是：

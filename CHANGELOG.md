@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.8 — 2026-12-16
+
+- Build 20261216.001 把播放器子集改绑到服务器 master 提交 `c4b92940f08caf0c5cea05ebddf0c5a3614520e3`（在服务器标签 `v0.9.0-rc.30` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.30），完整规范只用来核对，不公开。相对上次绑定的 `70f1b7d61af5f56101ea48297dfe873a2350dbe1`（Build 20261214.002），播放器子集的操作和结构都没变，没有删除任何东西，播放器不用改：
+  - 能力对象 `features` 新增三个必有、恒为 true 的标志。对应的接口都给服务集成方用，不在播放器子集里：`password_policy`（FXX-2854：console/health 公布密码规则，服务开号或改密码不合规时返回 422 `password_policy`）、`playback_endpoints`（#584：console/health 可带管理员公布的播放地址，匿名能力里永远没有地址）、`account_precheck`（#628：服务开号前可先检查用户名、邮箱和密码，不创建账号）。
+  - 推荐和口味相关接口的说明补充 #575：所有账号播完的记录都会记入观看事件，供运营统计；关闭推荐时这些记录标为 `recommend_excluded`，以后也永远不用于推荐；关闭推荐不再删除观看事件。账号自己删除口味数据时仍会删除观看事件。
+- `spec/OPERATIONS.json` 不变。完整规范在播放器子集之外另有服务集成的改动（账号预检、播放地址、密码规则等），不公开。
+- SDK 版本 0.1.0-rc.7 → 0.1.0-rc.8：只改版本号，Rust SDK 源码、类型契约检查和 Cargo 依赖声明都不变。
+- 上一个版本 0.1.0-rc.7 已打注释标签 `v0.1.0-rc.7`，README、README_en、SDK README 和 CHANGELOG 里「还没有 Git 标签」的说法随之改正。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49578571144 在提交 `8d1d610a` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.7 — 2026-12-14
 
 - Build 20261214.002 把播放器子集改绑到服务器 master 提交 `70f1b7d61af5f56101ea48297dfe873a2350dbe1`（在服务器标签 `v0.9.0-rc.30` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.30），完整规范只用来核对，不公开。相对上次绑定的 `90c34cc2c040ef213f20ea7e5c77e63fb1e35ed1`（Build 20261214.001），播放器子集仍是 144 个操作，没有删除任何操作、结构或字段，改了三处：
@@ -11,7 +23,7 @@
 - 上一个版本 0.1.0-rc.6 已打注释标签 `v0.1.0-rc.6`，README、README_en、SDK README 和 `docs/versioning.md` 里「还没有 Git 标签」的说法随之改正。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
 - 文档：README、README_en、`docs/versioning.md`、`docs/playback.md`、`docs/errors.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
-- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49212742366 在提交 `6d695038` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 49212742366 在提交 `6d695038` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本后来只打了 Git 标签 `v0.1.0-rc.7`，没有 GitHub Release。
 
 ## 0.1.0-rc.6 — 2026-12-14
 

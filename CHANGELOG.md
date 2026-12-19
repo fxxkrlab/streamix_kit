@@ -12,7 +12,7 @@
 - 上一个版本 0.1.0-rc.9 已打注释标签 `v0.1.0-rc.9`（服务器 0.9.0-rc.31 契约，2026-12-19 经用户确认），README、README_en、SDK README、`docs/versioning.md` 和 CHANGELOG 里「还没有 Git 标签」的说法随之改正。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
 - 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
-- 本机只跑 Python 检查，不编译 Rust；`cargo check`、严格 Clippy 和 Rust 测试由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 50453066753 在提交 `4df5aa15` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
 
 ## 0.1.0-rc.9 — 2026-12-19
 

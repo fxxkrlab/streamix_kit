@@ -3124,6 +3124,40 @@
                   "type": "string"
                 },
                 "description": "Actual upstream MIME type or application/octet-stream."
+              },
+              "X-Streamix-Delivery": {
+                "description": "#563: the delivery hint of this read, only on private Nimbus stream reads (the private stream_path /nimbus-play/v1/sxapi, GET 200 or 206) when features.delivery_hint is true; never on this SXAPI session stream path itself, HEAD, errors, subtitles, disc members or HLS. An RFC 8941 Item: the state token first (hot, warm or cold, always present in this header), then the integer parameters first-byte-ms and throughput-bytes-per-second when known, for example cold; first-byte-ms=850; throughput-bytes-per-second=1800000. Meaning, rounding and ranges as in DeliveryHint. Parse it as one Item: if the value is not a valid Item (for example state=cold; first-byte-ms=850) ignore the whole header; an unknown state token means no state while the parameters still count; read parameters by name in any order and ignore unknown ones; a known parameter that is not a non-negative integer counts as absent. Each Range read is judged on its own start: use the header of the read at the playback position (the tail or a second preload read only for reference) and keep the last value per read, not across reads. Browsers can read it (Access-Control-Expose-Headers).",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "examples": {
+                  "state_only": {
+                    "summary": "State only (no Node samples yet)",
+                    "value": "hot"
+                  },
+                  "both_numbers": {
+                    "summary": "The standard server form",
+                    "value": "cold; first-byte-ms=850; throughput-bytes-per-second=1800000"
+                  },
+                  "reordered_unknown_parameter": {
+                    "summary": "Parameters in another order plus an unknown one: warm, 420, 2400000 (future-param ignored)",
+                    "value": "warm; throughput-bytes-per-second=2400000; first-byte-ms=420; future-param=7"
+                  },
+                  "unknown_state": {
+                    "summary": "Unknown state token: no state, 300, 950000",
+                    "value": "tepid; first-byte-ms=300; throughput-bytes-per-second=950000"
+                  },
+                  "invalid_item": {
+                    "summary": "Not an RFC 8941 Item: ignore the whole header",
+                    "value": "state=cold; first-byte-ms=850"
+                  },
+                  "wrong_parameter_type": {
+                    "summary": "A decimal first-byte-ms counts as absent: cold, none, 1800000",
+                    "value": "cold; first-byte-ms=8.5; throughput-bytes-per-second=1800000"
+                  }
+                }
               }
             },
             "content": {
@@ -3290,6 +3324,40 @@
                   "type": "string"
                 },
                 "description": "bytes start-end/size."
+              },
+              "X-Streamix-Delivery": {
+                "description": "#563: the delivery hint of this read, only on private Nimbus stream reads (the private stream_path /nimbus-play/v1/sxapi, GET 200 or 206) when features.delivery_hint is true; never on this SXAPI session stream path itself, HEAD, errors, subtitles, disc members or HLS. An RFC 8941 Item: the state token first (hot, warm or cold, always present in this header), then the integer parameters first-byte-ms and throughput-bytes-per-second when known, for example cold; first-byte-ms=850; throughput-bytes-per-second=1800000. Meaning, rounding and ranges as in DeliveryHint. Parse it as one Item: if the value is not a valid Item (for example state=cold; first-byte-ms=850) ignore the whole header; an unknown state token means no state while the parameters still count; read parameters by name in any order and ignore unknown ones; a known parameter that is not a non-negative integer counts as absent. Each Range read is judged on its own start: use the header of the read at the playback position (the tail or a second preload read only for reference) and keep the last value per read, not across reads. Browsers can read it (Access-Control-Expose-Headers).",
+                "required": false,
+                "schema": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "examples": {
+                  "state_only": {
+                    "summary": "State only (no Node samples yet)",
+                    "value": "hot"
+                  },
+                  "both_numbers": {
+                    "summary": "The standard server form",
+                    "value": "cold; first-byte-ms=850; throughput-bytes-per-second=1800000"
+                  },
+                  "reordered_unknown_parameter": {
+                    "summary": "Parameters in another order plus an unknown one: warm, 420, 2400000 (future-param ignored)",
+                    "value": "warm; throughput-bytes-per-second=2400000; first-byte-ms=420; future-param=7"
+                  },
+                  "unknown_state": {
+                    "summary": "Unknown state token: no state, 300, 950000",
+                    "value": "tepid; first-byte-ms=300; throughput-bytes-per-second=950000"
+                  },
+                  "invalid_item": {
+                    "summary": "Not an RFC 8941 Item: ignore the whole header",
+                    "value": "state=cold; first-byte-ms=850"
+                  },
+                  "wrong_parameter_type": {
+                    "summary": "A decimal first-byte-ms counts as absent: cold, none, 1800000",
+                    "value": "cold; first-byte-ms=8.5; throughput-bytes-per-second=1800000"
+                  }
+                }
               }
             },
             "content": {
@@ -28660,6 +28728,7 @@
               "prefetch",
               "prefetch_user_agent_purpose",
               "prefetch_stream_limit_exempt",
+              "delivery_hint",
               "subtitle_match"
             ],
             "properties": {
@@ -29267,6 +29336,10 @@
               "prefetch_stream_limit_exempt": {
                 "type": "boolean",
                 "description": "A preload stream takes no concurrent-stream slot: playback is available and either the server is not in Nimbus private mode or its composed private runtime declares preload admission outside the limit (#175, #250)."
+              },
+              "delivery_hint": {
+                "type": "boolean",
+                "description": "StreamTicket.delivery and the X-Streamix-Delivery header of private stream reads may be present (#563): playback is available, the server is in Nimbus private mode and its composed private runtime gives delivery hints. true means the server tries; any single ticket or read may still have no hint. false (always outside private mode): no hint anywhere; measure the read yourself."
               },
               "subtitle_match": {
                 "type": "boolean",
@@ -30256,6 +30329,48 @@
             ]
           }
         }
+      },
+      "DeliveryHint": {
+        "type": "object",
+        "description": "#563: a start-up hint from the private Nimbus Node, so a player can size its start-up buffer before it has measured the read itself. Only in Nimbus private mode when features.delivery_hint is true, and even then only when the Node gave an estimate: absent otherwise. A hint changes nothing else: direct play, authorization, quota, admission and errors are unchanged, and the server never transcodes. Every field may be absent; an absent field means unknown, never 0. Treat a state value you do not know as no state and still read the numbers (new values may be added). The measured download speed stays the final authority. The numbers are averages of the Node over all reads of this kind of source, rounded by the server; the hint never names a source, provider, Node, cache size, cached range or connection count. hot or warm also means this part of this version was read recently, possibly by another account of this server; a cache hit is visible from timing anyway, and only accounts that may play this version receive it.",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "warm",
+              "cold"
+            ],
+            "description": "How much of the read start is in the Node cache, judged on the first window of the read (8 MiB with the current Node configuration): hot = the whole first window is cached (no source request); warm = the first byte is cached but part of the first window is not; cold = the first byte comes from the source. It says nothing about speed: use the two numbers. hot does not mean the whole file is cached. Absent on a ticket renewal: the Node judges an issue at the resume offset (session creation) or 0, not where a playing client is."
+          },
+          "first_byte_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 60000,
+            "multipleOf": 10,
+            "description": "The Node estimate, in milliseconds, from a new single-connection source request to the source response headers (a moving average for this kind of source). Rounded to the nearest 10 ms; absent above 60000 or without samples. Use it for preparation hints and timeouts, not for the buffer size."
+          },
+          "throughput_bytes_per_second": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1000,
+            "maximum": 10000000000,
+            "description": "The Node single-connection source read speed in bytes (not bits) per second, a moving average for this kind of source; never scaled by the extra connections of a boosted cold read, so a measured speed may be higher. Rounded to two significant digits; absent outside 1000..10000000000 or without samples. Present for hot too: once the cached first window is read, the source speed applies again. Compare throughput_bytes_per_second x 8 with PlaybackSession.bitrate_bps / Version.bitrate_bps (the overall bitrate of the whole file, all tracks)."
+          }
+        },
+        "minProperties": 1,
+        "examples": [
+          {
+            "state": "cold",
+            "first_byte_ms": 850,
+            "throughput_bytes_per_second": 1800000
+          },
+          {
+            "first_byte_ms": 420,
+            "throughput_bytes_per_second": 2400000
+          }
+        ]
       },
       "Disc": {
         "type": "object",
@@ -40193,6 +40308,10 @@
             "type": "string",
             "format": "date-time",
             "description": "Actual backend admission expiry in private mode; it may be shorter than 120 seconds. At most 120 seconds, bounded by playback session, the current original credential and backend hard expiry. Expiry rejects new requests; an open body remains governed by current parent/session/source authorization."
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryHint",
+            "description": "#563: delivery carries the private Node delivery hint for this ticket when features.delivery_hint is true and the Node gave one; a renewal carries the numbers only. The response header X-Streamix-Delivery of each private stream read is newer and wins over it."
           }
         }
       },

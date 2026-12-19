@@ -604,6 +604,16 @@
     },
     {
       "method": "GET",
+      "path": "/users/me/preferences/interface",
+      "operation_id": "sxapi_get_interface_get"
+    },
+    {
+      "method": "PUT",
+      "path": "/users/me/preferences/interface",
+      "operation_id": "sxapi_put_interface_put"
+    },
+    {
+      "method": "GET",
       "path": "/users/me/preferences/libraries",
       "operation_id": "sxapi_get_libraries_get"
     },

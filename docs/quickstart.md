@@ -1,6 +1,6 @@
 # Five-minute integration path
 
-This source candidate is bound to the server contract of 0.9.0-rc.30 (server master commit `c4b92940f08caf0c5cea05ebddf0c5a3614520e3` after the tag `v0.9.0-rc.30`; Kit Build 20261216.001), with minimum server candidate 0.9.0-rc.9. [SOURCE.json](../spec/SOURCE.json) records exact provenance; designated-server SDK validation and integration acceptance remain pending.
+This source candidate is bound to the server contract of 0.9.0-rc.31 (server master commit `34bef303889731e110b8be702a7207594a73acb3`, whose specification files equal those of the tag `v0.9.0-rc.31`; Kit Build 20261219.001), with minimum server candidate 0.9.0-rc.9. [SOURCE.json](../spec/SOURCE.json) records exact provenance; designated-server SDK validation and integration acceptance remain pending.
 
 1. Choose the trusted **origin**, normally HTTPS such as `https://streamix.example`. Trusted-local HTTP is an explicit opt-in, not a TLS fallback; see [connecting](connecting.md). API paths begin with `/sxapi/v1`. Resolve returned root-relative video paths against the origin, not the API prefix.
 2. Read `GET /sxapi/v1/capabilities`. Require `features.playback_ticket_header=true`, `features.credentials_in_urls=false` and the relevant feature such as `playback=true`. Do not infer support from protocol version alone.

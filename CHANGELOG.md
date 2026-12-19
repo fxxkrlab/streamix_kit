@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.0-rc.10 — 2026-12-19
+
+- Build 20261219.002 把播放器子集改绑到服务器 master 提交 `9fb428be8b3edba33db62cb36e50bee169c902df`（#689 的合并提交，在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31），完整规范只用来核对，不公开。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `34bef303889731e110b8be702a7207594a73acb3`（Build 20261219.001），播放器子集仍是 146 个操作，没有删除任何东西，只新增 #563 的分发提示（只在 Nimbus 私有模式出现）：
+  - `StreamTicket` 新增可选的 `delivery`，新结构 `DeliveryHint`：`state`（`hot`：读取起点的第一个窗口全在 Node 缓存；`warm`：第一个字节在缓存、窗口没全在；`cold`：第一个字节来自源站；续票时没有）、`first_byte_ms`（新单连接源站请求到响应头的估计毫秒数，取整到 10 ms，最大 60000）和 `throughput_bytes_per_second`（单连接源站读取速度，字节每秒）。每个字段都可缺省，缺省表示未知、不是 0；不认识的 `state` 当作没有状态，数字照用。
+  - 私有 Nimbus 取流（`/nimbus-play/v1/sxapi`，GET 200 / 206）响应新增头 `X-Streamix-Delivery`：RFC 8941 Item，例如 `cold; first-byte-ms=850; throughput-bytes-per-second=1800000`。它比票据里的提示新，以它为准；不是合法 Item 就整个忽略，参数按名字读、不认识的忽略。浏览器可读（已加入 `Access-Control-Expose-Headers`）。
+  - `features` 新增必有的布尔 `delivery_hint`：只有 Nimbus 私有模式且运行时给提示时为 true；为 true 也不保证每张票、每次读取都有提示。
+  - 提示只帮播放器估算起播缓冲：直放、授权、配额、准入和错误都不变，实测速度仍是最终依据，服务器不转码。
+- `spec/OPERATIONS.json` 只有 `typed_sdk_schema_sha256` 里 `StreamTicket` 的哈希变了。
+- SDK 版本 0.1.0-rc.9 → 0.1.0-rc.10：只改版本号。Rust SDK 读视频票据时不拒收不认识的字段，`delivery` 被忽略；源码、类型契约检查和 Cargo 依赖声明都不变。
+- 上一个版本 0.1.0-rc.9 已打注释标签 `v0.1.0-rc.9`（服务器 0.9.0-rc.31 契约，2026-12-19 经用户确认），README、README_en、SDK README、`docs/versioning.md` 和 CHANGELOG 里「还没有 Git 标签」的说法随之改正。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 50453066753 在提交 `4df5aa15` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.9 — 2026-12-19
 
 - Build 20261219.001 把播放器子集改绑到服务器 master 提交 `34bef303889731e110b8be702a7207594a73acb3`（服务器 RC31 版本号 PR #693 的合并提交；规范的 `info.version` 是 0.9.0-rc.31，两份规范文件和服务器标签 `v0.9.0-rc.31` 所在提交 `8c8c8ffe` 逐字节相同；服务器标签是私有的，所以来源记录里不写发布引用，仍标 UNRELEASED），完整规范只用来核对，不公开。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `c4b92940f08caf0c5cea05ebddf0c5a3614520e3`（Build 20261216.001），播放器子集只有新增、没有删除，`spec/OPERATIONS.json` 从 144 个操作增至 146 个，`typed_sdk_schema_sha256` 不变：
@@ -7,11 +21,11 @@
   - **可选接入**（streamix_server#296）：新增 `GET` 和 `PUT /users/me/preferences/interface`。`InterfacePreferences` 的 `ui_language` 取 `zh-CN`、`zh-TW`、`en`、`ja` 或 null（null 表示没设置，跟随设备语言），带 `revision`；`InterfacePreferencesPatch` 要带 `expected_revision`，不一致回 409，重读后再提交。和 Web 端「界面语言」是同一份数据。`features.user_preferences` 和偏好、账号接口的说明随之改写。
   - **只需容忍**（streamix_server#581、#576、#585）：能力对象顶层新增必有的 `integrations`（`base_path`、`legacy_base_paths`）；`features` 新增必有的 `integrations_external`、`integrations_console_options`、`integrations_account_changes`；`limits` 新增必有的 `account_changes_page_size_max`、`account_changes_retention_days`、`account_tombstones_retention_days`。这些都给服务集成方用，对应接口不在播放器子集里；严格校验能力对象、拒收不认识字段的客户端要改成忽略。
   - `Capabilities.required` 由 5 项变成 7 项：`protocol`、`version`、`accepted_client_versions`、`features`、`limits`、`integrations`、`password_policy`。
-- 0.1.0-rc.8（Build 20261216.001）只合入、没有打标签；RC31 对应的 Kit 标签（获批后）打在 0.1.0-rc.9 上，不补打 rc.8。
+- 0.1.0-rc.8（Build 20261216.001）只合入、没有打标签；RC31 对应的 Kit 标签打在 0.1.0-rc.9 上（`v0.1.0-rc.9`），不补打 rc.8。
 - SDK 版本 0.1.0-rc.8 → 0.1.0-rc.9：只改版本号。Rust SDK 源码、类型契约检查和 Cargo 依赖声明都不变；能力对象的新顶层字段留在 `Capabilities` 的 `extra`，`features` 和 `limits` 本来就是映射。SDK 不封装改密码。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
 - 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
-- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 50437454451 在提交 `a30dee99` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 50437454451 在提交 `a30dee99` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本后来只打了 Git 标签 `v0.1.0-rc.9`，没有 GitHub Release。
 
 ## 0.1.0-rc.8 — 2026-12-16
 

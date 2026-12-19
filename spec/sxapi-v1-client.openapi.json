@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Streamix SXAPI v1 — Player",
-    "version": "0.9.0-rc.30",
+    "version": "0.9.0-rc.31",
     "description": "Generated player-only view of the same release SXAPI v1 contract. Retained operations and referenced components are unchanged. OpenAPI info.version identifies the server release; capabilities.version identifies the SXAPI protocol. Presence is not runtime feature availability.",
     "x-nimbus-selected-hls-candidate": {
       "phase": "source-only-policy-capture-unavailable",
@@ -6920,7 +6920,7 @@
       "get": {
         "operationId": "sxapi_get_player_get",
         "summary": "Read current player preferences",
-        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Actual shared settings. Effective subtitle_language uses the current player override or site default, falling back tochi; null override indicates absent. Boolean defaults true, actual booleanfalse and legacy stringfalse both mapfalse. Raw setting metadata and unrelated keys omitted. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Actual shared settings. Effective subtitle_language uses the current player override or site default, falling back tochi; null override indicates absent. Boolean defaults true, actual booleanfalse and legacy stringfalse both mapfalse. Raw setting metadata and unrelated keys omitted. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -7060,7 +7060,7 @@
       "put": {
         "operationId": "sxapi_put_player_put",
         "summary": "Save explicit player preferences",
-        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Strict nonempty patch. Omitted fields preserved; explicit subtitle_language null deletes override; empty string stored; max32 UTF8 bytes/no controls. Boolean null/type mismatch and unknownfields400. Same canonical transactional patch as native; all keys rollback on storage error, no partial success. Site default changes conflict. Preferences inform clients only, not active stream transcoding/track selection or guaranteed playback. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Strict nonempty patch. Omitted fields preserved; explicit subtitle_language null deletes override; empty string stored; max32 UTF8 bytes/no controls. Boolean null/type mismatch and unknownfields400. Same canonical transactional patch as native; all keys rollback on storage error, no partial success. Site default changes conflict. Preferences inform clients only, not active stream transcoding/track selection or guaranteed playback. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -7201,11 +7201,296 @@
         }
       ]
     },
+    "/users/me/preferences/interface": {
+      "get": {
+        "operationId": "sxapi_get_interface_get",
+        "summary": "Read the interface language",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. #296: the account's interface language for the Web UI and other clients, one of zh-CN, zh-TW, en, ja. null means none is set: clients follow the device or browser language, then zh-CN. Stored in the shared user settings under key ui_language (native GET/PUT /api/settings/user reads and writes the same row); a stored value outside the four codes reads as null. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/preferences.rs",
+          "handler": "get_interface"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfacePreferences"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": " Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "put": {
+        "operationId": "sxapi_put_interface_put",
+        "summary": "Save the interface language",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. #296: strict body; ui_language is required: one of zh-CN, zh-TW, en, ja, or null to remove the choice (follow the device). Other values, unknown fields or a missing ui_language are 400. The change applies to the account on every device; it does not change metadata or subtitle languages. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/preferences.rs",
+          "handler": "put_interface"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterfacePreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterfacePreferencesPatch"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/users/me/preferences/libraries": {
       "get": {
         "operationId": "sxapi_get_libraries_get",
         "summary": "Read selectable library preferences",
-        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Actual current stored role, policy assignment and allowed_libraries override reuse shared domain grant; override without policy remains deny, null/empty deny. Current root/admin/superadmin grants all active public libraries, not a role from client token. Include currently user-hidden granted libraries for reenable. Nonadmin disabled default from selected assigned policy.library_defaults, absence true; explicit enabled overrides. soft_hidden recognizes UUID/32hex case-insensitive ECAL display entries (the Emby-compatible hide list, set with PUT /users/me/settings my_media_excludes); effective_enabled=enabled AND NOTsoft_hidden. A client that follows only its own switch reads enabled. Unique current public/active IDs only; no private/non-granted names. User sort then librarysort/UUID stable order; >500selectable libraries409, no truncated success. Other unsupported restrictions are not claimed enforced. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Actual current stored role, policy assignment and allowed_libraries override reuse shared domain grant; override without policy remains deny, null/empty deny. Current root/admin/superadmin grants all active public libraries, not a role from client token. Include currently user-hidden granted libraries for reenable. Nonadmin disabled default from selected assigned policy.library_defaults, absence true; explicit enabled overrides. soft_hidden recognizes UUID/32hex case-insensitive ECAL display entries (the Emby-compatible hide list, set with PUT /users/me/settings my_media_excludes); effective_enabled=enabled AND NOTsoft_hidden. A client that follows only its own switch reads enabled. Unique current public/active IDs only; no private/non-granted names. User sort then librarysort/UUID stable order; >500selectable libraries409, no truncated success. Other unsupported restrictions are not claimed enforced. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -7345,7 +7630,7 @@
       "put": {
         "operationId": "sxapi_put_libraries_put",
         "summary": "Save atomic library preference subset",
-        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. 1..500unique nonnil IDs, strict entries. Every current public/active/granted ID validated; invalid shape400, hidden/non-granted404 with entire patch rollback. Apply actual enabled upserts while preserving sort. Since #297 the Emby-compatible hide list (MyMediaExcludes) is not touched; it is its own setting. Does not grant access beyond policy or validate file availability. Native/ECAL clients share store; caller adaptation needed. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. 1..500unique nonnil IDs, strict entries. Every current public/active/granted ID validated; invalid shape400, hidden/non-granted404 with entire patch rollback. Apply actual enabled upserts while preserving sort. Since #297 the Emby-compatible hide list (MyMediaExcludes) is not touched; it is its own setting. Does not grant access beyond policy or validate file availability. Native/ECAL clients share store; caller adaptation needed. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -7500,7 +7785,7 @@
       "put": {
         "operationId": "sxapi_reorder_libraries_put",
         "summary": "Save complete current library order",
-        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Exactly all current selectable library IDs once, including disabled ones. Duplicate/partial/empty/>500/nil400; hidden/non-granted404. Upsert sort index0..n-1; preserve explicit enabled or policy default for newly created rows, and leave soft hiding unchanged. Full transaction rollback on any storage failure. Legacy native reorder response retained; SXAPI ordering intentionally does not implicitly enable newly persisted rows. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent current stx_sx_ client identity; live original login/generation/UHD lifecycle/current grants rechecked after waits and before commit. Account-scoped PostgreSQL advisory transaction lock shared with native player/library and ECAL Configuration writes, user row lock,15s statement/5s lock budget. 2MiB serialized response budget, private/no-store. Opaque HMAC revision binds current account/original login/resource and stored rows/timestamps/site language or library/grant state; malformed revision400/stale or cross-login409. New protocol stable errors; no arbitrary user ID, admin promotion or legacy HTTP forwarding. No idempotency receipt; reread after409. Query strings do not filter these resources. Exactly all current selectable library IDs once, including disabled ones. Duplicate/partial/empty/>500/nil400; hidden/non-granted404. Upsert sort index0..n-1; preserve explicit enabled or policy default for newly created rows, and leave soft hiding unchanged. Full transaction rollback on any storage failure. Legacy native reorder response retained; SXAPI ordering intentionally does not implicitly enable newly persisted rows. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8641,7 +8926,7 @@
       "get": {
         "operationId": "sxapi_get_account_get",
         "summary": "Read own current account profile",
-        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Actual own username/email/role/parent and creation/update timestamps, no password verifier/auth generation/token hash/login record secrets. Role observation cannot authorize other credential domains. Repeatable-read read-only snapshot contains shared current effective active/public library grants (including user disabled filtering; no library metadata or automatic adult playback), selected quota policy orderbyID and actual PersonalUsage units/UTC ledger totals. Legacy library selection remains the shared current policy/override semantics; policy here labels usage quota policy, not a promise of configured runtime restrictions. Max500 actualvisible libraries,501+409 account_library_limit rather than truncation. Bounded2MiB response and15s/5s budgets, exact current profile reread after materialization with15s query timeout, then current identity/grants rechecked. Account token binds original login/auth generation and account fields only, not mutable byte usage totals; no profile mutation. Query strings ignored and do not select another account. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Actual own username/email/role/parent and creation/update timestamps, no password verifier/auth generation/token hash/login record secrets. Role observation cannot authorize other credential domains. Repeatable-read read-only snapshot contains shared current effective active/public library grants (including user disabled filtering; no library metadata or automatic adult playback), selected quota policy orderbyID and actual PersonalUsage units/UTC ledger totals. Legacy library selection remains the shared current policy/override semantics; policy here labels usage quota policy, not a promise of configured runtime restrictions. Max500 actualvisible libraries,501+409 account_library_limit rather than truncation. Bounded2MiB response and15s/5s budgets, exact current profile reread after materialization with15s query timeout, then current identity/grants rechecked. Account token binds original login/auth generation and account fields only, not mutable byte usage totals; no profile mutation. Query strings ignored and do not select another account. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8809,7 +9094,7 @@
       "put": {
         "operationId": "sxapi_change_password_put",
         "summary": "Change own password and revoke old credentials",
-        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Strict8192-byte body with unknown fields400. Required own account expected_revision and current_password; new password12 Unicode characters minimum/72UTF-8bytesmaximum. Existing current verifier ceiling1024bytes and separate bounded2 verifier/2hash workers, bcrypt outside account locks; incorrect current password401 current_password_incorrect, operational/busy failures503. Account domain advisory lock/user update lock, old observed hash CAS and exact profile token checked after expensive work and all waits; changed account409 account_changed. Current identity revalidated before mutation including original credential kind/current clockexpiry and UHD lifecycle, audit table relation wait occurs before that final check. Shared canonical password persistence increments auth generation, revokes all prior browser/native/personal/ECAL/client access/refresh credentials and bumps UHD mapping revision atomically; minimal audit has only revoked_all_credentials boolean, no passwords/verifier/command digest. Password mutation/audit and deadline recheck commit or all rollback. The original login is intentionally revoked; its wall-clock/UHD expiry is checked again after audit waits while user/login/mapping state stays locked.204no-body requires new password login before further calls. No Idempotency-Key/secret receipt; successful retry with old credential401. If network outcome is unknown, authenticate with new password to determine current state; do not treat missing response as rollback. Active response bodies apply their existing revocation checks; no immediate TCP teardown claim. Native self-service POST keeps existing response/auth through shared domain; SX uses independent PUT/scoped body. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These seven own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Strict8192-byte body with unknown fields400. Required own account expected_revision and current_password; new password12 Unicode characters minimum/72UTF-8bytesmaximum. Existing current verifier ceiling1024bytes and separate bounded2 verifier/2hash workers, bcrypt outside account locks; incorrect current password401 current_password_incorrect, operational/busy failures503. Account domain advisory lock/user update lock, old observed hash CAS and exact profile token checked after expensive work and all waits; changed account409 account_changed. Current identity revalidated before mutation including original credential kind/current clockexpiry and UHD lifecycle, audit table relation wait occurs before that final check. Shared canonical password persistence increments auth generation, revokes all prior browser/native/personal/ECAL/client access/refresh credentials and bumps UHD mapping revision atomically; minimal audit has only revoked_all_credentials boolean, no passwords/verifier/command digest. Password mutation/audit and deadline recheck commit or all rollback. The original login is intentionally revoked; its wall-clock/UHD expiry is checked again after audit waits while user/login/mapping state stays locked.204no-body requires new password login before further calls. No Idempotency-Key/secret receipt; successful retry with old credential401. If network outcome is unknown, authenticate with new password to determine current state; do not treat missing response as rollback. Active response bodies apply their existing revocation checks; no immediate TCP teardown claim. Native self-service POST keeps existing response/auth through shared domain; SX uses independent PUT/scoped body. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #582: a new password that breaks the published policy (GET /capabilities password_policy) is checked before any receipt, lock or hashing and answered 422 password_policy with violations and policy; earlier servers answered 400 invalid_request. Nothing is written, so the same request (and Idempotency-Key) may be sent again with a compliant password. A busy password hashing pool answers retryable 503 service_unavailable with Retry-After.",
         "tags": [
           "SXAPI v1"
         ],
@@ -8900,6 +9185,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The new new_password breaks the published password policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePasswordPolicyError"
                 }
               }
             }
@@ -28216,7 +28511,9 @@
           "version",
           "accepted_client_versions",
           "features",
-          "limits"
+          "limits",
+          "integrations",
+          "password_policy"
         ],
         "properties": {
           "protocol": {
@@ -28263,10 +28560,13 @@
               "media_initials",
               "administration_observability_write",
               "integrations_console_accounts",
+              "integrations_external",
               "password_policy",
               "account_precheck",
+              "integrations_console_options",
               "integrations_uhdadmin",
               "playback_endpoints",
+              "integrations_account_changes",
               "administration_processing_observations",
               "administration_processing_queue_commands",
               "administration_processing_inventory",
@@ -28494,15 +28794,25 @@
                 "const": true,
                 "description": "Console tenant-scoped account access, deletion and receipt endpoints. Per-credential capabilities require the authenticated Console health call."
               },
+              "integrations_external": {
+                "type": "boolean",
+                "const": true,
+                "description": "#583: every /integrations/uhdadmin/... service route is also served under the neutral prefix /integrations/external/... with identical authentication, scopes, bodies and errors. Only the uhdadmin set is aliased (external/console/... is 404). Prefer Capabilities.integrations.base_path."
+              },
               "password_policy": {
                 "type": "boolean",
                 "const": true,
-                "description": "FXX-2854: console/health publishes password_policy, and a service reconcile with a password breaking it returns 422 password_policy (violations, policy) instead of 400 invalid_password; a busy hashing pool returns retryable 503."
+                "description": "FXX-2854: console/health publishes password_policy, and a service reconcile with a password breaking it returns 422 password_policy (violations, policy) instead of 400 invalid_password; a busy hashing pool returns retryable 503. A-07b: GET /capabilities also returns password_policy at its top level, from the same constants; SXAPI account and administration password writes answer 422 password_policy too (#582)."
               },
               "account_precheck": {
                 "type": "boolean",
                 "const": true,
                 "description": "#628: POST /integrations/console/account-precheck checks a new account (username, email, optional password) against the creation rules without creating it."
+              },
+              "integrations_console_options": {
+                "type": "boolean",
+                "const": true,
+                "description": "#576: GET /integrations/console/options lists the roles, policies, libraries and overrides fields of the Console access form, with ETag and 304."
               },
               "integrations_uhdadmin": {
                 "type": "boolean",
@@ -28513,6 +28823,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "#584: GET /integrations/console/health may carry administrator-published playback_endpoints (absent while none are set). Addresses are never in anonymous capabilities."
+              },
+              "integrations_account_changes": {
+                "type": "boolean",
+                "const": true,
+                "description": "#585 tenant account change feed (accounts/changes, accounts/changes/head) and full account list (GET accounts)."
               },
               "administration_processing_observations": {
                 "type": "boolean",
@@ -28532,7 +28847,7 @@
               "user_preferences": {
                 "type": "boolean",
                 "const": true,
-                "description": "Actual current-user player/library preferences; not complete self-service/session/recommendation/usage acceptance."
+                "description": "Actual current-user player/interface-language/library preferences; not complete self-service/session/recommendation/usage acceptance."
               },
               "personal_lists": {
                 "type": "boolean",
@@ -28978,6 +29293,9 @@
               "versions_page_size_max",
               "technical_tracks_max",
               "catalog_response_bytes_max",
+              "account_changes_page_size_max",
+              "account_changes_retention_days",
+              "account_tombstones_retention_days",
               "facet_page_size_max",
               "facet_metadata_array_elements_max",
               "facet_metadata_json_bytes_max",
@@ -29093,6 +29411,21 @@
               "catalog_response_bytes_max": {
                 "type": "integer",
                 "const": 2097152
+              },
+              "account_changes_page_size_max": {
+                "type": "integer",
+                "const": 500,
+                "description": "Largest page of GET accounts/changes and GET accounts (#585)."
+              },
+              "account_changes_retention_days": {
+                "type": "integer",
+                "const": 30,
+                "description": "Days ordinary account changes are kept (#585)."
+              },
+              "account_tombstones_retention_days": {
+                "type": "integer",
+                "const": 180,
+                "description": "Days deleted-account tombstones are kept (#585)."
               },
               "facet_page_size_max": {
                 "type": "integer",
@@ -29315,6 +29648,32 @@
           },
           "server": {
             "$ref": "#/components/schemas/PublicServer"
+          },
+          "integrations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "base_path",
+              "legacy_base_paths"
+            ],
+            "description": "#583: where the tenant service integration routes are mounted. base_path is the neutral prefix to use; legacy_base_paths serve the same routes for existing callers and are documented under their own paths in this specification.",
+            "properties": {
+              "base_path": {
+                "const": "/sxapi/v1/integrations/external"
+              },
+              "legacy_base_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "const": [
+                  "/sxapi/v1/integrations/uhdadmin"
+                ]
+              }
+            }
+          },
+          "password_policy": {
+            "$ref": "#/components/schemas/ServicePasswordPolicy"
           }
         }
       },
@@ -31599,6 +31958,66 @@
                 "type": "string",
                 "format": "date-time",
                 "description": "When the row was first hidden; repeating the removal keeps this time. Null while the row is shown."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "InterfacePreferences": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ui_language",
+          "revision"
+        ],
+        "properties": {
+          "ui_language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "zh-CN",
+                  "zh-TW",
+                  "en",
+                  "ja"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "InterfacePreferencesPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_revision",
+          "ui_language"
+        ],
+        "properties": {
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "ui_language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "zh-CN",
+                  "zh-TW",
+                  "en",
+                  "ja"
+                ]
               },
               {
                 "type": "null"
@@ -39392,6 +39811,74 @@
           },
           "is_played": {
             "type": "boolean"
+          }
+        }
+      },
+      "ServicePasswordPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "min_chars",
+          "max_bytes",
+          "counts"
+        ],
+        "properties": {
+          "min_chars": {
+            "type": "integer",
+            "const": 12,
+            "description": "Fewest Unicode scalar values (characters, not bytes or UTF-16 units)."
+          },
+          "max_bytes": {
+            "type": "integer",
+            "const": 72,
+            "description": "Most UTF-8 bytes; bcrypt ignores anything longer."
+          },
+          "counts": {
+            "const": "unicode_chars",
+            "description": "min_chars counts Unicode scalar values."
+          }
+        }
+      },
+      "ServicePasswordPolicyError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message",
+              "violations",
+              "policy"
+            ],
+            "properties": {
+              "code": {
+                "const": "password_policy"
+              },
+              "message": {
+                "type": "string"
+              },
+              "violations": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "too_short",
+                    "too_long_bytes"
+                  ]
+                },
+                "description": "Every broken rule, in this order. New rules extend the enum; treat unknown values as a generic policy failure."
+              },
+              "policy": {
+                "$ref": "#/components/schemas/ServicePasswordPolicy"
+              }
+            }
           }
         }
       },

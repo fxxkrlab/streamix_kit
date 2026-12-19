@@ -1,7 +1,21 @@
 # Changelog
 
+## 0.1.0-rc.9 — 2026-12-19
+
+- Build 20261219.001 把播放器子集改绑到服务器 master 提交 `34bef303889731e110b8be702a7207594a73acb3`（服务器 RC31 版本号 PR #693 的合并提交；规范的 `info.version` 是 0.9.0-rc.31，两份规范文件和服务器标签 `v0.9.0-rc.31` 所在提交 `8c8c8ffe` 逐字节相同；服务器标签是私有的，所以来源记录里不写发布引用，仍标 UNRELEASED），完整规范只用来核对，不公开。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `c4b92940f08caf0c5cea05ebddf0c5a3614520e3`（Build 20261216.001），播放器子集只有新增、没有删除，`spec/OPERATIONS.json` 从 144 个操作增至 146 个，`typed_sdk_schema_sha256` 不变：
+  - **播放器要处理**（streamix_server#582）：改密码 `PUT /users/me/password` 新增 422 `password_policy`，结构 `ServicePasswordPolicyError`（`error.code`、`message`、`violations`、`policy`）。新密码少于 12 个 Unicode 字符是 `too_short`，超过 72 字节是 `too_long_bytes`，不认识的值按一般的「密码不符合规则」处理；服务器什么都没写，改好后可以用同一个 Idempotency-Key 重发。能力对象顶层新增必有的 `password_policy`（`ServicePasswordPolicy`：`min_chars` 12、`max_bytes` 72、`counts` 为 `unicode_chars`），不登录也能读，可以先在本地校验。`features.password_policy` 和改密码接口的说明随之改写。
+  - **可选接入**（streamix_server#296）：新增 `GET` 和 `PUT /users/me/preferences/interface`。`InterfacePreferences` 的 `ui_language` 取 `zh-CN`、`zh-TW`、`en`、`ja` 或 null（null 表示没设置，跟随设备语言），带 `revision`；`InterfacePreferencesPatch` 要带 `expected_revision`，不一致回 409，重读后再提交。和 Web 端「界面语言」是同一份数据。`features.user_preferences` 和偏好、账号接口的说明随之改写。
+  - **只需容忍**（streamix_server#581、#576、#585）：能力对象顶层新增必有的 `integrations`（`base_path`、`legacy_base_paths`）；`features` 新增必有的 `integrations_external`、`integrations_console_options`、`integrations_account_changes`；`limits` 新增必有的 `account_changes_page_size_max`、`account_changes_retention_days`、`account_tombstones_retention_days`。这些都给服务集成方用，对应接口不在播放器子集里；严格校验能力对象、拒收不认识字段的客户端要改成忽略。
+  - `Capabilities.required` 由 5 项变成 7 项：`protocol`、`version`、`accepted_client_versions`、`features`、`limits`、`integrations`、`password_policy`。
+- 0.1.0-rc.8（Build 20261216.001）只合入、没有打标签；RC31 对应的 Kit 标签（获批后）打在 0.1.0-rc.9 上，不补打 rc.8。
+- SDK 版本 0.1.0-rc.8 → 0.1.0-rc.9：只改版本号。Rust SDK 源码、类型契约检查和 Cargo 依赖声明都不变；能力对象的新顶层字段留在 `Capabilities` 的 `extra`，`features` 和 `limits` 本来就是映射。SDK 不封装改密码。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
+- 本机只跑 Python 检查，不编译 Rust；`cargo check`、严格 Clippy 和 Rust 测试由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.8 — 2026-12-16
 
+- 这个版本只合入 main（合并提交 `31a9d281`），没有打 Git 标签；RC31 对应的 Kit 标签改打在 0.1.0-rc.9 上。
 - Build 20261216.001 把播放器子集改绑到服务器 master 提交 `c4b92940f08caf0c5cea05ebddf0c5a3614520e3`（在服务器标签 `v0.9.0-rc.30` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.30），完整规范只用来核对，不公开。相对上次绑定的 `70f1b7d61af5f56101ea48297dfe873a2350dbe1`（Build 20261214.002），播放器子集的操作和结构都没变，没有删除任何东西，播放器不用改：
   - 能力对象 `features` 新增三个必有、恒为 true 的标志。对应的接口都给服务集成方用，不在播放器子集里：`password_policy`（FXX-2854：console/health 公布密码规则，服务开号或改密码不合规时返回 422 `password_policy`）、`playback_endpoints`（#584：console/health 可带管理员公布的播放地址，匿名能力里永远没有地址）、`account_precheck`（#628：服务开号前可先检查用户名、邮箱和密码，不创建账号）。
   - 推荐和口味相关接口的说明补充 #575：所有账号播完的记录都会记入观看事件，供运营统计；关闭推荐时这些记录标为 `recommend_excluded`，以后也永远不用于推荐；关闭推荐不再删除观看事件。账号自己删除口味数据时仍会删除观看事件。

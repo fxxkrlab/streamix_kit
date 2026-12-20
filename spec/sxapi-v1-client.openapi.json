@@ -2010,7 +2010,7 @@
       "get": {
         "operationId": "sxapi_catalog_list_children_get",
         "summary": "Actual file-backed episode page",
-        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Only real currently file-backed episodes, stable season/episode/UUID keyset, parent/season-bound cursor. Season0 allowed. Legacy string parent parsing malformed404. Optional episode (#150) narrows season to that one episode number: it requires season (episode alone or negative400), a missing or metadata-only episode is an empty page (total 0), never 404, and the episode number binds the signed cursor (cursors without it keep their shape). Opaque HMAC-SHA256 cursor is domain-separated per media/children/seasons/versions and bound to the verified account, exact persistent original LOGIN UUID and auth_version plus this route's existing filters/resource/keyset. It is not an authorization token. Tampered, unsigned earlier-draft, other-route/account/LOGIN/generation or changed query cursors return400; restart from the first page. A fresh access token cannot extend an expired original LOGIN (401), and a new LOGIN cannot revive its cursor (400). Current grants and file inventory are rechecked independently on every page; page size/snapshot/response and existing cursor byte limits are unchanged. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Only real currently file-backed episodes, stable season/episode/UUID keyset, parent/season-bound cursor. Season0 allowed. Legacy string parent parsing malformed404. Optional episode (#150) narrows season to that one episode number: it requires season (episode alone or negative400), a missing or metadata-only episode is an empty page (total 0), never 404, and the episode number binds the signed cursor (cursors without it keep their shape). Opaque HMAC-SHA256 cursor is domain-separated per media/children/seasons/versions and bound to the verified account, exact persistent original LOGIN UUID and auth_version plus this route's existing filters/resource/keyset. It is not an authorization token. Tampered, unsigned earlier-draft, other-route/account/LOGIN/generation or changed query cursors return400; restart from the first page. A fresh access token cannot extend an expired original LOGIN (401), and a new LOGIN cannot revive its cursor (400). Current grants and file inventory are rechecked independently on every page; page size/snapshot/response and existing cursor byte limits are unchanged. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. #700: include_missing=true also lists metadata-only episodes with has_file=false (the ECAL IsMissing=true counterpart); every Episode carries has_file and episode_number_end. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -2044,7 +2044,7 @@
             }
           },
           "400": {
-            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2201,6 +2201,16 @@
               "default": true
             },
             "description": "false skips the exact total count; total is then null. Items, ordering and next_cursor are unchanged, and the cursor does not bind this flag."
+          },
+          {
+            "name": "include_missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "#700: true also returns the episodes the server knows only from metadata (no current file); they carry has_file=false. Default false keeps the earlier file-backed-only result. Same ordering, season and episode filters; total counts the same rows. The flag binds the signed cursor: a cursor from one setting is 400 with the other. Non-boolean values are 400."
           },
           {
             "name": "If-None-Match",
@@ -9162,7 +9172,7 @@
       "put": {
         "operationId": "sxapi_change_password_put",
         "summary": "Change own password and revoke old credentials",
-        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Strict8192-byte body with unknown fields400. Required own account expected_revision and current_password; new password12 Unicode characters minimum/72UTF-8bytesmaximum. Existing current verifier ceiling1024bytes and separate bounded2 verifier/2hash workers, bcrypt outside account locks; incorrect current password401 current_password_incorrect, operational/busy failures503. Account domain advisory lock/user update lock, old observed hash CAS and exact profile token checked after expensive work and all waits; changed account409 account_changed. Current identity revalidated before mutation including original credential kind/current clockexpiry and UHD lifecycle, audit table relation wait occurs before that final check. Shared canonical password persistence increments auth generation, revokes all prior browser/native/personal/ECAL/client access/refresh credentials and bumps UHD mapping revision atomically; minimal audit has only revoked_all_credentials boolean, no passwords/verifier/command digest. Password mutation/audit and deadline recheck commit or all rollback. The original login is intentionally revoked; its wall-clock/UHD expiry is checked again after audit waits while user/login/mapping state stays locked.204no-body requires new password login before further calls. No Idempotency-Key/secret receipt; successful retry with old credential401. If network outcome is unknown, authenticate with new password to determine current state; do not treat missing response as rollback. Active response bodies apply their existing revocation checks; no immediate TCP teardown claim. Native self-service POST keeps existing response/auth through shared domain; SX uses independent PUT/scoped body. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #582: a new password that breaks the published policy (GET /capabilities password_policy) is checked before any receipt, lock or hashing and answered 422 password_policy with violations and policy; earlier servers answered 400 invalid_request. Nothing is written, so the same request (and Idempotency-Key) may be sent again with a compliant password. A busy password hashing pool answers retryable 503 service_unavailable with Retry-After.",
+        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Strict8192-byte body with unknown fields400. Required own account expected_revision and current_password; new password12 Unicode characters minimum/72UTF-8bytesmaximum. Existing current verifier ceiling1024bytes and separate bounded2 verifier/2hash workers, bcrypt outside account locks; incorrect current password401 current_password_incorrect, operational/busy failures503. Account domain advisory lock/user update lock, old observed hash CAS and exact profile token checked after expensive work and all waits; changed account409 account_changed. Current identity revalidated before mutation including original credential kind/current clockexpiry and UHD lifecycle, audit table relation wait occurs before that final check. Shared canonical password persistence increments auth generation, revokes all prior browser/native/personal/ECAL/client access/refresh credentials and bumps UHD mapping revision atomically; minimal audit has only revoked_all_credentials boolean, no passwords/verifier/command digest. Password mutation/audit and deadline recheck commit or all rollback. The original login is intentionally revoked; its wall-clock/UHD expiry is checked again after audit waits while user/login/mapping state stays locked.204no-body requires new password login before further calls. No Idempotency-Key/secret receipt; successful retry with old credential401. If network outcome is unknown, authenticate with new password to determine current state; do not treat missing response as rollback. Active response bodies apply their existing revocation checks; no immediate TCP teardown claim. Native self-service POST keeps existing response/auth through shared domain; SX uses independent PUT/scoped body. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #582: a new password that breaks the published policy (GET /capabilities password_policy) is checked before any receipt, lock or hashing and answered 422 password_policy with violations and policy; earlier servers answered 400 invalid_request. Nothing is written, so the same request (still without an Idempotency-Key) may be sent again with a compliant password. A busy password hashing pool answers retryable 503 service_unavailable with Retry-After.",
         "tags": [
           "SXAPI v1"
         ],
@@ -21323,7 +21333,7 @@
       "get": {
         "operationId": "sxapi_catalog_get_episode_get",
         "summary": "One file-backed episode by ID",
-        "description": "#210: the episode with this ID, the same Episode object GET /media/{id}/children lists (title, overview, air date, season and episode numbers, runtime_minutes, duration_ms, still, the account's user_state), for clients that hold only an episode_id (favorites, history, Version.episode_id). The ECAL /Items/{episode id} counterpart. The parent series must be visible to the account (library membership, adult/domain isolation, file inventory) and the episode must have a current file; unknown, hidden, metadata-only and malformed IDs are the same 404. media_id names the series for GET /media/{id}, its seasons and credits. Rechecks the account and grants after the read (409 authorization_changed). Static /episodes/upcoming and /episodes/missing are separate routes. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "#210: the episode with this ID, the same Episode object GET /media/{id}/children lists (title, overview, air date, season and episode numbers, runtime_minutes, duration_ms, still, the account's user_state), for clients that hold only an episode_id (favorites, history, Version.episode_id). The ECAL /Items/{episode id} counterpart. The parent series must be visible to the account (library membership, adult/domain isolation, file inventory) and the episode must have a current file; unknown, hidden, metadata-only and malformed IDs are the same 404. media_id names the series for GET /media/{id}, its seasons and credits. Rechecks the account and grants after the read (409 authorization_changed). Static /episodes/upcoming and /episodes/missing are separate routes. #700: with include_missing=true a metadata-only episode of a visible series is 200 with has_file=false (duration_ms null); the parent series must still be visible and have at least one current file. streamix_server#343: every episode carries external_ids, the episode's own {tmdb, tvdb, imdb} (never the series'), read by primary key in the same statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -21407,7 +21417,7 @@
             }
           },
           "400": {
-            "description": " Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21466,6 +21476,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "include_missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "#700: true also returns the episodes the server knows only from metadata (no current file); they carry has_file=false. Default false keeps the earlier file-backed-only result. Without it a metadata-only episode stays 404. Other unknown query parameters are ignored, as before. A non-boolean value is 400."
           },
           {
             "name": "If-None-Match",
@@ -28682,6 +28702,7 @@
               "media_videos",
               "season_posters",
               "episode_ratings",
+              "episode_has_file",
               "version_chapters",
               "media_extras",
               "disc_versions",
@@ -29127,6 +29148,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "Episode.rating, the episode's TMDB vote average (#210)."
+              },
+              "episode_has_file": {
+                "type": "boolean",
+                "const": true,
+                "description": "Episode and SeriesMetadataEpisode carry has_file and episode_number_end, and GET /media/{id}/children and GET /episodes/{id} accept include_missing=true (#700)."
               },
               "version_chapters": {
                 "type": "boolean",
@@ -30735,6 +30761,8 @@
           "duration_ms",
           "still",
           "rating",
+          "has_file",
+          "episode_number_end",
           "external_ids"
         ],
         "properties": {
@@ -30831,6 +30859,23 @@
                 "exclusiveMinimum": 0,
                 "maximum": 10,
                 "description": "#210: the episode's own TMDB vote average (0-10, up to three decimals, the scale of Media.rating), matched by season and episode number within the stored season read. The server stores what the last TMDB /tv/{id}/season/{n} read returned for the season: the backfill_season_details task reads every season of a TMDB-bound series (new ones within about 10 minutes once the task is enabled, every season again after 30 days) and the episode-detail and ongoing-series refreshes store the seasons they read anyway. A stored read only counts while it belongs to the work's current TMDB binding: a series bound to another TMDB ID shows nothing until its seasons are read again. null while TMDB has no votes for the episode or the season was not read yet. ECAL shows the same value as the episode CommunityRating."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_file": {
+            "type": "boolean",
+            "description": "#700: the episode has a current file: a version of this episode that is not superseded, file_exists, on a live non-folder path of an enabled source (the same rule that decides which episodes GET /media/{id}/children lists by default, and SeriesMetadataEpisode.record_available). ECAL shows the negation as IsMissing. It is an inventory fact, not a promise that the client can play the file. false only on episodes read with include_missing=true. To tell an episode that has not aired yet from a missing one, compare air_date with today: null or later is not aired yet."
+          },
+          "episode_number_end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0,
+                "description": "#700: the last episode number of a file that holds several episodes (Emby/Jellyfin IndexNumberEnd), for labels such as \"Episodes 3-4\". Always null today: ingest refuses multi-episode and range file names (S01E01-E02, S01E01E02), so every version belongs to exactly one episode and ECAL does not send IndexNumberEnd either. Clients show the single episode_number when it is null."
               },
               {
                 "type": "null"
@@ -39698,6 +39743,23 @@
             "type": "string",
             "pattern": "^/sxapi/v1/"
           },
+          "has_file": {
+            "type": "boolean",
+            "description": "#700: the same value as record_available, under the Episode name."
+          },
+          "episode_number_end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0,
+                "description": "#700: the last episode number of a file that holds several episodes (Emby/Jellyfin IndexNumberEnd), for labels such as \"Episodes 3-4\". Always null today: ingest refuses multi-episode and range file names (S01E01-E02, S01E01E02), so every version belongs to exactly one episode and ECAL does not send IndexNumberEnd either. Clients show the single episode_number when it is null."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "external_ids": {
             "$ref": "#/components/schemas/EpisodeExternalIds"
           }
@@ -39714,6 +39776,8 @@
           "created_at",
           "record_available",
           "artwork_url",
+          "has_file",
+          "episode_number_end",
           "external_ids"
         ]
       },

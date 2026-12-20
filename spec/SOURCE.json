@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "9fb428be8b3edba33db62cb36e50bee169c902df",
+  "upstream_commit": "ea182800c6d40fa93f3dfc1403b88cb529a6e856",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.31",
   "candidate_status": "UNRELEASED",
@@ -10,27 +10,27 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-19T06:07:41.772830+00:00",
+  "synchronized_at": "2026-12-20T05:47:23.388392+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "565a7464723bdc0c35ecb32f9e2f9b811ddfc7d7c9c4cbfdbe175d5ec4e612f3",
-      "bytes": 1756626
+      "sha256": "365591d9f8003a5c8dc84c801a2a04e564fead5af3e3ee65cb3f5b0879241c7b",
+      "bytes": 1761119
     }
   },
   "upstream_full_export": {
-    "sha256": "4398ce981392f236bf8e6eda009da1ebea6f3748638c62f37678f48405a20527",
-    "bytes": 4739073,
+    "sha256": "18715d612c30b69b0bfabff0572c83ccc26eea7eb3990163351f46a40141913e",
+    "bytes": 4743566,
     "published": false
   },
-  "kit_build": "20261219.002",
+  "kit_build": "20261220.001",
   "upstream_api_review": {
-    "actual_validation_source": "9fb428be8b3edba33db62cb36e50bee169c902df",
-    "actual_validation_tree": "c62b0ce099e891998e382cecc9d0c140fa7063cc",
-    "final_metadata_source": "9fb428be8b3edba33db62cb36e50bee169c902df",
-    "final_metadata_tree": "c62b0ce099e891998e382cecc9d0c140fa7063cc",
+    "actual_validation_source": "ea182800c6d40fa93f3dfc1403b88cb529a6e856",
+    "actual_validation_tree": "f293e4c95460e97a9b5c6d4ee7b71aca93a9c32f",
+    "final_metadata_source": "ea182800c6d40fa93f3dfc1403b88cb529a6e856",
+    "final_metadata_tree": "f293e4c95460e97a9b5c6d4ee7b71aca93a9c32f",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Additive over the previous binding 34bef303889731e110b8be702a7207594a73acb3 (0.9.0-rc.31, Build 20261219.001). The player subset keeps its 146 operations; OPERATIONS.json changes only the StreamTicket shape hash. #563 delivery hint, Nimbus private mode only: StreamTicket gains the optional delivery (new schema DeliveryHint: state hot, warm or cold, first_byte_ms and throughput_bytes_per_second, every field optional, absent means unknown); private Nimbus stream reads (GET 200 and 206) gain the response header X-Streamix-Delivery (an RFC 8941 Item that wins over the ticket hint); features gains the required boolean delivery_hint. No operation, schema or field is removed and info.version is unchanged. The full specification carries the same change. The Rust SDK ignores unknown ticket members and needs no change.",
-    "scope": "The bound commit is the server master merge commit of #689 after the tag v0.9.0-rc.31; it is not a tagged release, so intended_server_version stays 0.9.0-rc.31 as written in the specification's info.version. Regenerating the specifications at the bound commit with docs/api/sxapi/generate.py produced no change other than line endings on a Windows workstation. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Additive over the previous binding 9fb428be8b3edba33db62cb36e50bee169c902df (0.9.0-rc.31, Build 20261219.002). The player subset keeps its 146 operations and OPERATIONS.json is unchanged. #700 episode file state: Episode and SeriesMetadataEpisode gain the required has_file (on SeriesMetadataEpisode equal to record_available) and the required, nullable episode_number_end (always null today); GET /media/{id}/children and GET /episodes/{id} gain the optional boolean query parameter include_missing (default false keeps the earlier result; true also returns metadata-only episodes with has_file false; the list cursor binds it); features gains the required constant-true episode_has_file. PUT /users/me/password changes only its description (the request is resent without an Idempotency-Key after 422 password_policy). Two 400 response descriptions repeat a sentence in the server output; this is copied verbatim. No operation, schema or field is removed and info.version is unchanged. The full specification carries the same change. Episode is not an SDK-typed schema; the Rust SDK needs no change.",
+    "scope": "The bound commit is the server master merge commit of #713 (streamix_server#700) after the tag v0.9.0-rc.31; it is not a tagged release, so intended_server_version stays 0.9.0-rc.31 as written in the specification's info.version. Regenerating the specifications at the bound commit with docs/api/sxapi/generate.py produced no change other than line endings on a Windows workstation. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_50453066753",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_50453066753",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 50453066753 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 4df5aa15bfc39571375f009c23f6c9fed96644ae passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PENDING_HOSTED_CI",
+    "local_strict_clippy": "PENDING_HOSTED_CI",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy will come from this repository's GitHub-hosted CI on the pull request, not a workstation; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": false,

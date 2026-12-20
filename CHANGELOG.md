@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-rc.11 — 2026-12-20
+
+- Build 20261220.001 把播放器子集改绑到服务器 master 提交 `ea182800c6d40fa93f3dfc1403b88cb529a6e856`（#713 的合并提交，对应 streamix_server#700，在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31），完整规范只用来核对，不公开。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `9fb428be8b3edba33db62cb36e50bee169c902df`（Build 20261219.002），播放器子集仍是 146 个操作，没有删除任何东西，只新增 #700 的单集文件状态：
+  - `Episode` 和 `SeriesMetadataEpisode` 新增必有的 `has_file`：单集有没有当前文件（未被取代、文件存在、在启用来源的有效路径上），ECAL 的 `IsMissing` 取反；它只说明库存，不保证客户端能播。`SeriesMetadataEpisode.has_file` 与 `record_available` 同值。要区分「还没播出」和「缺集」，拿 `air_date` 跟今天比：为 null 或在今天之后就是还没播出。
+  - 同两个结构新增必有、可为 null 的 `episode_number_end`：一个文件含多集时的末集号（Emby/Jellyfin 的 `IndexNumberEnd`），用来显示「第 3-4 集」。目前总是 null（入库拒收多集文件名），为 null 时显示单个 `episode_number`。
+  - `GET /media/{id}/children` 和 `GET /episodes/{id}` 新增可选布尔查询参数 `include_missing`，默认 false，结果和以前一样；true 时也返回只有元数据的单集（`has_file=false`，`duration_ms` 为 null）。列表的签名游标绑定这个参数，换了设置再用旧游标是 400；不是布尔值也是 400。`GET /episodes/{id}` 不带它时，只有元数据的单集仍是 404。
+  - `features` 新增必有的 `episode_has_file`（常量 true）。
+  - `PUT /users/me/password` 只改了说明：422 `password_policy` 后改好密码照样重发，这个接口不带 Idempotency-Key。README、README_en 和 `docs/versioning.md` 里 rc.9 那段「用同一个 Idempotency-Key 重发」的说法随之改正。
+  - 服务器输出里有两处 400 响应说明把同一句话写了两遍，这里原样照抄。
+- `spec/OPERATIONS.json` 没有变化：`Episode` 不在 SDK 的类型化结构里。
+- SDK 版本 0.1.0-rc.10 → 0.1.0-rc.11：只改版本号。源码、类型契约检查和 Cargo 依赖声明都不变。
+- 上一个版本 0.1.0-rc.10 只合入、没有打标签。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
+- 本机只跑了 Python 检查，没有编译 Rust。本仓库的 GitHub 托管 runner 运行 50588089953 在提交 `5ede19cf` 上全部通过：Rust 1.98.0 的 `cargo check`、严格 Clippy（`-D warnings`）和 33 项 Rust 测试（文档测试 0 项），以及 Python 检查和 OpenAPI 3.1 校验。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.10 — 2026-12-19
 
 - Build 20261219.002 把播放器子集改绑到服务器 master 提交 `9fb428be8b3edba33db62cb36e50bee169c902df`（#689 的合并提交，在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31），完整规范只用来核对，不公开。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `34bef303889731e110b8be702a7207594a73acb3`（Build 20261219.001），播放器子集仍是 146 个操作，没有删除任何东西，只新增 #563 的分发提示（只在 Nimbus 私有模式出现）：

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.0-rc.13 — 2026-12-21
+
+- Build 20261221.002 把播放器子集改绑到服务器 master 提交 `452379b967e3edf91e1312929003fa71c4c31be6`。这是 #724 的合并提交，对应 streamix_server#581 二期（个人凭据统一），在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31。完整规范只用来核对，不公开，这次的变化与播放器子集相同。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `c37ba7f10c0150192de217723ff238b3f0eab661`（Build 20261221.001），播放器子集仍是 146 个操作，没有删除操作、结构或字段：
+  - `CreateOwnCredential`（`POST /account/credentials`）新增三个可选字段：
+    - `purposes`：这把凭据能用在哪些接口，取 `user.sxapi`、`user.native`、`user.ecal`，1 到 3 个、不重复；省略等于三个都选。
+    - `second_factor`：`code` 或 `recovery_code` 二选一。
+    - `current_password`：没开两步验证的账号再输一次当前密码。
+    - 后两个字段服务器目前只校验格式，不强制；登录安全线合入后才会按说明返回 403 `second_factor_required`、`current_password_required` 等错误。
+  - `OwnCredential` 新增必有的 `token_prefix`（可为 null，仅供显示）、`kind`（`current`、`legacy_native`、`ecal_session`）和 `purposes`。
+  - `OwnCredentialCreated` 的 `access_expires_at` 和 `created_login_id` 改为可为 null（`access_token` 本来就可以）：不含 `user.sxapi` 的凭据创建时不发首个登录。按必有非空解析这两个字段的客户端要改。
+  - `POST /sessions/refresh`：凭据要带 `user.sxapi`，否则 403 `scope_required`；说明里写明也接受旧的 `stx_rt_`。
+  - 创建和刷新两个操作的 403 说明补全；其余凭据操作只改了说明。
+- 已知问题，原样照抄：`OwnCredentialRefresh.refresh_token` 的 pattern 还是 `^stx_sx(rt|ls)_[0-9a-f]{64}$`，没有包含说明里写的 `stx_rt_`；两处 400 响应说明重复同一句话。都要在服务器侧修。
+- `spec/OPERATIONS.json` 没有变化：SDK 的类型化结构不含个人凭据管理。
+- SDK 版本 0.1.0-rc.12 → 0.1.0-rc.13：只改版本号。源码、类型契约检查和 Cargo 依赖声明都不变；`Client::refresh` 仍只收 `stx_sxrt_` 和 `stx_sxls_`，旧的 `stx_rt_` 在发请求前就拒绝。
+- 上一个版本 0.1.0-rc.12 只合入、没有打标签。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 文档：README、README_en、`docs/versioning.md`、`docs/quickstart.md`、`docs/authentication.md`、`docs/client-request-headers.md`、SDK README 和 spec README。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.12 — 2026-12-21
 
 - Build 20261221.001 把播放器子集改绑到服务器 master 提交 `c37ba7f10c0150192de217723ff238b3f0eab661`。这是 #718 的合并提交，对应 streamix_server#717 安全修复，排在 #716（streamix_server#612 插件热加载，`2a2200f1`）之后，都在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31。完整规范只用来核对，不公开。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `ea182800c6d40fa93f3dfc1403b88cb529a6e856`（Build 20261220.001），播放器子集仍是 146 个操作，结构没有变化，只改了一处说明：

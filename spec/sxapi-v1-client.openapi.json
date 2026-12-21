@@ -16871,7 +16871,7 @@
       "get": {
         "operationId": "sxapi_own_list_credentials_get",
         "summary": "Page own non-login credential metadata",
-        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/prefix/IP/secret exposed. Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed limit/cursor query, limit1..100 default30, UUID ASC HMACcursor<=1024 tied to original user/login/AV, cross-original400. Whole matched malformed or oversized metadata409 before paging; unknown fields/scopes/controls fail closed. Same read-only repeatable count/page/clock/owner revision then current original account check, no usage mutation. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/IP/secret exposed (#581: the short token_prefix is shown, as on the native list). Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed limit/cursor query, limit1..100 default30, UUID ASC HMACcursor<=1024 tied to original user/login/AV, cross-original400. Whole matched malformed or oversized metadata409 before paging; unknown fields/scopes/controls fail closed. Same read-only repeatable count/page/clock/owner revision then current original account check, no usage mutation. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17031,7 +17031,7 @@
       "post": {
         "operationId": "sxapi_own_create_credential_post",
         "summary": "Create own SXAPI credential and disclose secret once",
-        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/prefix/IP/secret exposed. Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed4096byte JSON/no query, HMAC revision and scoped Idempotency-Key mandatory. Account/advisory/original-login locks, current authentication again before commit; natural original expiry401 rolls back. Atomic audit/command/credential/login changes. Per-original-login256 receipt ceiling429 includes expired live-login tombstones; successful same-key replay does not consume quota. Same key/request replay current authentication returns200 historical public metadata only, no bearer/refresh secret; changed request or expired live-login tombstone409. No secret stored in receipt or audit. Requires collection revision. Trimmed name1..100 UTF8 bytes, description<=500 bytes, no controls. Default30days at most365 future, max32 active SXAPI keys. OsRng256bit stx_sxrt_ secret stored only SHA256 plus private redacted prefix, fixed sxapi.client scope/current AV. Creates one actual login with deadline at most1hour/JWT declared exp/key/UHD expiry. Max128 active account logins/32 active child logins per key429. First201 bearer and refresh disclosed once; lost response needs current metadata/new independent command, replay cannot recover secrets. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/IP/secret exposed (#581: the short token_prefix is shown, as on the native list). Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed4096byte JSON/no query, HMAC revision and scoped Idempotency-Key mandatory. Account/advisory/original-login locks, current authentication again before commit; natural original expiry401 rolls back. Atomic audit/command/credential/login changes. Per-original-login256 receipt ceiling429 includes expired live-login tombstones; successful same-key replay does not consume quota. Same key/request replay current authentication returns200 historical public metadata only, no bearer/refresh secret; changed request or expired live-login tombstone409. No secret stored in receipt or audit. Requires collection revision. Trimmed name1..100 UTF8 bytes, description<=500 bytes, no controls. Default30days at most365 future, max32 active SXAPI keys. #581: the single personal-credential kind for all three interfaces (native POST /api/access-tokens creates the same kind). OsRng256bit stx_sxrt_ secret stored only SHA256 plus redacted prefix, purposes (default all of user.sxapi/user.native/user.ecal) stored as scopes, current AV. Creation passes the login-security second-step check (see second_factor). When purposes include user.sxapi, creates one actual login with deadline at most1hour/JWT declared exp/key/UHD expiry. Max128 active account logins/32 active child logins per key429. Without user.sxapi no login is created and access_token/access_expires_at/created_login_id are null. First201 bearer and refresh disclosed once; lost response needs current metadata/new independent command, replay cannot recover secrets. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17067,6 +17067,16 @@
           },
           "401": {
             "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17132,16 +17142,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
         },
         "parameters": [
@@ -17199,7 +17199,7 @@
       "get": {
         "operationId": "sxapi_own_get_credential_get",
         "summary": "Read own credential and original-login-bound revision",
-        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/prefix/IP/secret exposed. Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Nonnil exact UUID, no query; foreign/login/missing404. HMAC generation never guessed from timestamp and prevents native ABA/recreate. Unknown metadata409. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/IP/secret exposed (#581: the short token_prefix is shown, as on the native list). Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Nonnil exact UUID, no query; foreign/login/missing404. HMAC generation never guessed from timestamp and prevents native ABA/recreate. Unknown metadata409. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17358,7 +17358,7 @@
       "delete": {
         "operationId": "sxapi_own_revoke_credential_delete",
         "summary": "Revoke exact own personal credential",
-        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/prefix/IP/secret exposed. Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed4096byte JSON/no query, HMAC revision and scoped Idempotency-Key mandatory. Account/advisory/original-login locks, current authentication again before commit; natural original expiry401 rolls back. Atomic audit/command/credential/login changes. Per-original-login256 receipt ceiling429 includes expired live-login tombstones; successful same-key replay does not consume quota. Same key/request replay current authentication returns200 historical public metadata only, no bearer/refresh secret; changed request or expired live-login tombstone409. No secret stored in receipt or audit. Requires row revision; missing/foreign/login404. Revokes even legacy personal or ECAL; SXAPI parent trigger invalidates all issued child logins, key deletion ON DELETE SET NULL revokes detached children inside their actual parent guard and shortened expiry clamps children. Exact already-authenticated child may deliberately revoke its own issuer, then loses all subsequent access; AV/UHD/natural expiry still required. Native/ECAL refresh domains remain distinct. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/IP/secret exposed (#581: the short token_prefix is shown, as on the native list). Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed4096byte JSON/no query, HMAC revision and scoped Idempotency-Key mandatory. Account/advisory/original-login locks, current authentication again before commit; natural original expiry401 rolls back. Atomic audit/command/credential/login changes. Per-original-login256 receipt ceiling429 includes expired live-login tombstones; successful same-key replay does not consume quota. Same key/request replay current authentication returns200 historical public metadata only, no bearer/refresh secret; changed request or expired live-login tombstone409. No secret stored in receipt or audit. Requires row revision; missing/foreign/login404. Revokes even legacy personal or ECAL; SXAPI parent trigger invalidates all issued child logins, key deletion ON DELETE SET NULL revokes detached children inside their actual parent guard and shortened expiry clamps children. Exact already-authenticated child may deliberately revoke its own issuer, then loses all subsequent access; AV/UHD/natural expiry still required. Native/ECAL refresh domains remain distinct. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17535,7 +17535,7 @@
       "post": {
         "operationId": "sxapi_own_refresh_credential_post",
         "summary": "Exchange a personal SXAPI secret or a session refresh token for a login",
-        "description": "Public exactPOST only; closed1024byte JSON/no query. Body accepts only stx_sxrt_ plus64 lowercasehex, other domains401; it is never a Bearer credential. Per-client budget address (#717): the server [network] client address (a trusted proxy X-Real-IP or the TCP peer; X-Forwarded-For never read), or the TCP peer when that is unknown; missingpeer503. Redis2s budget, SHAonlycachekeys, secret10/300s and client1000/300s; client rejection occurs before rotated-secret cache allocation,429; Redis failure503. Current owner notdisabled/AV plus key active/unexpired, global advisory/account/key locks, current UHD expiry. Issues actual stx_sx_ client/login, not admin/M2M/native/ECAL, expiry min1hour/JWT declared exp/key/UHD; account128/perkey32 active-session bounds429. Hash remains unchanged, no refresh rotation or new secret response; use count/audit/login atomic, audit/dependency failure rolls back, late natural key/UHD clock rejection401. Parent inactive/hash/AV change/delete/shortened expiry fences children under actual154. Current grants on subsequent requests, no permission snapshot. Existing password sessions remain supported; complete clients/combined/scale acceptance still open. streamix_server#265: a stx_sxls_ token from POST /sessions (or a previous refresh) is spent and answered with a new 24-hour stx_sx_ login and the next stx_sxls_ token of its chain (SessionRefreshed), under the same client-address 1000/300s and per-token 10/300s budgets (429). It is 401 when unknown, expired, revoked (logout or termination of any login of the chain, credential revocation), when the account is disabled or its auth_version changed (password change, all sessions ended). A spent token presented again within 60 seconds while its successor is unused withdraws that successor and is answered again (a lost response); any other reuse revokes the whole chain and every login it minted. Clients refresh one request at a time and store the new refresh_token before using the new access_token. streamix_server#297: the stx_sxls_ token of a Web session (native POST /api/auth/login with web_session=true) is 401 here and is not spent; a Web session renews its native and SXAPI logins together only through the native POST /api/auth/web-session/refresh, which reads the token from an HttpOnly cookie. SXAPI never reads cookies. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. Device/client/User-Agent labels are retained on this verified login or preparation. Labels follow session_history_retention_days; no automatic replacement of previous logins.",
+        "description": "Public exactPOST only; closed1024byte JSON/no query. #581: body accepts the current stx_sxrt_ plus64 lowercasehex and the legacy stx_rt_, verified by the same function as native /api/auth/refresh-token; other domains401. The credential must carry purpose user.sxapi (legacy stx_rt_ carry all purposes), otherwise403 scope_required. A legacy child is bound through legacy_parent_credential_id (migration364) and ends with its parent like an stx_sxrt_ child; it is never a Bearer credential. Per-client budget address (#717): the server [network] client address (a trusted proxy X-Real-IP or the TCP peer; X-Forwarded-For never read), or the TCP peer when that is unknown; missingpeer503. Redis2s budget, SHAonlycachekeys, secret10/300s and client1000/300s; client rejection occurs before rotated-secret cache allocation,429; Redis failure503. Current owner notdisabled/AV plus key active/unexpired, global advisory/account/key locks, current UHD expiry. Issues actual stx_sx_ client/login, not admin/M2M/native/ECAL, expiry min1hour/JWT declared exp/key/UHD; account128/perkey32 active-session bounds429. Hash remains unchanged, no refresh rotation or new secret response; use count/audit/login atomic, audit/dependency failure rolls back, late natural key/UHD clock rejection401. Parent inactive/hash/AV change/delete/shortened expiry fences children under actual154. Current grants on subsequent requests, no permission snapshot. Existing password sessions remain supported; complete clients/combined/scale acceptance still open. streamix_server#265: a stx_sxls_ token from POST /sessions (or a previous refresh) is spent and answered with a new 24-hour stx_sx_ login and the next stx_sxls_ token of its chain (SessionRefreshed), under the same client-address 1000/300s and per-token 10/300s budgets (429). It is 401 when unknown, expired, revoked (logout or termination of any login of the chain, credential revocation), when the account is disabled or its auth_version changed (password change, all sessions ended). A spent token presented again within 60 seconds while its successor is unused withdraws that successor and is answered again (a lost response); any other reuse revokes the whole chain and every login it minted. Clients refresh one request at a time and store the new refresh_token before using the new access_token. streamix_server#297: the stx_sxls_ token of a Web session (native POST /api/auth/login with web_session=true) is 401 here and is not spent; a Web session renews its native and SXAPI logins together only through the native POST /api/auth/web-session/refresh, which reads the token from an HttpOnly cookie. SXAPI never reads cookies. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. Device/client/User-Agent labels are retained on this verified login or preparation. Labels follow session_history_retention_days; no automatic replacement of previous logins.",
         "tags": [
           "SXAPI v1"
         ],
@@ -17582,6 +17582,16 @@
               }
             }
           },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Login, prepared-session or stream concurrency limit exceeded. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
             "content": {
@@ -17612,16 +17622,6 @@
           },
           "405": {
             "description": "Method not allowed on a registered path.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27496,7 +27496,7 @@
       "post": {
         "operationId": "sxapi_own_revoke_credential_revoke_post",
         "summary": "Revoke exact own personal credential (POST form)",
-        "description": "Equivalent POST form of DELETE /account/credentials/{id} for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/prefix/IP/secret exposed. Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed4096byte JSON/no query, HMAC revision and scoped Idempotency-Key mandatory. Account/advisory/original-login locks, current authentication again before commit; natural original expiry401 rolls back. Atomic audit/command/credential/login changes. Per-original-login256 receipt ceiling429 includes expired live-login tombstones; successful same-key replay does not consume quota. Same key/request replay current authentication returns200 historical public metadata only, no bearer/refresh secret; changed request or expired live-login tombstone409. No secret stored in receipt or audit. Requires row revision; missing/foreign/login404. Revokes even legacy personal or ECAL; SXAPI parent trigger invalidates all issued child logins, key deletion ON DELETE SET NULL revokes detached children inside their actual parent guard and shortened expiry clamps children. Exact already-authenticated child may deliberately revoke its own issuer, then loses all subsequent access; AV/UHD/natural expiry still required. Native/ECAL refresh domains remain distinct. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Equivalent POST form of DELETE /account/credentials/{id} for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. Independent original current stx_sx_ login/AV/UHD account. Only this account personal/ECAL/SXAPI credential metadata; excludes every login session and foreign key, no stored hash/IP/secret exposed (#581: the short token_prefix is shown, as on the native list). Current grants determine issued client permissions; metadata scopes are not authority. No native wire compatibility or admin/playback/service-domain use. Independent per-credential and owner generation, parent child fencing and a durable receipt; old native/ECAL fields and credential behavior retained. 5s lock/15s per statement, dependency503, response2MiB. Closed4096byte JSON/no query, HMAC revision and scoped Idempotency-Key mandatory. Account/advisory/original-login locks, current authentication again before commit; natural original expiry401 rolls back. Atomic audit/command/credential/login changes. Per-original-login256 receipt ceiling429 includes expired live-login tombstones; successful same-key replay does not consume quota. Same key/request replay current authentication returns200 historical public metadata only, no bearer/refresh secret; changed request or expired live-login tombstone409. No secret stored in receipt or audit. Requires row revision; missing/foreign/login404. Revokes even legacy personal or ECAL; SXAPI parent trigger invalidates all issued child logins, key deletion ON DELETE SET NULL revokes detached children inside their actual parent guard and shortened expiry clamps children. Exact already-authenticated child may deliberately revoke its own issuer, then loses all subsequent access; AV/UHD/natural expiry still required. Native/ECAL refresh domains remain distinct. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -30353,6 +30353,48 @@
                 "type": "null"
               }
             ]
+          },
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "user.sxapi",
+                "user.native",
+                "user.ecal"
+              ]
+            },
+            "description": "#581: interfaces the new credential may serve. Omitted = all three (the default every client should present preselected). Empty, duplicate or unknown values are 400."
+          },
+          "second_factor": {
+            "type": "object",
+            "additionalProperties": false,
+            "writeOnly": true,
+            "minProperties": 1,
+            "maxProperties": 1,
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "recovery_code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "description": "#581: exactly one of code (TOTP) or recovery_code, for a client whose login cannot pass the second step (players). Never stored in the receipt or audit. Second step (#394 unit 4; wired once the login-security line 4a/4b are merged, until then the server accepts creation without it): checked once before the account lock and not for an idempotent replay. Two-factor enrolled: a second step on this login within 600 s, or a valid second_factor; else 403 second_factor_required, wrong code 400 invalid_second_factor, too many wrong codes 429 second_factor_rate_limited. Not enrolled and the role policy requires two-factor: 403 two_factor_enrollment_required. Not enrolled otherwise: current_password again; absent 403 current_password_required, wrong 401 current_password_incorrect."
+          },
+          "current_password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "writeOnly": true,
+            "description": "#581: the current password again, for an account without two-factor. Never stored in the receipt or audit."
           }
         }
       },
@@ -34203,6 +34245,9 @@
           "name",
           "description",
           "credential_kind",
+          "token_prefix",
+          "kind",
+          "purposes",
           "is_active",
           "expires_at",
           "revoked_at",
@@ -34241,6 +34286,40 @@
               "ecal",
               "sxapi_personal"
             ]
+          },
+          "token_prefix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "description": "#581: short display prefix of a personal refresh secret (never enough to use it); null for ECAL sessions."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "current",
+              "legacy_native",
+              "ecal_session"
+            ],
+            "description": "#581: current = stx_sxrt_ personal credential; legacy_native = stx_rt_ created before #581 (still works, can be revoked, no longer created); ecal_session = ECAL device session."
+          },
+          "purposes": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "enum": [
+                "user.sxapi",
+                "user.native",
+                "user.ecal"
+              ]
+            },
+            "description": "#581: interfaces the credential may be used on: user.sxapi = /sessions/refresh, user.native = native /api/auth/refresh-token and native routes, user.ecal = ECAL with a native stx_at_ issued from it. Legacy credentials report all three; ECAL sessions report user.ecal."
           },
           "is_active": {
             "type": "boolean"
@@ -34370,12 +34449,26 @@
             "const": "Bearer"
           },
           "access_expires_at": {
-            "type": "string",
-            "format": "date-time"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_login_id": {
-            "type": "string",
-            "format": "uuid"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

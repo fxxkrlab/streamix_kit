@@ -13,7 +13,7 @@
   - 改密码：不管开没开两步验证，当前密码 15 分钟内错 10 次就回 429 `second_factor_rate_limited`（`Retry-After: 900`）。这不是登录失效，请提示「试错太多，15 分钟后再试」。服务器没有配好两步验证时回 503 `two_factor_unavailable`，不带 `Retry-After`，不要重试。
   - 创建个人凭据：没开两步验证的账号现在必须带 `current_password`，否则 403 `current_password_required`；密码错是 401 `current_password_incorrect`，登录仍然有效。
   - `POST /sessions/refresh`：请求格式补上了旧的 `stx_rt_`（最长 512 字节）。上一版记录的这个已知问题已在服务器侧修好。
-- 已知问题，原样照抄：`GET /media/counts` 的说明写着参数和 `/media/initials` 相同，参数表却漏了 `network_ids`、`networks`、`company_ids`、`companies`。要在服务器侧补。
+- 已知问题，原样照抄：`GET /media/counts` 和 `GET /media/ids` 的参数表漏了 `network_ids`、`networks`、`company_ids`、`companies`，服务器实际接受。下次同步时补上。
 - `spec/OPERATIONS.json` 新增 12 个操作和 4 个遥控结构的哈希；`OwnCredentialRefresh`、`Media`、`VersionPage`、`PlaybackRequest`、`ProgressAck`、`SubtitleInventory` 的哈希变了。
 - SDK 版本 0.1.0-rc.14 → 0.1.0-rc.15，Cargo 依赖声明不变：
   - 遥控：`PlaybackRequest` 新增 `controls`（空的不发送；重复是 `Error::InvalidInput`，服务器没有这个能力是 `Error::UnsupportedFeature`）；`ProgressAck` 新增 `commands`，旧服务器没有这个字段时是空的；新增 `Playback::commands` 和 `Playback::acknowledge`，后者在发请求前拒绝和命令不符的 `Applied`。

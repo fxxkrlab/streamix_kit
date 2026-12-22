@@ -19,12 +19,16 @@ EXPECTED = {
     "MediaPage": {"data": "array:ref:Media", "total": "integer:int64|null", "next_cursor": "null|string"},
     "VersionPage": {"data": "array:ref:Version", "total": "integer:int64", "next_cursor": "null|string"},
     "PlaybackProfile": {"containers": "array:string", "video_codecs": "array:string", "audio_codecs": "array:string", "max_bitrate_bps": "integer:int64|null", "allow_unverified": "boolean"},
-    "PlaybackRequest": {"media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "null|string:uuid", "profile": "ref:PlaybackProfile", "device_id": "null|string", "preroll_for": "null|string:uuid"},
+    "PlaybackRequest": {"media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "null|string:uuid", "profile": "ref:PlaybackProfile", "device_id": "null|string", "preroll_for": "null|string:uuid", "controls": "array:string|null"},
     "PlaybackSession": {"session_id": "string:uuid", "media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "string:uuid", "mode": "const:direct_play", "compatibility": "string", "expires_at": "string:date-time"},
     "PreparedPlayback": {"session": "ref:PlaybackSession", "ticket": "ref:StreamTicket"},
     "StreamTicket": {"stream_path": "string", "ticket": "string", "header_name": "const:X-SXAPI-Stream-Ticket", "expires_at": "string:date-time"},
     "PlaybackProgress": {"sequence": "integer:int64", "position_ms": "integer:int64", "completed": "boolean", "paused": "boolean|null", "audio_track_index": "integer:int32|null", "subtitle_track_index": "integer:int32|null"},
-    "ProgressAck": {"session_id": "string:uuid", "sequence": "integer:int64", "position_ms": "integer:int64", "completed": "boolean", "state_revision": "string", "recorded_at": "string:date-time"},
+    "ProgressAck": {"session_id": "string:uuid", "sequence": "integer:int64", "position_ms": "integer:int64", "completed": "boolean", "state_revision": "string", "recorded_at": "string:date-time", "commands": "array:ref:PlaybackCommand"},
+    "PlaybackCommand": {"command_id": "string:uuid", "command": "string", "reason": "null|string", "resume_allowed": "boolean", "issuer": "string", "issued_at": "string:date-time", "expires_at": "string:date-time"},
+    "PlaybackCommandList": {"session_id": "string:uuid", "commands": "array:ref:PlaybackCommand"},
+    "PlaybackCommandAck": {"result": "string", "observed_state": "string", "position_ms": "integer:int64"},
+    "PlaybackCommandAckResult": {"command_id": "string:uuid", "command": "string", "result": "string", "observed_state": "string", "position_ms": "integer:int64|null"},
     "SubtitleInventory": {"media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "string:uuid", "revision": "string", "embedded_status": "const:unknown", "data": "array:object"},
     "SubtitleTicket": {"ticket": "string", "header_name": "const:X-SXAPI-Subtitle-Ticket", "read_path": "string", "expires_at": "string:date-time"},
 }
@@ -62,7 +66,7 @@ def check(client):
         items = schemas[name]["properties"][field].get("items", {}).get("properties", {})
         for member, expected in fields.items():
             require(member in items and wire_kind(items[member]) == expected, "typed SDK wire shape changed")
-    for name in ["SessionRequest", "OwnCredentialRefresh", "PlaybackProfile", "PlaybackRequest", "PlaybackProgress"]:
+    for name in ["SessionRequest", "OwnCredentialRefresh", "PlaybackProfile", "PlaybackRequest", "PlaybackProgress", "PlaybackCommandAck"]:
         require(set(schemas[name].get("properties", {})) == set(EXPECTED[name]), "request fields require explicit SDK review")
 
 

@@ -58,7 +58,13 @@ pub enum Error {
     InvalidOrigin, InvalidPath, InvalidCredential, UnsupportedHeaderContract,
     UnsupportedFeature, InvalidInput, InvalidResponse, ResponseTooLarge,
     Transport, RepresentationChanged, RangeMismatch, SessionEnded,
-    CleanupFailed, Http { status: u16, code: Option<String>, retry_after: Option<RetryAfter> },
+    CleanupFailed,
+    /// An HTTP refusal with its safe `error.code`.
+    ///
+    /// `reason` is `stopped_by_admin` or `stopped_by_owner` on the 409 `session_ended` of a
+    /// session that declared `PlaybackControl::Stop` and was stopped remotely (server
+    /// 0.9.0-rc.32). Without that declaration it is `None`: stop playing on `code` alone.
+    Http { status: u16, code: Option<String>, reason: Option<String>, retry_after: Option<RetryAfter> },
     /// `GET /media/removed` answered 410 `removed_history_unavailable`.
     ///
     /// `since` is before the complete history, which starts at `tracked_since` (`None` before
@@ -151,7 +157,8 @@ impl Client {
 
     /// Exchange a refresh secret for a new login (`POST /sessions/refresh`) without using it yet.
     ///
-    /// A personal credential secret (`stx_sxrt_`) is not rotated. A login refresh token
+    /// A personal credential secret (`stx_sxrt_`, or a legacy `stx_rt_` on servers from
+    /// 0.9.0-rc.32) is not rotated. A login refresh token
     /// (`stx_sxls_` from `login` or an earlier refresh, server 0.9.0-rc.27
     /// `features.session_refresh`) is spent: the result's `renewal` holds the next token of
     /// its chain. Store that token before `RefreshedLogin::activate` uses the new access token,
@@ -233,8 +240,12 @@ impl RefreshedLogin {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RefreshKind { Personal, Login }
 
-/// Classify `^stx_sx(rt|ls)_[0-9a-f]{64}$`, the only refresh secrets the server accepts.
+/// Classify the refresh secrets the server accepts: `^stx_sx(rt|ls)_[0-9a-f]{64}$`, or a legacy
+/// personal `stx_rt_` of at most 512 bytes.
 fn refresh_kind(value: &str) -> Option<RefreshKind> {
+    if let Some(rest) = value.strip_prefix("stx_rt_") {
+        return (!rest.is_empty() && value.len() <= 512 && rest.bytes().all(|b| b.is_ascii_graphic())).then_some(RefreshKind::Personal);
+    }
     let (kind, digest) = match value.strip_prefix("stx_sxls_") {
         Some(rest) => (RefreshKind::Login, rest),
         None => (RefreshKind::Personal, value.strip_prefix("stx_sxrt_")?),
@@ -378,20 +389,25 @@ impl AuthenticatedClient {
     ///
     /// A pre-roll (`preroll_for`, server 0.9.0-rc.29) needs `version_id`, no `episode_id`
     /// (`Error::InvalidInput` before any request) and `features.prerolls`
-    /// (`Error::UnsupportedFeature` while the administrator has pre-rolls off).
+    /// (`Error::UnsupportedFeature` while the administrator has pre-rolls off). Remote-control
+    /// `controls` need `features.playback_controls` (`Error::UnsupportedFeature`) and name each
+    /// command once (`Error::InvalidInput`).
     pub async fn prepare(&self, input: &PlaybackRequest) -> Result<Playback<'_>, Error> {
         let preroll = input.preroll_for.is_some();
         if preroll && (input.version_id.is_none() || input.episode_id.is_some()) { return Err(Error::InvalidInput); }
+        if input.controls.iter().enumerate().any(|(index, control)| input.controls[..index].contains(control)) { return Err(Error::InvalidInput); }
         let capabilities = self.client.capabilities().await?;
         require_contract(&capabilities)?;
         if capabilities.features.get("playback") != Some(&true) { return Err(Error::UnsupportedFeature); }
         if preroll && capabilities.features.get("prerolls") != Some(&true) { return Err(Error::UnsupportedFeature); }
+        let controls = capabilities.features.get("playback_controls") == Some(&true);
+        if !input.controls.is_empty() && !controls { return Err(Error::UnsupportedFeature); }
         #[derive(Deserialize)] struct Prepared { session: PlaybackSession, #[serde(default)] ticket: Value }
         let wire: Prepared = self.client.inner.json(self.request(Method::POST, "/playback/sessions")?.json(input)).await?;
         let grant = serde_json::from_value::<VideoGrant>(wire.ticket).map_err(|_| Error::InvalidResponse)
             .and_then(|grant| { grant.validate(&wire.session)?; Ok(grant) });
         match grant {
-            Ok(grant) if wire.session.mode == "direct_play" => Ok(Playback { login: self, session: wire.session, grant, ended: false, play_state: capabilities.features.get("progress_play_state") == Some(&true) }),
+            Ok(grant) if wire.session.mode == "direct_play" => Ok(Playback { login: self, session: wire.session, grant, ended: false, play_state: capabilities.features.get("progress_play_state") == Some(&true), controls }),
             result => { self.end_id(wire.session.session_id).await.map_err(|_| Error::CleanupFailed)?; Err(result.err().unwrap_or(Error::InvalidResponse)) }
         }
     }
@@ -409,8 +425,10 @@ impl AuthenticatedClient {
         let parts: Vec<_> = path.split('/').collect();
         let person = parts.len() == 7 && parts[..4] == ["", "sxapi", "v1", "persons"]
             && Uuid::parse_str(parts[4]).is_ok() && parts[5] == "images" && parts[6] == "profile";
+        let collection = parts.len() == 7 && parts[..4] == ["", "sxapi", "v1", "collections"]
+            && Uuid::parse_str(parts[4]).is_ok() && parts[5] == "images" && ["poster", "backdrop"].contains(&parts[6]);
         let media_or_library = (path.starts_with("/sxapi/v1/media/") || path.starts_with("/sxapi/v1/libraries/")) && path.contains("/images/");
-        if !(person || media_or_library) || cap == 0 || cap > IMAGE_CAP { return Err(Error::InvalidPath); }
+        if !(person || collection || media_or_library) || cap == 0 || cap > IMAGE_CAP { return Err(Error::InvalidPath); }
         self.image_bytes(path, &[], cap).await
     }
 
@@ -461,7 +479,7 @@ impl VideoGrant {
 }
 
 /// Owned protocol session and current admission ticket; explicitly await `end`.
-pub struct Playback<'a> { login: &'a AuthenticatedClient, session: PlaybackSession, grant: VideoGrant, ended: bool, play_state: bool }
+pub struct Playback<'a> { login: &'a AuthenticatedClient, session: PlaybackSession, grant: VideoGrant, ended: bool, play_state: bool, controls: bool }
 
 impl Playback<'_> {
     /// Inspect the non-secret selected session and original-file mode.
@@ -537,7 +555,38 @@ impl Playback<'_> {
         if play_state && !self.play_state { return Err(Error::UnsupportedFeature); }
         self.login.client.inner.json(self.login.request(Method::PUT, &format!("/playback/sessions/{}/progress", self.session.session_id))?.json(report)).await
     }
+    /// Read the remote-control commands still waiting for this login's acknowledgement.
+    ///
+    /// Progress answers carry the same commands; read them here after a reconnect or a return
+    /// to the foreground, and every 15 seconds while no progress is reported. It also answers
+    /// after the session was stopped, so the player can show why. Needs
+    /// `features.playback_controls`, as read when this session was prepared.
+    pub async fn commands(&self) -> Result<Vec<PlaybackCommand>, Error> {
+        if !self.controls { return Err(Error::UnsupportedFeature); }
+        #[derive(Deserialize)] struct List { session_id: Uuid, commands: Vec<PlaybackCommand> }
+        let list: List = self.login.json(Method::GET, &format!("/playback/sessions/{}/commands", self.session.session_id)).await?;
+        if list.session_id != self.session.session_id { return Err(Error::InvalidResponse); }
+        Ok(list.commands)
+    }
+    /// Answer one command with what the player really did, before the command expires.
+    ///
+    /// `Applied` needs the state the command asks for: `Paused` for `pause`, `Stopped` for
+    /// `stop` (`Error::InvalidInput` otherwise). Repeating the same answer is safe; a
+    /// different one is 409 `command_already_acknowledged`, a late one 409 `command_expired`.
+    pub async fn acknowledge(&self, command: &PlaybackCommand, answer: &PlaybackCommandAck) -> Result<PlaybackCommandAckResult, Error> {
+        if !self.controls { return Err(Error::UnsupportedFeature); }
+        let carried_out = matches!((command.command.as_str(), answer.observed_state), ("pause", ObservedState::Paused) | ("stop", ObservedState::Stopped));
+        if (answer.result == CommandResult::Applied && !carried_out)
+            || answer.position_ms.is_some_and(|position| !(0..=31_536_000_000).contains(&position)) { return Err(Error::InvalidInput); }
+        let path = format!("/playback/sessions/{}/commands/{}/ack", self.session.session_id, command.command_id);
+        let stored: PlaybackCommandAckResult = self.login.client.inner.json(self.login.request(Method::POST, &path)?.json(answer)).await?;
+        if stored.command_id != command.command_id { return Err(Error::InvalidResponse); }
+        Ok(stored)
+    }
     /// Read a selected external subtitle using both original Bearer and ticket.
+    ///
+    /// At most 2 MiB, which every text format fits. A larger graphic subtitle (`pgs`) is
+    /// `Error::ResponseTooLarge`, and a `vobsub` answers its index only; read those over HTTP.
     pub async fn subtitle(&self, subtitle_id: &str) -> Result<Vec<u8>, Error> {
         if self.ended { return Err(Error::SessionEnded); }
         if subtitle_id.len() != 64 || !subtitle_id.bytes().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()) { return Err(Error::InvalidInput); }
@@ -600,17 +649,19 @@ async fn removed_history_error(response: Response) -> Error {
     }
 }
 
-/// Keep only a bounded, credential-free `error.code`; never the body or its message.
+/// Keep only a bounded, credential-free `error.code` and `error.reason`; never the body or its
+/// message.
 fn http_error(status: u16, retry_after: Option<RetryAfter>, raw: Option<&[u8]>) -> Error {
-    let code = raw.and_then(|raw| serde_json::from_slice::<Value>(raw).ok())
-        .and_then(|value| value.get("error")?.get("code")?.as_str().map(str::to_owned))
-        .filter(|value| {
-            // A credential-shaped code (stx_ prefix or a 64-hex digest) is never kept.
+    let body = raw.and_then(|raw| serde_json::from_slice::<Value>(raw).ok());
+    let label = |member: &str| {
+        body.as_ref().and_then(|value| value.get("error")?.get(member)?.as_str()).filter(|value| {
+            // A credential-shaped value (stx_ prefix or a 64-hex digest) is never kept.
             let secret_like = value.starts_with("stx_") || (value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit()));
             (1..=96).contains(&value.len()) && !secret_like
                 && value.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
-        });
-    Error::Http { status, code, retry_after }
+        }).map(str::to_owned)
+    };
+    Error::Http { status, code: label("code"), reason: label("reason"), retry_after }
 }
 
 fn parse_retry_after(headers: &header::HeaderMap) -> Option<RetryAfter> {

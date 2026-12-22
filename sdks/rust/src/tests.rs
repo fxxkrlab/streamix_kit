@@ -107,7 +107,7 @@ fn end_step() -> Step {
 }
 
 fn playback_request() -> PlaybackRequest {
-    PlaybackRequest { media_id:Uuid::parse_str("33333333-3333-4333-8333-333333333333").unwrap(), episode_id:None, version_id:None, profile:PlaybackProfile::default(), device_id:None, preroll_for:None }
+    PlaybackRequest { media_id:Uuid::parse_str("33333333-3333-4333-8333-333333333333").unwrap(), episode_id:None, version_id:None, profile:PlaybackProfile::default(), device_id:None, preroll_for:None, controls:Vec::new() }
 }
 
 #[test]
@@ -405,7 +405,8 @@ fn typed_queries_and_refresh_shapes_match_the_synchronized_contract() {
     let schemas = &document["components"]["schemas"];
     assert_eq!(schemas["Capabilities"]["properties"]["limits"]["properties"]["media_removed_page_size_max"]["const"],5000);
     assert_eq!(schemas["MediaRemovalHistoryUnavailable"]["properties"]["error"]["properties"]["code"]["const"],"removed_history_unavailable");
-    assert_eq!(schemas["OwnCredentialRefresh"]["properties"]["refresh_token"]["pattern"],"^stx_sx(rt|ls)_[0-9a-f]{64}$");
+    assert_eq!(schemas["OwnCredentialRefresh"]["properties"]["refresh_token"]["pattern"],"^(stx_sx(rt|ls)_[0-9a-f]{64}|stx_rt_.+)$");
+    assert_eq!(schemas["OwnCredentialRefresh"]["properties"]["refresh_token"]["maxLength"],512);
     assert_eq!(schemas["SessionRefreshed"]["properties"]["refresh_token"]["pattern"],"^stx_sxls_[0-9a-f]{64}$");
     let answers = document["paths"]["/sessions/refresh"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["oneOf"].as_array().unwrap();
     assert_eq!(answers.len(),2);
@@ -476,13 +477,18 @@ async fn personal_secret_refresh_is_not_rotated() {
     assert!(login.renewal().is_none());
     assert_eq!(login.expires_at(),Some(instant("2026-11-27T00:00:00Z")));
     task.join().unwrap();
+    // A legacy personal secret of any length up to 512 bytes gets the same answer.
+    let refreshed = json_step("POST","/sxapi/v1/sessions/refresh",serde_json::json!({"access_token":(["stx_sx_","child"].concat()),"token_type":"Bearer","expires_at":"2026-11-27T00:00:00Z","login_id":"66666666-6666-4666-8666-666666666666","credential_id":"77777777-7777-4777-8777-777777777777"}));
+    let (client,task) = server(vec![discovery(),refreshed]);
+    assert!(client.refresh(Secret::new(format!("stx_rt_{}","d".repeat(505)))).await.unwrap().renewal().is_none());
+    task.join().unwrap();
 }
 
 #[tokio::test]
 async fn refresh_checks_the_secret_kind_feature_and_answer_shape() {
     // Malformed secrets never leave the client.
     let (client,task) = server(vec![]);
-    for value in ["stx_sxls_short".to_owned(),format!("stx_sx_{}","a".repeat(64)),format!("stx_sxls_{}","A".repeat(64))] {
+    for value in ["stx_sxls_short".to_owned(),format!("stx_sx_{}","a".repeat(64)),format!("stx_sxls_{}","A".repeat(64)),"stx_rt_".to_owned(),format!("stx_rt_{}","a".repeat(506)),"stx_rt_a b".to_owned()] {
         assert!(matches!(client.refresh(Secret::new(value)).await,Err(Error::InvalidCredential)));
     }
     task.join().unwrap();
@@ -637,5 +643,83 @@ async fn progress_play_state_is_sent_only_with_the_feature() {
     }
     playback.progress(&plain()).await.unwrap();
     playback.end().await.unwrap();
+    task.join().unwrap();
+}
+
+fn command(kind: &str) -> Value {
+    serde_json::json!({"command_id":"88888888-8888-4888-8888-888888888888","command":kind,"reason":null,"resume_allowed":false,"issuer":"admin","issued_at":"2026-12-23T00:00:00Z","expires_at":"2026-12-23T00:00:30Z"})
+}
+
+#[tokio::test]
+async fn remote_control_is_declared_delivered_and_acknowledged() {
+    const SESSION: &str = "22222222-2222-4222-8222-222222222222";
+    let mut request = playback_request();
+    // An ordinary session never sends the member.
+    assert!(serde_json::to_value(&request).unwrap().get("controls").is_none());
+    request.controls = vec![PlaybackControl::Pause,PlaybackControl::Stop];
+    assert_eq!(serde_json::to_value(&request).unwrap()["controls"],serde_json::json!(["pause","stop"]));
+    let document: Value = serde_json::from_str(include_str!("../../../spec/sxapi-v1-client.openapi.json")).unwrap();
+    let schemas = &document["components"]["schemas"];
+    assert_eq!(schemas["PlaybackRequest"]["properties"]["controls"]["anyOf"][0]["items"]["enum"],serde_json::json!(["pause","stop"]));
+    assert_eq!(schemas["PlaybackCommandAck"]["properties"]["result"]["enum"],serde_json::json!(["applied","rejected","unsupported"]));
+    assert_eq!(schemas["PlaybackCommandAck"]["properties"]["observed_state"]["enum"],serde_json::json!(["paused","playing","stopped"]));
+    assert_eq!(schemas["Error"]["properties"]["error"]["properties"]["reason"]["enum"],serde_json::json!(["stopped_by_admin","stopped_by_owner"]));
+    let features = ["playback_controls"];
+    let report = Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None };
+    let progress = json_step("PUT","/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/progress",serde_json::json!({
+        "session_id":SESSION,"sequence":1,"position_ms":1000,"completed":false,"state_revision":"0".repeat(64),"recorded_at":"2026-12-23T00:00:00Z","commands":[command("pause")]
+    }));
+    let stored = |kind: &str,state: &str| json_step("POST","/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/commands/88888888-8888-4888-8888-888888888888/ack",serde_json::json!({
+        "command_id":"88888888-8888-4888-8888-888888888888","command":kind,"result":"applied","observed_state":state,"position_ms":1000
+    }));
+    let body = r#"{"error":{"code":"session_ended","message":"private-fixture","reason":"stopped_by_admin"}}"#;
+    let stopped = Step { method:"PUT",path:"/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/progress",response:format!("HTTP/1.1 409 Conflict\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()),headers:vec![] };
+    let waiting = json_step("GET","/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/commands",serde_json::json!({"session_id":SESSION,"commands":[command("stop")]}));
+    let (client,task) = server(vec![discovery_with(&features),login_step(),discovery_with(&features),prepared(),progress,stored("pause","paused"),stopped,waiting,stored("stop","stopped"),end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    // A repeated command is refused before any request.
+    let mut repeated = playback_request();
+    repeated.controls = vec![PlaybackControl::Stop,PlaybackControl::Stop];
+    assert!(matches!(login.prepare(&repeated).await,Err(Error::InvalidInput)));
+    let mut playback = login.prepare(&request).await.unwrap();
+    let pause = playback.progress(&report).await.unwrap().commands.remove(0);
+    assert_eq!((pause.command.as_str(),pause.resume_allowed,pause.reason.as_deref()),("pause",Some(false),None));
+    let answer = |result,observed_state| PlaybackCommandAck { result,observed_state,position_ms:Some(1000) };
+    // A pause that left the player running was not applied, and a position is never negative.
+    assert!(matches!(playback.acknowledge(&pause,&answer(CommandResult::Applied,ObservedState::Playing)).await,Err(Error::InvalidInput)));
+    assert!(matches!(playback.acknowledge(&pause,&PlaybackCommandAck { result:CommandResult::Rejected,observed_state:ObservedState::Playing,position_ms:Some(-1) }).await,Err(Error::InvalidInput)));
+    assert_eq!(playback.acknowledge(&pause,&answer(CommandResult::Applied,ObservedState::Paused)).await.unwrap().result,"applied");
+    // A remote stop ends the session on the server first and names who did it.
+    let error = playback.progress(&report).await.unwrap_err();
+    assert!(matches!(&error,Error::Http { status:409,code:Some(code),reason:Some(reason),.. } if code == "session_ended" && reason == "stopped_by_admin"));
+    assert!(!format!("{error:?}").contains("private-fixture"));
+    let stop = playback.commands().await.unwrap().remove(0);
+    assert_eq!(playback.acknowledge(&stop,&answer(CommandResult::Applied,ObservedState::Stopped)).await.unwrap().observed_state,"stopped");
+    playback.end().await.unwrap();
+    task.join().unwrap();
+}
+
+#[tokio::test]
+async fn remote_control_needs_the_feature() {
+    let mut request = playback_request();
+    request.controls = vec![PlaybackControl::Pause];
+    let (client,task) = server(vec![discovery(),login_step(),discovery(),discovery(),prepared(),end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    assert!(matches!(login.prepare(&request).await,Err(Error::UnsupportedFeature)));
+    let mut playback = login.prepare(&playback_request()).await.unwrap();
+    assert!(matches!(playback.commands().await,Err(Error::UnsupportedFeature)));
+    playback.end().await.unwrap();
+    task.join().unwrap();
+}
+
+#[tokio::test]
+async fn image_accepts_exact_collection_artwork_only() {
+    let poster = Step { method:"GET",path:"/sxapi/v1/collections/99999999-9999-4999-8999-999999999999/images/poster",response:"HTTP/1.1 200 OK\r\nContent-Type: image/webp\r\nContent-Length: 4\r\nConnection: close\r\n\r\nwebp".into(),headers:vec![("Authorization",["Bearer stx_sx_","fixture"].concat())] };
+    let (client,task) = server(vec![discovery_with(&["images"]),login_step(),poster]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    for path in ["/sxapi/v1/collections/99999999-9999-4999-8999-999999999999/images/logo","/sxapi/v1/collections/not-a-uuid/images/poster","/sxapi/v1/collections/99999999-9999-4999-8999-999999999999/members"] {
+        assert!(matches!(login.image(path,1024).await,Err(Error::InvalidPath)));
+    }
+    assert_eq!(login.image("/sxapi/v1/collections/99999999-9999-4999-8999-999999999999/images/poster",1024).await.unwrap(),b"webp");
     task.join().unwrap();
 }

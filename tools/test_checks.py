@@ -80,6 +80,9 @@ class ContractChecks(unittest.TestCase):
         # Rotating login refresh tokens (server 0.9.0-rc.27) are credentials too.
         self.assertIsNotNone(REAL_TOKEN.search("stx_sxls_" + "a" * 64))
         self.assertIsNotNone(PATH_SECRET.search("/" + "stx_sxls_" + "fixture"))
+        # Legacy personal credentials are accepted by POST /sessions/refresh (server 0.9.0-rc.32).
+        self.assertIsNotNone(REAL_TOKEN.search("stx_rt_" + "a" * 64))
+        self.assertIsNotNone(PATH_SECRET.search("/" + "stx_rt_" + "fixture"))
         # Folder-disc member tickets (server 0.9.0-rc.28) are credentials too.
         self.assertIsNotNone(REAL_TOKEN.search("stx_sxdisc_" + "a" * 64))
         self.assertIsNotNone(PATH_SECRET.search("/" + "stx_sxdisc_" + "fixture"))

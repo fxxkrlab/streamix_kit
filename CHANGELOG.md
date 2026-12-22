@@ -22,7 +22,7 @@
   - 不兼容的地方（预发布版本上的变化）：用结构体字面量构造 `PlaybackRequest` 的代码要加 `controls: Vec::new()`；匹配 `Error::Http` 时逐个列出字段的代码要加 `reason` 或 `..`。
   - 其他新响应字段照旧留在 `extra`。`Playback::subtitle` 仍只读 2 MiB 以内，VobSub 只读到索引。新增 3 项测试。
 - 检查工具：`tools/check_sdk_contract.py` 和 `tools/contract.py` 加上遥控结构；`tools/check_credentials.py` 把 `stx_rt_` 也当作凭据。
-- 文档：`docs/playback.md` 新增「Remote control」和「When playback is cut off」两节，后一节说明播放中途断掉时怎么分辨到期、被停止、被同账号的另一路播放挤掉和登录失效，只有到期才可以自动新建一次会话；`docs/subtitles.md` 新增「More formats」一节；`docs/authentication.md` 写明播放会话的请求一直用打开它的那个登录令牌；另改 `docs/browsing.md`、`docs/images.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。上一版写成「0.9.0-rc.31 之后的服务器」的能力，现在都写明是 0.9.0-rc.32。`docs/browsing.md` 里带 `ETag` 的读取接口数是 77。
+- 文档：`docs/playback.md` 新增「Remote control」和「When playback is cut off」两节，后一节说明播放中途断掉时怎么分辨到期、被停止、被同账号的另一路播放挤掉、播放名额占满和登录失效，只有到期才可以自动新建一次会话；`docs/subtitles.md` 新增「More formats」一节；`docs/authentication.md` 写明播放会话的请求一直用打开它的那个登录令牌；另改 `docs/browsing.md`、`docs/images.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。上一版写成「0.9.0-rc.31 之后的服务器」的能力，现在都写明是 0.9.0-rc.32。`docs/browsing.md` 里带 `ETag` 的读取接口数是 77。
 - 上一个版本 0.1.0-rc.14 只合入、没有打标签。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
 - 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本只用 Git 标签 `v0.1.0-rc.15` 发布，没有 GitHub Release。

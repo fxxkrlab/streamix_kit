@@ -61,10 +61,10 @@ A session can end while the player is still playing. Keep `session.expires_at` f
 | 409 `session_ended`, no reason, `expires_at` has passed | The session reached its end | Prepare one new session and continue from the same position |
 | 409 `session_ended`, no reason, `expires_at` is still ahead | Stopped remotely without a declared `stop`, or an older server | Stop, as above, and say only that playback has ended |
 | 401, and `GET /playback/sessions/{id}` with the same token is 200 | Almost always: another playback of the account took this stream's place; the session itself has not ended (Nimbus private mode) | Stop. Say that the account is playing elsewhere, and end the session |
-| The renewal succeeds, but the stream is 429 `stream_limit` in the middle of playback | The same, on a server without Nimbus private mode | The same |
+| The renewal succeeds, but the stream is 429 `stream_limit` | No stream slot for this session. For the moment, because all slots of the account or of the whole server are in use (a paused session gives its slot up), or for good, because another playback of the account took it (a server without Nimbus private mode). The answer is the same | Retry the same session for a short time, about 30 seconds with a few seconds between the tries. If it is still 429, stop, say that too many streams are playing, and end the session |
 | 401, and that `GET` is 401 too | The login that prepared the session is no longer valid, or another token was sent | Stop. If `expires_at` has passed, refresh the login, prepare one new session and continue; otherwise do neither by yourself. Ask for a sign-in only when the account is really signed out |
 
-Compare `expires_at` with the server's time, not with a device clock that may be wrong. Except after an expiry, never prepare a new session or go on to the next item by yourself: the server does not refuse one, so it would undo a stop, or push the other device out again and start a loop. Wait until the viewer starts playback again.
+Compare `expires_at` with the server's time, not with a device clock that may be wrong. Except after an expiry, never prepare a new session or go on to the next item by yourself: the server does not refuse one, so it would undo a stop, or push the other device out again and start a loop. Wait until the viewer starts playback again. Retrying the same session is safe after a 429: a session that lost its slot to another playback never gets it back, so the retry cannot push that playback out.
 
 ## Remote control (server 0.9.0-rc.32 and later)
 
@@ -79,7 +79,7 @@ A `stop` ends the session on the server before the command is delivered: open st
 
 The server does not refuse a new session after a stop: one prepared at once plays, which would undo the stop. So never prepare it, or go on to the next item, by yourself; wait until the viewer starts playback again.
 
-A paused session keeps no concurrent-stream slot: about 60 seconds after its last stream response closes the slot is free. To resume, renew the ticket and read again; 429 means that the account's streams are all in use.
+A paused session keeps no concurrent-stream slot: about 60 seconds after its last stream response closes the slot is free. To resume, renew the ticket and read again; on 429 `stream_limit` retry the same session for a short time, see [when playback is cut off](#when-playback-is-cut-off).
 
 To pause one of the account's own sessions on another device, send `POST /users/me/streams/sxapi/{id}/pause` with an optional `reason` and `resume_allowed` (default true). It answers 202 with the command, 409 `control_unsupported` when that player declared no `pause`, and 409 `session_ended` when it is over. `POST /users/me/streams/{domain}/{id}/terminate` stops it as before. There is no remote resume.
 

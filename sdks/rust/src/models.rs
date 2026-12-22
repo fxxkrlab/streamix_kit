@@ -187,6 +187,19 @@ pub struct Progress {
     pub sequence: i64,
     pub position_ms: i64,
     pub completed: bool,
+    /// Whether playback was paused at this report (servers after 0.9.0-rc.31,
+    /// `features.progress_play_state`).
+    ///
+    /// Like the two track members below, `None` means the player does not say and is not sent.
+    /// Repeating a `sequence` must repeat them unchanged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paused: Option<bool>,
+    /// The `index` of the selected audio track in `GET /media/{id}/tracks` (0 to 65535).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audio_track_index: Option<i32>,
+    /// The `index` of the selected subtitle track (0 to 65535), or -1 for subtitles off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subtitle_track_index: Option<i32>,
 }
 
 /// Actual acknowledgement of one ordered report; not a current-state snapshot.

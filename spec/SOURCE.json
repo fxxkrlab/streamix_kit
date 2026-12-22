@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "452379b967e3edf91e1312929003fa71c4c31be6",
+  "upstream_commit": "90227002830562f0ae679f72e45cb06f30f304fd",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.31",
   "candidate_status": "UNRELEASED",
@@ -10,27 +10,27 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-21T02:25:22.279301+00:00",
+  "synchronized_at": "2026-12-22T03:58:04.486996+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "cb440fc896c5bf29cc8fc1bebca0f8904624ea66503b17db298e675ebb16b3f1",
-      "bytes": 1766290
+      "sha256": "38d97c3e788019c98627c3c0e7ad29de5431a81624d9e044dd5ec2371f3db67f",
+      "bytes": 1863817
     }
   },
   "upstream_full_export": {
-    "sha256": "c11f5a3153ef53c20d94607120fc9e79d4cfc34f3b7183539b1d4583e3f19912",
-    "bytes": 4757192,
+    "sha256": "d3f7718339e30f1777896755ab97e8667adb62ac71a2752bfc9494ab1d8d5b40",
+    "bytes": 4935570,
     "published": false
   },
-  "kit_build": "20261221.002",
+  "kit_build": "20261222.001",
   "upstream_api_review": {
-    "actual_validation_source": "452379b967e3edf91e1312929003fa71c4c31be6",
-    "actual_validation_tree": "de2d59e4d3adc83df410ffee5283723569cb5a95",
-    "final_metadata_source": "452379b967e3edf91e1312929003fa71c4c31be6",
-    "final_metadata_tree": "de2d59e4d3adc83df410ffee5283723569cb5a95",
+    "actual_validation_source": "90227002830562f0ae679f72e45cb06f30f304fd",
+    "actual_validation_tree": "c07b529b78842a85723727ebff95d221832e653d",
+    "final_metadata_source": "90227002830562f0ae679f72e45cb06f30f304fd",
+    "final_metadata_tree": "c07b529b78842a85723727ebff95d221832e653d",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding c37ba7f10c0150192de217723ff238b3f0eab661 (0.9.0-rc.31, Build 20261221.001) the player subset keeps its 146 operations and OPERATIONS.json is unchanged. #724 (streamix_server#581 phase 2, unified personal credentials): CreateOwnCredential gains the optional purposes, second_factor and current_password (the last two are only format-checked by the server until the login-security work lands); OwnCredential gains the required token_prefix (nullable), kind and purposes; OwnCredentialCreated access_expires_at and created_login_id become nullable, because a credential without user.sxapi gets no first login; POST /sessions/refresh requires the purpose user.sxapi (else 403 scope_required) and describes the legacy stx_rt_ as accepted; the 403 descriptions of create and refresh are completed and the other credential operations change descriptions only. Known upstream gap copied as is: the OwnCredentialRefresh.refresh_token pattern does not include stx_rt_. The full specification (not published) changes in the same places only. No operation, schema or field is removed and info.version is unchanged. The Rust SDK needs no change.",
-    "scope": "The bound commit is the server master merge commit of #724 (streamix_server#581) after the tag v0.9.0-rc.31; it is not a tagged release, so intended_server_version stays 0.9.0-rc.31 as written in the specification's info.version. Regenerating the specifications at the bound commit with docs/api/sxapi/generate.py produced no change other than line endings on a Windows workstation. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Over the previous binding 452379b967e3edf91e1312929003fa71c4c31be6 (0.9.0-rc.31, Build 20261221.002) the player subset grows from 146 to 147 operations (GET /media/counts) and nothing is removed. Browsing additions, each behind its own capability flag: the ids, person_id, years and name_prefix filters and the created_asc, last_played_asc, play_count_asc and favorite_first sorts; the required Media.added_at and sort_name (nullable), user_state played_count and last_played_at (nullable) of works and episodes, Episode.version_count, Season.user_state, PersonalFavorite.season_number (nullable) and RelationshipPersonMedia.credits; optional paused, audio_track_index and subtitle_track_index on PlaybackProgress, echoed as required nullable members of ProgressAck and OwnStream; position_ms, played_count and played_at on StateFlags; open_with and player on ExternalLinkRequest and title, open_with and player on ExternalLink. Login security: optional second_factor on OwnPasswordChange, required by the server for accounts with two-step verification; descriptions of the login failure limits and of 403 ip_restricted on login, refresh and play starts. Known upstream gap copied as is: the OwnCredentialRefresh.refresh_token pattern does not include stx_rt_. The full specification (not published) also carries administration changes outside the player subset. info.version is unchanged. The Rust SDK types the three new PlaybackProgress members.",
+    "scope": "The bound commit is a server master merge commit after the tag v0.9.0-rc.31; it is not a tagged release, so intended_server_version stays 0.9.0-rc.31 as written in the specification's info.version. Regenerating the specifications at the bound commit with docs/api/sxapi/generate.py produced no change other than line endings on a Windows workstation. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -41,12 +41,12 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_33_HOSTED_CI_RUN_50714279586",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_50714279586",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 50714279586 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit b71dc0b65524d4849ea154b3a34909a1c56fadfb passed cargo check, strict Clippy (-D warnings) and 33 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PENDING_HOSTED_CI",
+    "local_strict_clippy": "PENDING_HOSTED_CI",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy will come from this repository's GitHub-hosted CI on the pull request, not a workstation; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
-    "rust_sources_and_cargo_inputs_changed": false,
+    "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
     "package_or_tag_published": "NONE"
   }

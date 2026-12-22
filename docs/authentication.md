@@ -2,6 +2,10 @@
 
 `POST /sxapi/v1/sessions` accepts exactly `username` and `password`, and returns a Bearer `access_token` with the current user. Since server 0.9.0-rc.27 it also returns `expires_at` (the access token expires 24 hours later by default) and a rotating refresh token, described below. The SDK keeps the tokens in memory and omits them from Debug and error output. An application needing persistent sign-in should use its platform's protected credential store, not a plain preferences file, crash report or URL.
 
+Servers after 0.9.0-rc.31 limit failed password logins by default to 30 per account and address in 5 minutes, 100 per address in 15 minutes and 300 per account from all addresses together; the administrator can change some of these. A refusal is 429 before the password is checked, so do not tell the user the password is wrong and do not retry in a loop. Two-step verification never applies to `POST /sessions`: a player signs in with the password alone. When the administrator's front IP rules refuse the caller's address, `POST /sessions` and `POST /sessions/refresh` answer 403 `ip_restricted` before looking at any secret. Say that this network is not allowed and keep the stored refresh token, which was not spent.
+
+Changing the password with `PUT /users/me/password` needs `second_factor` (exactly one of `code` and `recovery_code`) when the account has two-step verification on, because a player login has never passed a second step. Without it the answer is 403 `second_factor_required`: ask for the code and send the same change again. A wrong code is 400 `invalid_second_factor`, and too many failures are 429 `second_factor_rate_limited` with `Retry-After`. An accepted code is spent even if the change then fails.
+
 `DELETE /sxapi/v1/sessions/current` revokes the token used on that request. Playback sessions must be ended separately as part of normal cleanup. Revoking the login also fences its children; it is not a substitute for reporting accurate progress.
 
 `POST /sxapi/v1/sessions/refresh` takes one of two refresh secrets in its JSON `refresh_token`, never as Bearer, and returns a new login:

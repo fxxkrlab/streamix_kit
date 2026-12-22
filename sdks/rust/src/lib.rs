@@ -391,7 +391,7 @@ impl AuthenticatedClient {
         let grant = serde_json::from_value::<VideoGrant>(wire.ticket).map_err(|_| Error::InvalidResponse)
             .and_then(|grant| { grant.validate(&wire.session)?; Ok(grant) });
         match grant {
-            Ok(grant) if wire.session.mode == "direct_play" => Ok(Playback { login: self, session: wire.session, grant, ended: false }),
+            Ok(grant) if wire.session.mode == "direct_play" => Ok(Playback { login: self, session: wire.session, grant, ended: false, play_state: capabilities.features.get("progress_play_state") == Some(&true) }),
             result => { self.end_id(wire.session.session_id).await.map_err(|_| Error::CleanupFailed)?; Err(result.err().unwrap_or(Error::InvalidResponse)) }
         }
     }
@@ -461,7 +461,7 @@ impl VideoGrant {
 }
 
 /// Owned protocol session and current admission ticket; explicitly await `end`.
-pub struct Playback<'a> { login: &'a AuthenticatedClient, session: PlaybackSession, grant: VideoGrant, ended: bool }
+pub struct Playback<'a> { login: &'a AuthenticatedClient, session: PlaybackSession, grant: VideoGrant, ended: bool, play_state: bool }
 
 impl Playback<'_> {
     /// Inspect the non-secret selected session and original-file mode.
@@ -525,9 +525,16 @@ impl Playback<'_> {
         if [StatusCode::OK,StatusCode::PARTIAL_CONTENT].contains(&response.status()) { Ok(()) } else { Err(Error::InvalidResponse) }
     }
     /// Report an actual player position with an explicit increasing sequence.
+    ///
+    /// `paused` and the track indexes need `features.progress_play_state`, as read when this
+    /// session was prepared; an older server refuses them, so they fail here before any request.
     pub async fn progress(&self, report: &Progress) -> Result<ProgressAck, Error> {
         if self.ended { return Err(Error::SessionEnded); }
-        if report.sequence < 1 || !(0..=31_536_000_000).contains(&report.position_ms) { return Err(Error::InvalidInput); }
+        if report.sequence < 1 || !(0..=31_536_000_000).contains(&report.position_ms)
+            || report.audio_track_index.is_some_and(|index| !(0..=65_535).contains(&index))
+            || report.subtitle_track_index.is_some_and(|index| !(-1..=65_535).contains(&index)) { return Err(Error::InvalidInput); }
+        let play_state = report.paused.is_some() || report.audio_track_index.is_some() || report.subtitle_track_index.is_some();
+        if play_state && !self.play_state { return Err(Error::UnsupportedFeature); }
         self.login.client.inner.json(self.login.request(Method::PUT, &format!("/playback/sessions/{}/progress", self.session.session_id))?.json(report)).await
     }
     /// Read a selected external subtitle using both original Bearer and ticket.

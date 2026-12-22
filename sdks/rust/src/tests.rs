@@ -198,7 +198,7 @@ fn typed_requests_match_the_synchronized_public_property_inventory() {
     let document: Value = serde_json::from_str(include_str!("../../../spec/sxapi-v1-client.openapi.json")).unwrap();
     let schemas = &document["components"]["schemas"];
     let request = serde_json::to_value(playback_request()).unwrap();
-    for (name,value) in [("PlaybackRequest",request.clone()),("PlaybackProfile",request["profile"].clone()),("PlaybackProgress",serde_json::to_value(Progress { sequence:1,position_ms:0,completed:false }).unwrap())] {
+    for (name,value) in [("PlaybackRequest",request.clone()),("PlaybackProfile",request["profile"].clone()),("PlaybackProgress",serde_json::to_value(Progress { sequence:1,position_ms:0,completed:false,paused:Some(true),audio_track_index:Some(1),subtitle_track_index:Some(-1) }).unwrap())] {
         let properties = schemas[name]["properties"].as_object().unwrap();
         assert!(value.as_object().unwrap().keys().all(|key|properties.contains_key(key)));
         assert!(schemas[name]["required"].as_array().into_iter().flatten().all(|key|value.get(key.as_str().unwrap()).is_some()));
@@ -603,4 +603,39 @@ async fn preroll_session_names_its_movie_only_with_the_feature() {
     task.join().unwrap();
     // An ordinary session never sends the member.
     assert!(serde_json::to_value(playback_request()).unwrap().get("preroll_for").is_none());
+}
+
+#[tokio::test]
+async fn progress_play_state_is_sent_only_with_the_feature() {
+    let ack = || json_step("PUT","/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/progress",serde_json::json!({
+        "session_id":"22222222-2222-4222-8222-222222222222","sequence":1,"position_ms":1000,"completed":false,"state_revision":"0".repeat(64),"recorded_at":"2026-12-22T00:00:00Z",
+        "paused":true,"audio_track_index":1,"subtitle_track_index":-1
+    }));
+    let plain = || Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None };
+    // Members the player does not know are left out, so an older server accepts the report.
+    assert_eq!(serde_json::to_value(plain()).unwrap(),serde_json::json!({"sequence":1,"position_ms":1000,"completed":false}));
+    let full = || Progress { paused:Some(true),audio_track_index:Some(1),subtitle_track_index:Some(-1),..plain() };
+    assert_eq!(serde_json::to_value(full()).unwrap(),serde_json::json!({"sequence":1,"position_ms":1000,"completed":false,"paused":true,"audio_track_index":1,"subtitle_track_index":-1}));
+    let features = ["progress_play_state"];
+    let (client,task) = server(vec![discovery_with(&features),login_step(),discovery_with(&features),prepared(),ack(),end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    let mut playback = login.prepare(&playback_request()).await.unwrap();
+    // Out-of-range indexes fail before any request.
+    for bad in [Progress { audio_track_index:Some(-1),..plain() },Progress { audio_track_index:Some(65_536),..plain() },Progress { subtitle_track_index:Some(-2),..plain() },Progress { subtitle_track_index:Some(65_536),..plain() }] {
+        assert!(matches!(playback.progress(&bad).await,Err(Error::InvalidInput)));
+    }
+    let answer = playback.progress(&full()).await.unwrap();
+    assert_eq!(answer.extra["subtitle_track_index"],-1);
+    playback.end().await.unwrap();
+    task.join().unwrap();
+    // Without the feature only a report that sets one of the three members is refused.
+    let (client,task) = server(vec![discovery(),login_step(),discovery(),prepared(),ack(),end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    let mut playback = login.prepare(&playback_request()).await.unwrap();
+    for unsupported in [Progress { paused:Some(false),..plain() },Progress { audio_track_index:Some(0),..plain() },Progress { subtitle_track_index:Some(-1),..plain() }] {
+        assert!(matches!(playback.progress(&unsupported).await,Err(Error::UnsupportedFeature)));
+    }
+    playback.progress(&plain()).await.unwrap();
+    playback.end().await.unwrap();
+    task.join().unwrap();
 }

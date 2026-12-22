@@ -23,7 +23,7 @@ EXPECTED = {
     "PlaybackSession": {"session_id": "string:uuid", "media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "string:uuid", "mode": "const:direct_play", "compatibility": "string", "expires_at": "string:date-time"},
     "PreparedPlayback": {"session": "ref:PlaybackSession", "ticket": "ref:StreamTicket"},
     "StreamTicket": {"stream_path": "string", "ticket": "string", "header_name": "const:X-SXAPI-Stream-Ticket", "expires_at": "string:date-time"},
-    "PlaybackProgress": {"sequence": "integer:int64", "position_ms": "integer:int64", "completed": "boolean"},
+    "PlaybackProgress": {"sequence": "integer:int64", "position_ms": "integer:int64", "completed": "boolean", "paused": "boolean|null", "audio_track_index": "integer:int32|null", "subtitle_track_index": "integer:int32|null"},
     "ProgressAck": {"session_id": "string:uuid", "sequence": "integer:int64", "position_ms": "integer:int64", "completed": "boolean", "state_revision": "string", "recorded_at": "string:date-time"},
     "SubtitleInventory": {"media_id": "string:uuid", "episode_id": "null|string:uuid", "version_id": "string:uuid", "revision": "string", "embedded_status": "const:unknown", "data": "array:object"},
     "SubtitleTicket": {"ticket": "string", "header_name": "const:X-SXAPI-Subtitle-Ticket", "read_path": "string", "expires_at": "string:date-time"},

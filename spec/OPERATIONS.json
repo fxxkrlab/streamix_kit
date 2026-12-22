@@ -99,6 +99,11 @@
     },
     {
       "method": "GET",
+      "path": "/media/counts",
+      "operation_id": "sxapi_media_counts_get"
+    },
+    {
+      "method": "GET",
       "path": "/media/facets/{kind}",
       "operation_id": "sxapi_list_catalog_facets_get"
     },
@@ -740,7 +745,7 @@
     "OwnCredentialRefreshed": "fd6c2bb22774089768cdaefa0a108f1d883e139e3c69d9f1061ccc070c710837",
     "User": "ab663f5eee9e24a583bf3ea2188e1273bb183e1dac63711d1022b692815ceec6",
     "Library": "ac606588e1b7b78faee259be1107ec8f9978fc7ce520c329dd5eedc125f706e8",
-    "Media": "99ef6f5b3f15e7c3222ecb7a3fdb49814f31b662810ae8ab7d7f10b336695b77",
+    "Media": "762df7ebf7b3106acb238518451b7cb5fca87cdb34dec77b048f49c0177ad826",
     "MediaPage": "864e9ff6fb97e26bac17a7233d89fcae00f57d185e1dee996e2066ad26d957ab",
     "Version": "8cc9aaa6005319b1c7c9f7acff6d073212c991d44f73ddd8fa52777ad6832470",
     "VersionPage": "ed0508a7cdbd5d19ba40c5880ac464fe4dfada1497737fe199a424aa07bfeda7",
@@ -749,8 +754,8 @@
     "PlaybackSession": "ae79f51249b5329cdbadff875832c4973d484ae4964c2f8c490224acf81522ab",
     "PreparedPlayback": "6fe61f17d9b9d17d4189b50f879446ca03448704371f244ac6c4dae3fc092d2c",
     "StreamTicket": "3bb949c9858f0e7a0a75f256df28dc32b8af51ed9bf2a55ad87a5efba57a1858",
-    "PlaybackProgress": "7c8a0021c33f9ef98c68636e918376b8eca06df444cf7612eceb74b306b4a0fc",
-    "ProgressAck": "cc77888575907c3acd79ae20776117a703e381358b3808cb8176e4b7d5ab1d6a",
+    "PlaybackProgress": "35a76805baa7801c3e981e378897d740829001374d8bc54b9ccdab59349273f4",
+    "ProgressAck": "147890e035f176c151d950ca7589ab9c3df5b2f90b2a6b7161b98e39be64e422",
     "SubtitleInventory": "35bbd92a3eeb4aa21eade51e2fe728b0e0a6f130b544fa9cb17c34b35c842751",
     "SubtitleTicket": "fec05e5556fe959566781ea8e4630b88a4e39b0010cc0592e294c3798056d7f8",
     "SessionRefreshed": "2251b636cff1a0b7958c8089ea538e02cc153d90e10c2296b616f6a2cd2be150",

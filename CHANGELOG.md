@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0-rc.14 — 2026-12-22
+
+- Build 20261222.001 把播放器子集改绑到服务器 master 提交 `90227002830562f0ae679f72e45cb06f30f304fd`，在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31。完整规范只用来核对，不公开。在绑定提交上重新跑规范生成脚本，除 Windows 换行外没有变化。相对上次绑定的 `452379b967e3edf91e1312929003fa71c4c31be6`（Build 20261221.002），播放器子集从 146 个操作增加到 147 个，没有删除操作、结构或字段：
+  - 新操作 `GET /media/counts`（`features.media_counts`）：用和作品列表一样的筛选条件，一次返回作品、电影、剧集、成人作品、单集和合集的数量。
+  - `/media`、`/media/initials`、`/media/ids` 新增筛选 `ids`（`features.media_ids_filter`）、`person_id`（`features.media_person_filter`）、`years` 和 `name_prefix`（`features.media_sort_filters_2`）；`/media` 和 `/media/initials` 新增排序 `created_asc`、`last_played_asc`、`play_count_asc`、`favorite_first`。
+  - 新增必有的响应字段（`features.media_list_fields`）：`Media.added_at`、`Media.sort_name`（可为 null），作品和单集 `user_state` 的 `played_count`、`last_played_at`（可为 null），`Episode.version_count`。
+  - 季（`features.season_list_state`）：`GET /media/{id}/seasons` 每季带 `user_state`；`GET /users/me/favorites` 会列出收藏的季，`PersonalFavorite` 新增必有的 `season_number`（可为 null）。同一部剧可能同时有整剧和季两种行，要用 `item_id` 加 `season_number` 区分。
+  - 人物作品（`features.person_work_credits`）：`GET /persons/{id}/media` 每项带 `credits`，可用 `kind=cast` 或 `kind=crew` 筛选。
+  - 播放进度（`features.progress_play_state`）：可以带 `paused`、`audio_track_index`、`subtitle_track_index`；`ProgressAck` 和 `OwnStream` 多了对应的必有字段（可为 null）。
+  - 写观看状态（`features.state_history_write`）：`PUT /users/me/media/{id}/state` 可以写 `position_ms`、`played_count`、`played_at`，用于补记离线播放。
+  - 外部播放器链接（`features.external_link_labels`）：签发时可带 `open_with`、`player`；列表新增必有的 `title`、`open_with`、`player`（都可为 null）。
+  - 登录安全：`PUT /users/me/password` 新增可选的 `second_factor`，账号开了两步验证时必须带，否则 403 `second_factor_required`；验证码错是 400 `invalid_second_factor`，错太多次是 429 `second_factor_rate_limited`。登录、刷新和开始播放可能返回 403 `ip_restricted`（前台 IP 规则）。密码登录的失败次数限制写进了说明；播放器用密码登录从不要求两步验证。
+  - `CreateOwnCredential` 的 `second_factor` 和 `current_password` 只改了说明，服务器现在仍只校验格式。
+- 仍然原样照抄的已知问题：`OwnCredentialRefresh.refresh_token` 的 pattern 没有包含说明里写的旧 `stx_rt_`；两处 400 响应说明重复同一句话。都要在服务器侧修。
+- `spec/OPERATIONS.json` 新增 `GET /media/counts` 这一项。
+- SDK 版本 0.1.0-rc.13 → 0.1.0-rc.14。Rust SDK 的 `Progress` 新增 `paused`、`audio_track_index`、`subtitle_track_index`（为 `None` 时不发送）；`Playback::progress` 在发请求前拒绝超出范围的轨道序号（`Error::InvalidInput`），服务器没有 `features.progress_play_state` 时带了任何一个就返回 `Error::UnsupportedFeature`（用准备播放时读到的能力表判断，不多发请求）。不兼容的地方：用结构体字面量构造 `Progress` 的代码要加这三个字段（预发布版本上的变化）。`ProgressAck` 的新字段和其他新响应字段照旧留在 `extra`。新增 1 项测试，Cargo 依赖声明不变。
+- 检查工具：`tools/check_sdk_contract.py` 把这三个字段加进 `PlaybackProgress`。
+- 文档：README、README_en、`docs/browsing.md`、`docs/playback.md`、`docs/authentication.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、SDK README 和 spec README。`docs/browsing.md` 里带 `ETag` 的读取接口数改为 74，补上 0.9.0-rc.31 的 73。
+- 上一个版本 0.1.0-rc.13 只合入、没有打标签。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.13 — 2026-12-21
 
 - Build 20261221.002 把播放器子集改绑到服务器 master 提交 `452379b967e3edf91e1312929003fa71c4c31be6`。这是 #724 的合并提交，对应 streamix_server#581 二期（个人凭据统一），在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31。完整规范只用来核对，不公开，这次的变化与播放器子集相同。在绑定提交上重新跑 `docs/api/sxapi/generate.py`，除 Windows 换行外没有变化。相对上次绑定的 `c37ba7f10c0150192de217723ff238b3f0eab661`（Build 20261221.001），播放器子集仍是 146 个操作，没有删除操作、结构或字段：

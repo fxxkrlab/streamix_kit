@@ -48,6 +48,6 @@
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,
     "real_player_acceptance": "NOT_RUN",
-    "package_or_tag_published": "NONE"
+    "package_or_tag_published": "GIT_TAG_ONLY_NO_RELEASE_OR_PACKAGE"
   }
 }

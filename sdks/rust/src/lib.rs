@@ -61,8 +61,9 @@ pub enum Error {
     CleanupFailed,
     /// An HTTP refusal with its safe `error.code`.
     ///
-    /// `reason` is set on 409 `session_ended` when the session was stopped remotely (server
-    /// 0.9.0-rc.32): `stopped_by_admin` or `stopped_by_owner`.
+    /// `reason` is `stopped_by_admin` or `stopped_by_owner` on the 409 `session_ended` of a
+    /// session that declared `PlaybackControl::Stop` and was stopped remotely (server
+    /// 0.9.0-rc.32). Without that declaration it is `None`: stop playing on `code` alone.
     Http { status: u16, code: Option<String>, reason: Option<String>, retry_after: Option<RetryAfter> },
     /// `GET /media/removed` answered 410 `removed_history_unavailable`.
     ///

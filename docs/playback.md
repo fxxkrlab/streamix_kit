@@ -51,6 +51,21 @@ The account settings `preroll.enabled` (a JSON boolean, default false), `preroll
 
 With `features.state_history_write`, `PUT /users/me/media/{id}/state` also takes `position_ms`, `played_count` and `played_at` for a movie or an episode (a series root is 400). Use them to record a finished offline playback; do not use them instead of progress reports while playing. Send the current `revision` as `expected_revision`. `position_ms` above 0 puts the item in continue watching, 0 equals `clear_progress` (never send both). `played_at` is at most 5 minutes in the future and not before 1970; it does not change `user_state.last_played_at` in lists, which stays the time of the latest write.
 
+## When playback is cut off
+
+A session can end while the player is still playing. Keep `session.expires_at` from the prepare answer (at most four hours, and never after the login's own expiry). When a stream request is refused, renew the ticket once with the login that prepared the session, and decide from that answer:
+
+| Answer | Meaning | What to do |
+|---|---|---|
+| 409 `session_ended` with `error.reason` | Stopped remotely (server 0.9.0-rc.32) | Stop. Say who stopped it; treat an unknown reason as a stop too |
+| 409 `session_ended`, no reason, `expires_at` has passed | The session reached its end | Prepare one new session and continue from the same position |
+| 409 `session_ended`, no reason, `expires_at` is still ahead | Stopped remotely without a declared `stop`, or an older server | Stop, as above, and say only that playback has ended |
+| 401, and `GET /playback/sessions/{id}` with the same token is 200 | Almost always: another playback of the account took this stream's place; the session itself has not ended (Nimbus private mode) | Stop. Say that the account is playing elsewhere, and end the session |
+| The renewal succeeds, but the stream is 429 `stream_limit` in the middle of playback | The same, on a server without Nimbus private mode | The same |
+| 401, and that `GET` is 401 too | The login that prepared the session is no longer valid, or another token was sent | Stop. If `expires_at` has passed, refresh the login, prepare one new session and continue; otherwise do neither by yourself. Ask for a sign-in only when the account is really signed out |
+
+Compare `expires_at` with the server's time, not with a device clock that may be wrong. Except after an expiry, never prepare a new session or go on to the next item by yourself: the server does not refuse one, so it would undo a stop, or push the other device out again and start a loop. Wait until the viewer starts playback again.
+
 ## Remote control (server 0.9.0-rc.32 and later)
 
 An administrator, or the account itself from another device, can pause or stop a playing session. Check `features.playback_controls` first; it follows `features.playback`.
@@ -60,7 +75,7 @@ An administrator, or the account itself from another device, can pause or stop a
 3. Execute each `command_id` once, however often it arrives. A command expires 30 seconds after it was issued. `reason` is text for the viewer or null, and `issuer` is `admin` or `user` (the account itself). For `pause`, `resume_allowed` false means that the viewer may not resume by themself.
 4. Answer once with `POST /playback/sessions/{id}/commands/{command_id}/ack`: `result` `applied`, `rejected` (the viewer or the player refused) or `unsupported`, the real `observed_state` (`paused`, `playing` or `stopped`) and optionally `position_ms`. `applied` needs `paused` for a pause and `stopped` for a stop, else 400. The same answer again returns the stored one; a different one is 409 `command_already_acknowledged`, a late one 409 `command_expired`.
 
-A `stop` ends the session on the server before the command is delivered: open streams close, and tickets, streams and progress answer 409 `session_ended`. Stop playing on that `code`, whether or not there is a reason. `error.reason` is `stopped_by_admin` or `stopped_by_owner` only when the session had declared `stop`; a session that had not gets neither the command nor a reason, and a session that ended for another cause has none either. Say who stopped it when the reason is there, and just that playback has ended when it is not. The commands read still answers after the session has ended.
+A `stop` ends the session on the server before the command is delivered: open streams close, and tickets, streams and progress answer 409 `session_ended`. Stop playing on that `code`, whether or not there is a reason. `error.reason` is `stopped_by_admin` or `stopped_by_owner` only when the session had declared `stop`; a session that had not gets neither the command nor a reason. An expired session answers the same 409 without a reason: tell the two apart by `session.expires_at`, see [when playback is cut off](#when-playback-is-cut-off). The commands read still answers after the session has ended.
 
 The server does not refuse a new session after a stop: one prepared at once plays, which would undo the stop. So never prepare it, or go on to the next item, by yourself; wait until the viewer starts playback again.
 

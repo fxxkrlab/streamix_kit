@@ -165,6 +165,83 @@ pub struct PlaybackRequest {
     /// charge the stream to the account's monthly traffic; `None` for every ordinary session.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preroll_for: Option<Uuid>,
+    /// Remote-control commands this player carries out (server 0.9.0-rc.32,
+    /// `features.playback_controls`).
+    ///
+    /// Declare a command only when the player executes and acknowledges it. Empty is not sent:
+    /// the session can then only be stopped on the server side.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub controls: Vec<PlaybackControl>,
+}
+
+/// A remote-control command that a player can declare in `PlaybackRequest.controls`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlaybackControl {
+    /// Pause and stay in the session.
+    Pause,
+    /// Close the player; the server has already ended the session.
+    Stop,
+}
+
+/// One remote-control command for a session of this login (`features.playback_controls`).
+///
+/// The same command can arrive in several progress answers and `Playback::commands` reads:
+/// execute each `command_id` once, then answer it with `Playback::acknowledge`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PlaybackCommand {
+    pub command_id: Uuid,
+    /// `pause` or `stop`. Acknowledge any other value as `CommandResult::Unsupported`.
+    pub command: String,
+    /// Text for the viewer (at most 200 characters), when the sender gave one.
+    pub reason: Option<String>,
+    /// `pause` only: whether the viewer may resume by themself.
+    pub resume_allowed: Option<bool>,
+    /// `admin`, or `user` for the account itself on another device.
+    pub issuer: String,
+    pub issued_at: DateTime<Utc>,
+    /// The command is neither delivered nor acknowledged after this instant.
+    pub expires_at: DateTime<Utc>,
+    #[serde(flatten)]
+    pub extra: Extra,
+}
+
+/// What the player did with a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandResult {
+    /// Carried out; the observed state must then be the one the command asks for.
+    Applied,
+    /// The viewer or the player refused it.
+    Rejected,
+    /// The player cannot carry it out.
+    Unsupported,
+}
+
+/// The state the player is really in when it acknowledges a command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ObservedState { Paused, Playing, Stopped }
+
+/// The one answer to a command; repeating it unchanged is safe.
+#[derive(Debug, Serialize)]
+pub struct PlaybackCommandAck {
+    pub result: CommandResult,
+    pub observed_state: ObservedState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position_ms: Option<i64>,
+}
+
+/// The stored acknowledgement of a command.
+#[derive(Debug, Deserialize)]
+pub struct PlaybackCommandAckResult {
+    pub command_id: Uuid,
+    pub command: String,
+    pub result: String,
+    pub observed_state: String,
+    pub position_ms: Option<i64>,
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// Bound playback session. No transport credential is exposed by this model.
@@ -187,7 +264,7 @@ pub struct Progress {
     pub sequence: i64,
     pub position_ms: i64,
     pub completed: bool,
-    /// Whether playback was paused at this report (servers after 0.9.0-rc.31,
+    /// Whether playback was paused at this report (server 0.9.0-rc.32 and later,
     /// `features.progress_play_state`).
     ///
     /// Like the two track members below, `None` means the player does not say and is not sent.
@@ -211,6 +288,11 @@ pub struct ProgressAck {
     pub completed: bool,
     pub state_revision: String,
     pub recorded_at: DateTime<Utc>,
+    /// Remote-control commands waiting for this login's acknowledgement, oldest first.
+    ///
+    /// Always empty from servers before 0.9.0-rc.32 and for a session without `controls`.
+    #[serde(default)]
+    pub commands: Vec<PlaybackCommand>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -229,6 +311,9 @@ pub struct SubtitleInventory {
 }
 
 /// An opaque selected subtitle identifier; language can truthfully be unknown.
+///
+/// Servers with `features.graphic_subtitles` (0.9.0-rc.32) list many more formats: skip a
+/// `format` the player cannot render. Their `kind`, `parts` and flags stay in `extra`.
 #[derive(Debug, Deserialize)]
 pub struct Subtitle {
     pub id: String,

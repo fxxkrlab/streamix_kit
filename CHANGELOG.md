@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.0-rc.15 — 2026-12-23
+
+- Build 20261223.001 把播放器子集改绑到服务器提交 `05509636ab918530e9327117a73956dd7c324c7e`，也就是服务器 0.9.0-rc.32 的发布候选；规范的 `info.version` 是 0.9.0-rc.32。完整规范只用来核对，不公开。相对上次绑定的 `90227002830562f0ae679f72e45cb06f30f304fd`（Build 20261222.001），播放器子集从 147 个操作增加到 159 个，没有删除操作、结构或字段：
+  - 遥控（`features.playback_controls`）：准备播放时用 `controls` 声明播放器能执行的命令（`pause`、`stop`）；命令从三处送到：进度回包新增的 `commands`、`GET /events` 的 `control` 事件、新操作 `GET /playback/sessions/{id}/commands`；执行后用新操作 `POST /playback/sessions/{id}/commands/{command_id}/ack` 确认。新操作 `POST /users/me/streams/{domain}/{id}/pause` 暂停本人在别的设备上的播放。会话被遥控停止后，409 `session_ended` 的错误体带 `reason`（`stopped_by_admin` 或 `stopped_by_owner`）。
+  - 外挂字幕（`features.graphic_subtitles`）：`format` 从 4 种增加到 21 种，包括图形字幕 `pgs` 和 `vobsub`；每条字幕新增必有的 `kind`、`forced`、`hearing_impaired`、`default` 和 `parts`（可为 null）；`language` 不再总是 null；`delivery` 多一个值 `external_original_binary`；读取时可带 `part=sub` 取 VobSub 数据文件。服务器只透传，不解码。**Nimbus 私有模式目前只能播 `srt`、`vtt`、`ass`、`ssa`**，字幕列表也只列这四种，但能力标志仍是 true，要以列表为准。
+  - 电视网和制作公司分开（`features.networks_companies`）：`Media` 新增必有的 `networks`、`companies`（可为 null，服务器还没读过的剧集就是 null）；`/media`、`/media/initials` 新增筛选 `network_ids`、`networks`、`company_ids`、`companies`；`/media/facets/{kind}` 新增 `networks`、`companies`；`POST /media/studio-counts` 可带 `kind`。`studios`、`studio_ids` 的含义不变。
+  - 版本列表新增必有的 `default_version_id`（可为 null）：不指定版本、不带限制时会播放的那个版本。
+  - 合集（`features.collection_details`、`features.favorite_collections`）：列表和详情新增必有的 `has_poster`、`has_backdrop`、`is_favorite`，列表另有必有的 `overview`（可为 null）；新操作 `GET`、`HEAD /collections/{id}/images/{kind}`；收藏合集的 5 个新操作在 `/users/me/favorites/collections` 下，和 Emby 客户端的合集收藏是同一份。
+  - 成人片厂 logo（`features.pmms_studio_logos`）：新操作 `GET`、`HEAD /media/pmms/studios/{id}/images/logo`，片厂行新增可选的 `has_logo`。
+  - 播放策略：账号没有任何播放策略时，准备播放和续票回 403 `playback_not_enabled`；策略拒绝的仍是 `playback_forbidden`。
+  - 改密码：不管开没开两步验证，当前密码 15 分钟内错 10 次就回 429 `second_factor_rate_limited`（`Retry-After: 900`）。这不是登录失效，请提示「试错太多，15 分钟后再试」。服务器没有配好两步验证时回 503 `two_factor_unavailable`，不带 `Retry-After`，不要重试。
+  - 创建个人凭据：没开两步验证的账号现在必须带 `current_password`，否则 403 `current_password_required`；密码错是 401 `current_password_incorrect`，登录仍然有效。
+  - `POST /sessions/refresh`：请求格式补上了旧的 `stx_rt_`（最长 512 字节）。上一版记录的这个已知问题已在服务器侧修好。
+- 已知问题，原样照抄：`GET /media/counts` 的说明写着参数和 `/media/initials` 相同，参数表却漏了 `network_ids`、`networks`、`company_ids`、`companies`。要在服务器侧补。
+- `spec/OPERATIONS.json` 新增 12 个操作和 4 个遥控结构的哈希；`OwnCredentialRefresh`、`Media`、`VersionPage`、`PlaybackRequest`、`ProgressAck`、`SubtitleInventory` 的哈希变了。
+- SDK 版本 0.1.0-rc.14 → 0.1.0-rc.15，Cargo 依赖声明不变：
+  - 遥控：`PlaybackRequest` 新增 `controls`（空的不发送；重复是 `Error::InvalidInput`，服务器没有这个能力是 `Error::UnsupportedFeature`）；`ProgressAck` 新增 `commands`，旧服务器没有这个字段时是空的；新增 `Playback::commands` 和 `Playback::acknowledge`，后者在发请求前拒绝和命令不符的 `Applied`。
+  - `Error::Http` 新增 `reason`，规则和 `code` 一样：只留有长度限制、不像凭据的短标识。
+  - `Client::refresh` 接受旧的 `stx_rt_`；`AuthenticatedClient::image` 接受合集的海报和背景图。
+  - 不兼容的地方（预发布版本上的变化）：用结构体字面量构造 `PlaybackRequest` 的代码要加 `controls: Vec::new()`；匹配 `Error::Http` 时逐个列出字段的代码要加 `reason` 或 `..`。
+  - 其他新响应字段照旧留在 `extra`。`Playback::subtitle` 仍只读 2 MiB 以内，VobSub 只读到索引。新增 3 项测试。
+- 检查工具：`tools/check_sdk_contract.py` 和 `tools/contract.py` 加上遥控结构；`tools/check_credentials.py` 把 `stx_rt_` 也当作凭据。
+- 文档：`docs/playback.md` 新增「Remote control」一节，`docs/subtitles.md` 新增「More formats」一节；`docs/authentication.md` 写明播放会话的请求一直用打开它的那个登录令牌；另改 `docs/browsing.md`、`docs/images.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。上一版写成「0.9.0-rc.31 之后的服务器」的能力，现在都写明是 0.9.0-rc.32。`docs/browsing.md` 里带 `ETag` 的读取接口数是 77。
+- 上一个版本 0.1.0-rc.14 只合入、没有打标签。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本还没有 Git 标签和 GitHub Release。
+
 ## 0.1.0-rc.14 — 2026-12-22
 
 - Build 20261222.001 把播放器子集改绑到服务器 master 提交 `90227002830562f0ae679f72e45cb06f30f304fd`，在服务器标签 `v0.9.0-rc.31` 之后，没有打标签；规范的 `info.version` 仍是 0.9.0-rc.31。完整规范只用来核对，不公开。在绑定提交上重新跑规范生成脚本，除 Windows 换行外没有变化。相对上次绑定的 `452379b967e3edf91e1312929003fa71c4c31be6`（Build 20261221.002），播放器子集从 146 个操作增加到 147 个，没有删除操作、结构或字段：

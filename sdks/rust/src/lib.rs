@@ -20,7 +20,7 @@ const JSON_CAP: usize = 2 * 1024 * 1024;
 const ERROR_CAP: usize = 16 * 1024;
 const IMAGE_CAP: usize = 16 * 1024 * 1024;
 const RANGE_CAP: u64 = 16 * 1024 * 1024;
-const SUBTITLE_CAP: usize = 2 * 1024 * 1024;
+const SUBTITLE_CAP: usize = 16 * 1024 * 1024;
 const VIDEO_HEADER: &str = "X-SXAPI-Stream-Ticket";
 const SUBTITLE_HEADER: &str = "X-SXAPI-Subtitle-Ticket";
 
@@ -407,7 +407,7 @@ impl AuthenticatedClient {
         let grant = serde_json::from_value::<VideoGrant>(wire.ticket).map_err(|_| Error::InvalidResponse)
             .and_then(|grant| { grant.validate(&wire.session)?; Ok(grant) });
         match grant {
-            Ok(grant) if wire.session.mode == "direct_play" => Ok(Playback { login: self, session: wire.session, grant, ended: false, play_state: capabilities.features.get("progress_play_state") == Some(&true), controls }),
+            Ok(grant) if wire.session.mode == "direct_play" => Ok(Playback { login: self, session: wire.session, grant, ended: false, play_state: capabilities.features.get("progress_play_state") == Some(&true), play_time: capabilities.features.get("viewing_stats_reports") == Some(&true), controls }),
             result => { self.end_id(wire.session.session_id).await.map_err(|_| Error::CleanupFailed)?; Err(result.err().unwrap_or(Error::InvalidResponse)) }
         }
     }
@@ -479,7 +479,7 @@ impl VideoGrant {
 }
 
 /// Owned protocol session and current admission ticket; explicitly await `end`.
-pub struct Playback<'a> { login: &'a AuthenticatedClient, session: PlaybackSession, grant: VideoGrant, ended: bool, play_state: bool, controls: bool }
+pub struct Playback<'a> { login: &'a AuthenticatedClient, session: PlaybackSession, grant: VideoGrant, ended: bool, play_state: bool, play_time: bool, controls: bool }
 
 impl Playback<'_> {
     /// Inspect the non-secret selected session and original-file mode.
@@ -544,15 +544,20 @@ impl Playback<'_> {
     }
     /// Report an actual player position with an explicit increasing sequence.
     ///
-    /// `paused` and the track indexes need `features.progress_play_state`, as read when this
-    /// session was prepared; an older server refuses them, so they fail here before any request.
+    /// `paused` and the track indexes need `features.progress_play_state`, `played_ms` and `rate`
+    /// need `features.viewing_stats_reports`, both as read when this session was prepared; an
+    /// older server refuses them, so they fail here before any request. While a server is being
+    /// upgraded it can still answer 400 to `played_ms` and `rate`: report again without them.
     pub async fn progress(&self, report: &Progress) -> Result<ProgressAck, Error> {
         if self.ended { return Err(Error::SessionEnded); }
         if report.sequence < 1 || !(0..=31_536_000_000).contains(&report.position_ms)
             || report.audio_track_index.is_some_and(|index| !(0..=65_535).contains(&index))
-            || report.subtitle_track_index.is_some_and(|index| !(-1..=65_535).contains(&index)) { return Err(Error::InvalidInput); }
+            || report.subtitle_track_index.is_some_and(|index| !(-1..=65_535).contains(&index))
+            || report.played_ms.is_some_and(|played| !(0..=86_400_000).contains(&played))
+            || report.rate.is_some_and(|rate| !(0.25..=4.0).contains(&rate)) { return Err(Error::InvalidInput); }
         let play_state = report.paused.is_some() || report.audio_track_index.is_some() || report.subtitle_track_index.is_some();
-        if play_state && !self.play_state { return Err(Error::UnsupportedFeature); }
+        let play_time = report.played_ms.is_some() || report.rate.is_some();
+        if (play_state && !self.play_state) || (play_time && !self.play_time) { return Err(Error::UnsupportedFeature); }
         self.login.client.inner.json(self.login.request(Method::PUT, &format!("/playback/sessions/{}/progress", self.session.session_id))?.json(report)).await
     }
     /// Read the remote-control commands still waiting for this login's acknowledgement.
@@ -585,7 +590,7 @@ impl Playback<'_> {
     }
     /// Read a selected external subtitle using both original Bearer and ticket.
     ///
-    /// At most 2 MiB, which every text format fits. A larger graphic subtitle (`pgs`) is
+    /// At most 16 MiB, which every text format fits. A larger graphic subtitle (`pgs`) is
     /// `Error::ResponseTooLarge`, and a `vobsub` answers its index only; read those over HTTP.
     pub async fn subtitle(&self, subtitle_id: &str) -> Result<Vec<u8>, Error> {
         if self.ended { return Err(Error::SessionEnded); }

@@ -429,6 +429,11 @@
     },
     {
       "method": "GET",
+      "path": "/search",
+      "operation_id": "sxapi_search_hints_get"
+    },
+    {
+      "method": "GET",
       "path": "/series",
       "operation_id": "sxapi_list_series_get"
     },
@@ -553,9 +558,29 @@
       "operation_id": "sxapi_delete_favorite_person_delete_post"
     },
     {
+      "method": "DELETE",
+      "path": "/users/me/history",
+      "operation_id": "sxapi_delete_history_delete"
+    },
+    {
       "method": "GET",
       "path": "/users/me/history",
       "operation_id": "sxapi_history_get"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/history/delete",
+      "operation_id": "sxapi_delete_history_delete_post"
+    },
+    {
+      "method": "DELETE",
+      "path": "/users/me/history/hidden",
+      "operation_id": "sxapi_delete_hidden_history_delete"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/history/hidden/delete",
+      "operation_id": "sxapi_delete_hidden_history_delete_post"
     },
     {
       "method": "GET",
@@ -611,6 +636,11 @@
       "method": "PUT",
       "path": "/users/me/password",
       "operation_id": "sxapi_change_password_put"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/play-records",
+      "operation_id": "sxapi_report_post"
     },
     {
       "method": "GET",
@@ -796,6 +826,21 @@
       "method": "GET",
       "path": "/users/me/usage",
       "operation_id": "sxapi_usage_get"
+    },
+    {
+      "method": "DELETE",
+      "path": "/users/me/viewing-stats",
+      "operation_id": "sxapi_clear_query_delete"
+    },
+    {
+      "method": "GET",
+      "path": "/users/me/viewing-stats",
+      "operation_id": "sxapi_stats_get"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/viewing-stats/delete",
+      "operation_id": "sxapi_clear_post_post"
     }
   ],
   "typed_sdk_schema_sha256": {
@@ -805,7 +850,7 @@
     "OwnCredentialRefreshed": "fd6c2bb22774089768cdaefa0a108f1d883e139e3c69d9f1061ccc070c710837",
     "User": "ab663f5eee9e24a583bf3ea2188e1273bb183e1dac63711d1022b692815ceec6",
     "Library": "ac606588e1b7b78faee259be1107ec8f9978fc7ce520c329dd5eedc125f706e8",
-    "Media": "bb7ea4a9fd04ecc2e0d8de0150b271980ebd3f49eccbed448537e3a05355d436",
+    "Media": "7f15a7c9f5fd4909366efe1d1a0e5b8d83bfa5a980b2ffadb2eff2f5b5dbfa72",
     "MediaPage": "864e9ff6fb97e26bac17a7233d89fcae00f57d185e1dee996e2066ad26d957ab",
     "Version": "8cc9aaa6005319b1c7c9f7acff6d073212c991d44f73ddd8fa52777ad6832470",
     "VersionPage": "a94650eb8cd7203670ec62ea8398a21b13204ce2b4ebd913b2258f1f4829fc9f",
@@ -814,7 +859,7 @@
     "PlaybackSession": "ae79f51249b5329cdbadff875832c4973d484ae4964c2f8c490224acf81522ab",
     "PreparedPlayback": "6fe61f17d9b9d17d4189b50f879446ca03448704371f244ac6c4dae3fc092d2c",
     "StreamTicket": "3bb949c9858f0e7a0a75f256df28dc32b8af51ed9bf2a55ad87a5efba57a1858",
-    "PlaybackProgress": "35a76805baa7801c3e981e378897d740829001374d8bc54b9ccdab59349273f4",
+    "PlaybackProgress": "3f247b7101a59cd06dbb77f85b151a710c7ddef81807fe63a6fe06d6f7c4d85d",
     "ProgressAck": "1b866a8fd2a114004048408b26d6a443181cf415619e7987932d4fc158d426f1",
     "SubtitleInventory": "7d8a3e555fe0d81681f4dcc8bdbfd24685aad4c272879d17d2dcc45587661f47",
     "SubtitleTicket": "fec05e5556fe959566781ea8e4630b88a4e39b0010cc0592e294c3798056d7f8",

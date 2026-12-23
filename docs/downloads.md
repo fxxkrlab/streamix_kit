@@ -97,4 +97,8 @@ Send exactly one value, never repeated or comma-combined. The grant belongs to t
 - When `license_expires_at` passes without renewal, stop offline playback of that copy and tell the user why. The server never deletes a copy remotely.
 - 404 for another user's or an unknown grant, or an item that is no longer visible; 409 `grant_not_renewable` for a `detail`, `next_episode` or `cache` grant.
 
+## 5. Report offline plays
+
+On server 0.9.0-rc.33 and later with `features.viewing_stats_reports`, report plays of downloaded copies with `POST /users/me/play-records` when the device is online again, so that they count in the account's viewing statistics; see [viewing statistics](playback.md#viewing-statistics-and-offline-plays-server-090-rc33-and-later).
+
 The Rust SDK does not wrap these operations and never sends `STREAMIX-Grant`; its range helper also rejects a 206 that stops before both the requested end and the end of the file. Make grant-bound reads over HTTP with the ticket and Range rules of the [playback guide](playback.md).

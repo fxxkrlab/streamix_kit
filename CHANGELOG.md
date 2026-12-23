@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.0-rc.16 — 2026-12-24
+
+- Build 20261224.001 把播放器子集改绑到服务器提交 `22cd840ab8610463715c76099dbe65b8ada074b1`，也就是服务器 0.9.0-rc.33 的发布候选；规范的 `info.version` 是 0.9.0-rc.33。新能力看能力标志，不要看版本号。完整规范只用来核对，不公开。相对上次绑定的 `05509636ab918530e9327117a73956dd7c324c7e`（Build 20261223.001），播放器子集从 159 个操作增加到 168 个，没有删除操作：
+  - 合并搜索（`features.search_hints`）：新操作 `GET /search`，一次搜作品、人物和单集，每组就是它自己那个接口的第一页，翻页回原接口接着翻。
+  - 作品搜索（`features.media_search_relevance`）：`search` 除了片名，还能按原名、去掉标点的片名、拼音、TMDB 和 IMDb 编号、TMDB 上的片名、演职人员和相近写法找到；新排序 `relevance` 把最相符的排在前面，必须带 `search`。默认排序不变，搜索框请自己带上 `sort=relevance`。
+  - 单集列表（`features.episode_list`）：`GET /episodes` 不带 `q` 时列出所有剧里有文件的单集，可以按编号、剧、季、收藏、已看、标签等筛选，有 5 种排序；带 `q` 时也能用这些筛选（`ids` 和 `sort` 除外）。返回的行改用 `Episode`，原来 `SearchEpisode` 的字段都还在；`SearchEpisode`、`SearchEpisodePage` 两个结构随之删除。`Episode` 新增必有的 `series_name`、`added_at`（都可为 null）和 `tags`。
+  - 一个文件包含几集（`features.multi_episode_files`）：`Episode` 新增必有的 `episode_number_start`（可为 null），和 `episode_number_end` 一起给出这个文件的集数范围；继续观看、下一集和 `user_state.next_episode` 也带这一对字段。播放其中任何一集都从文件开头放，看完后每一集都算已看。
+  - 列表筛选（`features.media_format_filters`）：`resolutions` 可以用 `1080p`、`720p`，`audio_formats` 可以用 `dts_hd_ma`、`surround_7_1`、`surround_5_1`、`stereo`；新筛选 `video_codecs`、`audio_codecs` 和对应的两个分面，可以做「只看本机能播的」。
+  - `Media` 新增必有的 `library_ids`（`features.media_library_ids`）；播放列表详情改用 `PlaylistDetail`，多了可播条数、总时长、时长未知条数和已看条数（`features.playlist_totals`）。
+  - 观看历史（`features.history_delete`、`features.history_purge`、`features.history_remove_summary`）：可以删除整部作品或一集的历史；账号设置 `history.delete_mode` 决定是隐藏还是真正删除；可以清掉以前隐藏的记录。`HistoryVisibility` 新增必有的 `deleted`、`last`。
+  - 观看统计（`features.viewing_stats`、`features.viewing_stats_reports`）：读取和清空本人的观看统计；进度上报可以带 `played_ms`（实际播放时长）和 `rate`（倍速）；离线播放用 `POST /users/me/play-records` 补报。
+  - 外挂字幕：文本字幕上限从 2 MiB 提高到 16 MiB，`limits.subtitle_bytes_max` 是 2097152 或 16777216。Nimbus 私有模式的服务器现在也能播 `pgs`、`vobsub` 等更多格式；还不能播的服务器把 `features.graphic_subtitles` 设成 false，这个标志以前总是 true。`vobsub` 要申请两次票，一次不带 `part`，一次带 `part=sub`；文件太大时回 413 `subtitle_too_large`。
+  - `watched=` 筛选和显示的已看状态一致：逐集看完的剧算已看，又来新的一集后回到未看。没有能力标志。
+  - 错误：作品列表的 400 可以带 `error.details`，说明是哪个参数不对；取流可能回 503 `credential_pool_exhausted`，按 `available_at` 决定什么时候再试；远端已经没有的图片从 502 改成 404。
+- 这些「必有」字段旧服务器不会返回，解码时要允许缺少。
+- 已知问题，原样照抄：`GET /media/counts` 和 `GET /media/ids` 的参数表仍然漏了 `network_ids`、`networks`、`company_ids`、`companies`，服务器实际接受。
+- `spec/OPERATIONS.json` 新增 9 个操作；`Media`、`PlaybackProgress` 的哈希变了。
+- SDK 版本 0.1.0-rc.15 → 0.1.0-rc.16，Cargo 依赖声明不变：
+  - `Progress` 新增可选的 `played_ms` 和 `rate`：不填就不发送；超出范围是 `Error::InvalidInput`，服务器没有这个能力是 `Error::UnsupportedFeature`，都在发请求之前。
+  - `Playback::subtitle` 的上限从 2 MiB 提高到 16 MiB。
+  - 不兼容的地方（预发布版本上的变化）：用结构体字面量构造 `Progress` 的代码要加 `played_ms: None, rate: None`。
+  - 其他新接口没有封装，用 HTTP 调用；新响应字段照旧留在 `extra`。新增 2 项测试。
+- 检查工具：`tools/check_sdk_contract.py` 加上这两个字段；`tools/contract.py` 的播放器路径名单加上 `search`。
+- 文档：`docs/browsing.md` 新增合并搜索、搜索相关度、单集列表、多集文件、列表筛选和历史删除的说明；`docs/playback.md` 新增「Viewing statistics and offline plays」一节；`docs/subtitles.md` 分开写 0.9.0-rc.32 和 0.9.0-rc.33；另改 `docs/errors.md`、`docs/images.md`、`docs/downloads.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。`docs/browsing.md` 里带 `ETag` 的读取接口数是 79。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；这个版本只用 Git 标签 `v0.1.0-rc.16` 发布，没有 GitHub Release。
+
 ## 0.1.0-rc.15 — 2026-12-23
 
 - Build 20261223.001 把播放器子集改绑到服务器提交 `05509636ab918530e9327117a73956dd7c324c7e`，也就是服务器 0.9.0-rc.32 的发布候选；规范的 `info.version` 是 0.9.0-rc.32。完整规范只用来核对，不公开。相对上次绑定的 `90227002830562f0ae679f72e45cb06f30f304fd`（Build 20261222.001），播放器子集从 147 个操作增加到 159 个，没有删除操作、结构或字段：

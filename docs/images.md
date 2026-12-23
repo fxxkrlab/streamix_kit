@@ -12,6 +12,8 @@ Since server 0.9.0-rc.30 a stored reference under the server's local artwork fol
 
 Server 0.9.0-rc.32 adds two sources. With `features.collection_details`, `GET /collections/{id}/images/poster` and `/backdrop` read a collection's own artwork; `has_poster` and `has_backdrop` of the collection say whether there is one, and the server never substitutes a member's cover. With `features.pmms_studio_logos`, `GET /media/pmms/studios/{id}/images/logo` reads an adult studio's logo; `has_logo` of the studio rows in `GET /media/pmms/facets/studios` and of the `studios` in `GET /media/{id}/pmms` says whether there is one. Both take only the size parameters (`max_width`, `max_height`, `fill_width`, `fill_height`, `quality`), carry an `ETag`, and answer 404 when the account cannot see any work behind them.
 
+On server 0.9.0-rc.33 and later an image whose remote source answers that it no longer exists is 404 `not_found`; before, it was 502. `has_poster` and the like still describe the stored reference, so a 404 can follow a `true`. Remember the 404 for a while instead of asking again on every scroll. For an adult work the server first tries the other addresses it stored.
+
 A missing image can return 404. Show a placeholder; it does not mean that the media record or video file is missing. On temporary 429/503 apply a bounded, jittered retry policy in the UI and respect Retry-After when supplied. Do not create a retry storm, loosen authentication or cache one user's protected bytes for another user.
 
 The application owns its authenticated image cache and invalidation when accounts change or access is revoked. No anonymous image compatibility path is added by StreamixKit.

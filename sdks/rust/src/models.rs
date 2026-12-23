@@ -277,6 +277,17 @@ pub struct Progress {
     /// The `index` of the selected subtitle track (0 to 65535), or -1 for subtitles off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subtitle_track_index: Option<i32>,
+    /// Time really played in this session so far, in milliseconds (0 to 86400000): without
+    /// pauses, buffering and time in the background, and at double speed 10 minutes of film are 5
+    /// (server 0.9.0-rc.33, `features.viewing_stats_reports`).
+    ///
+    /// `None` is not sent. Once a session reports it, send it with every report. This member and
+    /// `rate` may change when a `sequence` is repeated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub played_ms: Option<i64>,
+    /// The playback rate at this report (0.25 to 4), under the same feature.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rate: Option<f64>,
 }
 
 /// Actual acknowledgement of one ordered report; not a current-state snapshot.

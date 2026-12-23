@@ -7,7 +7,7 @@ Current SXAPI playback is `direct_play`: no remuxing, audio conversion or video 
 3. Validate the video grant: exact header name, credential-free root-relative `stream_path`, nonempty private ticket and actual `expires_at`. Tickets last at most 120 seconds and can be shorter. They permit new request admission; the current output authorization still governs an open body.
 4. Send video GET or HEAD to that path on the trusted origin with `X-SXAPI-Stream-Ticket`. For a seek, request one valid byte range. Never replace credentials with a query string.
 5. Before a new Range/HEAD when the ticket is near expiry, request `/playback/sessions/{id}/tickets` with the original Bearer and atomically replace the current header credential. Do not replay a failed POST automatically; the SDK performs no blind mutation retries.
-6. Report progress through PUT `/playback/sessions/{id}/progress` using a monotonically increasing `sequence` and actual `position_ms`. `completed=true` means a real explicit completion report, not a duration estimate. With `features.progress_play_state` (server 0.9.0-rc.32 and later) a report may also carry `paused`, `audio_track_index` and `subtitle_track_index` (the `index` of `GET /media/{id}/tracks`; -1 means subtitles off). Leave out what the player does not know, and leave all three out on a server without the feature, which refuses unknown members. They are shown on the account's own `GET /users/me/streams` and to the administrator; a repeated `sequence` must repeat them unchanged.
+6. Report progress through PUT `/playback/sessions/{id}/progress` using a monotonically increasing `sequence` and actual `position_ms`. `completed=true` means a real explicit completion report, not a duration estimate. With `features.progress_play_state` (server 0.9.0-rc.32 and later) a report may also carry `paused`, `audio_track_index` and `subtitle_track_index` (the `index` of `GET /media/{id}/tracks`; -1 means subtitles off). Leave out what the player does not know, and leave all three out on a server without the feature, which refuses unknown members. They are shown on the account's own `GET /users/me/streams` and to the administrator; a repeated `sequence` must repeat them unchanged. With `features.viewing_stats_reports` (server 0.9.0-rc.33 and later) a report may also carry `played_ms`, the time really played in this session so far, and `rate` (0.25 to 4); see [viewing statistics](#viewing-statistics-and-offline-plays-server-090-rc33-and-later). A completed report of a file with several episodes marks each of them as played.
 7. End via DELETE `/playback/sessions/{id}` on success, stop, cancellation and error. Rust Drop cannot perform async cleanup; the caller must await `Playback::end`. Then log out when appropriate. A cleanup failure remains a reported failure, not a successful close.
 
 The SDK's bounded range helper requires HTTP 206 and validates the starting offset, Content-Range and actual body length. If `If-Range` is stale, a server may send 200 with a whole representation: the SDK returns `RepresentationChanged` and reads no body. **Discard/reset the partial output; never append a 200 body to an old fragment.** A 416 requires rechecking the current representation and range, not retrying indefinitely.
@@ -50,6 +50,23 @@ The account settings `preroll.enabled` (a JSON boolean, default false), `preroll
 ## Writing watch state without a session (server 0.9.0-rc.32 and later)
 
 With `features.state_history_write`, `PUT /users/me/media/{id}/state` also takes `position_ms`, `played_count` and `played_at` for a movie or an episode (a series root is 400). Use them to record a finished offline playback; do not use them instead of progress reports while playing. Send the current `revision` as `expected_revision`. `position_ms` above 0 puts the item in continue watching, 0 equals `clear_progress` (never send both). `played_at` is at most 5 minutes in the future and not before 1970; it does not change `user_state.last_played_at` in lists, which stays the time of the latest write.
+
+## Viewing statistics and offline plays (server 0.9.0-rc.33 and later)
+
+With `features.viewing_stats`, `GET /users/me/viewing-stats` returns the account's own statistics (`ViewingStats`) for `month=YYYY-MM`, or for `from` and `to` together (local dates, both included, at most 400 days). `tz` is a Region/City name such as `Asia/Tokyo` (UTC by default; abbreviations and offsets are 400), and `group_by` is `day`, `media_class`, `client` or `device`. `total` and each group carry `plays`, `completed`, `watched_ms`, `works_watched`, `episodes_watched` and `series_watched`. Show three things correctly:
+
+- `measured_share` below 1 means that part of `watched_ms` is estimated from the length of sessions, pauses included: show the time as approximate.
+- Dates before `coverage_from` are unknown, not zero. A day without plays is absent from the groups.
+- A play appears a few minutes after it ended, and counts when it reached `rules.min_counted_ms` or was completed.
+
+`DELETE /users/me/viewing-stats` (or `POST /users/me/viewing-stats/delete`) clears them for good with 204; earlier plays never come back, offline records included. Ask before sending it. Played state, positions, history and favorites stay.
+
+With `features.viewing_stats_reports` the player can report the time really played:
+
+- **Online**, send `played_ms` with every progress report of a session once it has sent it: real time without pauses, buffering and time in the background, so 10 minutes of film at double speed are 5 minutes. It only grows. `rate` is the current speed. Neither is part of the comparison of a repeated `sequence`. During a server upgrade a session can still get a 400 for them: send that report again without them.
+- **Offline**, send the plays of downloaded versions afterwards with `POST /users/me/play-records`, 1 to 100 `records` and at most 64 KiB. Give each play its own random `client_record_id` and store it with the record, so that a repeated report counts once. `episode_id` is required for a series; `ended_at` is at most 30 days ago. A 200 settles every record (`accepted`, `duplicates`, `ignored`): drop them all, the ignored ones too. A malformed record refuses the whole report with 400.
+
+Offline records feed the statistics only. To save the position or the played state of an offline play, write it as described in the section above.
 
 ## When playback is cut off
 

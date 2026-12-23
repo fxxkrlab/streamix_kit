@@ -2,35 +2,35 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "05509636ab918530e9327117a73956dd7c324c7e",
+  "upstream_commit": "22cd840ab8610463715c76099dbe65b8ada074b1",
   "upstream_release": null,
-  "intended_server_version": "0.9.0-rc.32",
+  "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
   "compatibility_status": "NOT_VALIDATED",
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-22T16:22:30.668263+00:00",
+  "synchronized_at": "2026-12-23T19:10:26.320258+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "d2a879ddf0782f9617ba5c9fd83c8d1684a116404424b5cc131f02d47974050f",
-      "bytes": 1993955
+      "sha256": "7475c181ad87e6acbdbd4fad4e938d8d04d5fc194bacad3d41f42041155e3d4c",
+      "bytes": 2156738
     }
   },
   "upstream_full_export": {
-    "sha256": "5f0827ca88954647971dbbd8758daa6038aaed21f1e6e5200999bf3cc22a07a6",
-    "bytes": 5127062,
+    "sha256": "9b8b61ed575570de253692a4d88aef7f0cd15640c60fe9e480c9a4ba3a6dd536",
+    "bytes": 5589339,
     "published": false
   },
-  "kit_build": "20261223.001",
+  "kit_build": "20261224.001",
   "upstream_api_review": {
-    "actual_validation_source": "05509636ab918530e9327117a73956dd7c324c7e",
-    "actual_validation_tree": "77f201e6cfd2ac29144347bb3b9f8cbdcf3e7db7",
-    "final_metadata_source": "05509636ab918530e9327117a73956dd7c324c7e",
-    "final_metadata_tree": "77f201e6cfd2ac29144347bb3b9f8cbdcf3e7db7",
+    "actual_validation_source": "22cd840ab8610463715c76099dbe65b8ada074b1",
+    "actual_validation_tree": "cdf20a92341ca23b57439c8bba166a031b6ff9d7",
+    "final_metadata_source": "22cd840ab8610463715c76099dbe65b8ada074b1",
+    "final_metadata_tree": "cdf20a92341ca23b57439c8bba166a031b6ff9d7",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 90227002830562f0ae679f72e45cb06f30f304fd (0.9.0-rc.31, Build 20261222.001) the player subset grows from 147 to 159 operations and nothing is removed; 8 schemas are new. Remote control: optional controls on PlaybackRequest, required commands on ProgressAck, the commands read and acknowledgement, the account's own remote pause, and error.reason on 409 session_ended. Subtitles: 17 more SubtitleInventory formats, required kind, forced, hearing_impaired, default and parts, a language, the external_original_binary delivery and the part query. Networks and companies: required nullable Media.networks and Media.companies, their filters, facets and the StudioCountsRequest kind. VersionPage.default_version_id (nullable). Collections: overview, has_poster, has_backdrop, is_favorite, artwork reads and favorites. Adult studio logos with has_logo. Login: the wrong-current-password limit and 503 two_factor_unavailable on the password change, current_password now required on personal credential creation without two-step verification, 403 playback_not_enabled on play starts, and the OwnCredentialRefresh.refresh_token pattern now includes stx_rt_ (at most 512 bytes). Six capability flags are new. The full specification (not published) also carries administration and service changes outside the player subset. info.version moves to 0.9.0-rc.32. The Rust SDK types remote control and error.reason and accepts stx_rt_.",
-    "scope": "The bound commit is the server's 0.9.0-rc.32 release candidate; at synchronization it was neither merged nor tagged, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Over the previous binding 05509636ab918530e9327117a73956dd7c324c7e (0.9.0-rc.32, Build 20261223.001) the player subset grows from 159 to 168 operations and removes none. New operations: GET /search (works, persons and episodes for one term); removal of a work or episode from the account's history and deletion of its hidden rows, each with a POST form; the account's viewing statistics with their DELETE and its POST form; and offline play records. GET /episodes lists episodes without a term, with filters and sort; its rows are now Episode, a superset of the removed SearchEpisode, and SearchEpisodePage becomes EpisodePage. Work search covers original names, pinyin, numbers, credited persons and similar spellings, with sort=relevance. New filters: 1080p and 720p, four more audio formats, video_codecs and audio_codecs with their facets. New required response members: Media.library_ids, Episode.series_name, added_at, tags and episode_number_start, the episode range of resume, next-up and next_episode rows, HistoryVisibility.deleted and last, and the totals of PlaylistDetail. PlaybackProgress takes the optional played_ms and rate. features.graphic_subtitles is no longer always true and limits.subtitle_bytes_max is 2097152 or 16777216; a subtitle ticket takes part and may answer 413. error.details names a refused list parameter; a stream may answer 503 credential_pool_exhausted; a remote image that the upstream reports gone is 404. Twelve capability flags are new. info.version becomes 0.9.0-rc.33. The full specification (not published) also carries administration and service changes outside the player subset. The Rust SDK types played_ms and rate and reads text subtitles up to 16 MiB.",
+    "scope": "The bound commit is the server's 0.9.0-rc.33 release candidate, not a published release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_37_HOSTED_CI_RUN_51110376878",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51110376878",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51110376878 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit db2db96e0b1df022d345e624fd2d08e6b575a43c passed cargo check, strict Clippy (-D warnings) and 37 Rust tests (0 doc tests). The follow-up commits only record these results and change documentation and comments, and the same checks run on each of them; no workstation Rust build is made.",
+    "local_rust_tests": "PASSED_39_HOSTED_CI_RUN_51426303672",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51426303672",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51426303672 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit d57ba2b5f1a5959cd33f8e8bf0c9f95cc12569a2 passed cargo check, strict Clippy (-D warnings) and 39 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,

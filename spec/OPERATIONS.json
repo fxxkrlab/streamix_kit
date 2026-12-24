@@ -728,6 +728,11 @@
       "operation_id": "sxapi_put_player_put"
     },
     {
+      "method": "PATCH",
+      "path": "/users/me/profile",
+      "operation_id": "sxapi_patch_profile_patch"
+    },
+    {
       "method": "POST",
       "path": "/users/me/recommendation-events",
       "operation_id": "sxapi_recommendation_events_post"
@@ -848,7 +853,7 @@
     "Session": "3a366ad2f738fa6cb115424869ec35887f74569976c4b753942732cea25f231a",
     "OwnCredentialRefresh": "0d70d1aa45af0bf88062f4681e70659998ef00e1b777c4e03d9a272e5f6a5b12",
     "OwnCredentialRefreshed": "fd6c2bb22774089768cdaefa0a108f1d883e139e3c69d9f1061ccc070c710837",
-    "User": "ab663f5eee9e24a583bf3ea2188e1273bb183e1dac63711d1022b692815ceec6",
+    "User": "3d047027b793b280e8233fb4c51fd25f69397415df3450e308ab10300227c499",
     "Library": "ac606588e1b7b78faee259be1107ec8f9978fc7ce520c329dd5eedc125f706e8",
     "Media": "7f15a7c9f5fd4909366efe1d1a0e5b8d83bfa5a980b2ffadb2eff2f5b5dbfa72",
     "MediaPage": "864e9ff6fb97e26bac17a7233d89fcae00f57d185e1dee996e2066ad26d957ab",

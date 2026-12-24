@@ -714,7 +714,7 @@ async fn remote_control_is_declared_delivered_and_acknowledged() {
     assert_eq!(schemas["PlaybackRequest"]["properties"]["controls"]["anyOf"][0]["items"]["enum"],serde_json::json!(["pause","stop"]));
     assert_eq!(schemas["PlaybackCommandAck"]["properties"]["result"]["enum"],serde_json::json!(["applied","rejected","unsupported"]));
     assert_eq!(schemas["PlaybackCommandAck"]["properties"]["observed_state"]["enum"],serde_json::json!(["paused","playing","stopped"]));
-    assert_eq!(schemas["Error"]["properties"]["error"]["properties"]["reason"]["enum"],serde_json::json!(["stopped_by_admin","stopped_by_owner"]));
+    assert_eq!(schemas["Error"]["properties"]["error"]["properties"]["reason"]["enum"],serde_json::json!(["empty","too_long","forbidden_characters","stopped_by_admin","stopped_by_owner"]));
     let features = ["playback_controls"];
     let report = Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,played_ms:None,rate:None };
     let progress = json_step("PUT","/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/progress",serde_json::json!({

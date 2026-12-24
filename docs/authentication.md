@@ -24,3 +24,18 @@ In the SDK, `AuthenticatedClient::expires_at` and `AuthenticatedClient::renewal`
 On 401 stop using the failed credential and request sign-in. Do not repeatedly retry with the same secret. On 403 keep authentication separate from policy denial; changing a transport flag must not bypass current library, adult-content, concurrency or quota restrictions. A 503 is an infrastructure failure and must not be shown as a wrong password.
 
 Video tickets authorize only their bound video stream. Subtitle tickets require the original Bearer **and** the subtitle header. A video credential is never accepted as general API authentication. See [credential headers](credentials-in-headers.md).
+
+## Display name and avatar (servers after 0.9.0-rc.33)
+
+Check `features.profile_editing`; the specification still states 0.9.0-rc.33, so do not go by the version. The user in the login response, `GET /users/me` and the `account` of `GET /users/me/account` then carry two members that earlier servers leave out:
+
+- `display_name` is a string or null. Show it instead of `username` when it is not null. It is only a label: people still sign in with `username`, and two accounts can have the same display name, so never use it as a key.
+- `avatar` is `{tag, updated_at}` or null. Read the image from `GET /users/me/avatar`; `tag` is its `ETag` without the quotes, so fetch the image again only when `tag` changes. Without an avatar draw a default yourself, for example the first character of the shown name.
+
+`PATCH /users/me/profile` with `{"display_name":"…"}` changes the name of the signed-in account and answers `{display_name, avatar}`. The member is required; null or an empty string clears the name. The server trims spaces and normalizes the text to NFC, so show the name from the answer, not the one typed.
+
+- 400 `display_name_invalid` says why in `error.reason`: `empty` (nothing visible is left), `too_long` (over 32 Unicode code points; a combined emoji counts as several) or `forbidden_characters` (line breaks, invisible or direction control characters).
+- 409 `display_name_taken`: the name equals another account's username. Case, full-width letters and invisible characters make no difference. Ask for another name.
+- A catalog read of the same account that runs at that moment can answer 409 `authorization_changed` once. Read it again.
+
+The server clears a display name by itself when an administrator gives another account that username, and an administrator can reset the name or replace the avatar. Take both from the next `GET /users/me` instead of keeping them for good.

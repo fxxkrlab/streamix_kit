@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "38299529035448dcb384a0d343b7093a63ff5ee4",
+  "upstream_commit": "bf6da300fa92f602182c98ed1927600dca09a470",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-24T18:11:28.175626+00:00",
+  "synchronized_at": "2026-12-24T23:32:38.181160+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "36e488cf9a0980cdac84fc766b9b98856bdf68e4b00a527b4b6f74f01dc4a526",
-      "bytes": 2187388
+      "sha256": "c093ddc90bca041fc34e2e267696f782b89c2222fca535839bf03f56c601d233",
+      "bytes": 2301904
     }
   },
   "upstream_full_export": {
-    "sha256": "c79e4019c13d59e7d20efd03c3c06c7a5e8188e12949f1bfc78fcd5cb672acc3",
-    "bytes": 5749425,
+    "sha256": "f87ae6631b238010d6bb298f1ac791dc9672e4b65ef90c0c59424218a1bfa118",
+    "bytes": 5880301,
     "published": false
   },
-  "kit_build": "20261225.001",
+  "kit_build": "20261225.002",
   "upstream_api_review": {
-    "actual_validation_source": "38299529035448dcb384a0d343b7093a63ff5ee4",
-    "actual_validation_tree": "88e5f7a20902a0e8c6d1f86cb3a1e02b6e396233",
-    "final_metadata_source": "38299529035448dcb384a0d343b7093a63ff5ee4",
-    "final_metadata_tree": "88e5f7a20902a0e8c6d1f86cb3a1e02b6e396233",
+    "actual_validation_source": "bf6da300fa92f602182c98ed1927600dca09a470",
+    "actual_validation_tree": "71ebf6f1be04bfceead1b09183b56c5009d3a560",
+    "final_metadata_source": "bf6da300fa92f602182c98ed1927600dca09a470",
+    "final_metadata_tree": "71ebf6f1be04bfceead1b09183b56c5009d3a560",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 3ed0549edb36b036d9a5b6ec0205a67d48df4d58 (after the 0.9.0-rc.33 tag, Build 20261224.003) the player subset keeps its 169 operations and removes no operation, schema or field. error.reason gains replaced (409 session_ended when a newer play of the account took the place of the session). PlaybackProgress gains the optional subtitle_source (external or local) and external_subtitle_id, and ProgressAck the same two as required, nullable members, with the required constant capability features.progress_subtitle_source. The sort parameter of GET /media loses its default name_asc: a search without sort is ordered by relevance. Descriptions say that a playback session belongs to the login that prepared it (another login is 404), that ending an SXAPI stream by its admission ends the session, and that a private-mode ticket renewal without a live stream is checked by the front IP rules. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. In the Rust SDK Progress gains subtitle_source and external_subtitle_id.",
+    "spec_delta_from_previous_binding": "Over the previous binding 38299529035448dcb384a0d343b7093a63ff5ee4 (after the 0.9.0-rc.33 tag, Build 20261225.001) the player subset grows from 169 to 170 operations (GET /media/with-collections) and removes no operation, schema or field. Capabilities gain the required constant flags media_with_collections, media_sort_multi, media_sort_favorited, media_person_ids, media_name_range, media_facet_filters, collection_filters, person_browse and administration_pmms_conditions, and limits gain media_sort_keys_max (4) and media_person_ids_max (20). GET /media, /media/initials and /media/counts gain sort_then and the sorts favorited_desc and favorited_asc; these and GET /media/ids gain person_ids, name_from and name_before, GET /episodes gains person_ids, GET /media/facets/{kind} five narrowing filters, GET /collections nine filters, and GET /persons sort and media_type. GET /media/counts and GET /media/ids now state the network and company filters they already took. The cursor of a facet page can be 8192 characters long. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK now leaves out features that are not booleans; its public types do not change.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_40_HOSTED_CI_RUN_51642355224",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51642355224",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51642355224 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 8f8e3cd6a8cbd7e1ae99a8cfb73eb946b7e2d20b passed cargo check, strict Clippy (-D warnings) and 40 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PASSED_41_HOSTED_CI_RUN_51687631409",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51687631409",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51687631409 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 15292aee8b4ac2b74ad4a848eb3a64ebd41fa268 passed cargo check, strict Clippy (-D warnings) and 41 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,

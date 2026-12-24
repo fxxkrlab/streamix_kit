@@ -803,6 +803,23 @@ async fn remote_control_is_declared_delivered_and_acknowledged() {
 }
 
 #[tokio::test]
+async fn a_feature_that_is_not_a_boolean_is_unsupported_and_blocks_nothing() {
+    let described = || json_step("GET", "/sxapi/v1/capabilities", serde_json::json!({"protocol":"SXAPI","version":"1.0","features":{
+        "playback_ticket_header":true,"subtitle_ticket_header":true,"credentials_in_urls":false,"playback":true,"subtitles":true,
+        "future_object":{"enabled":true,"items":[1,2]},"future_text":"yes","future_null":null,"playback_controls":{"enabled":true}
+    }}));
+    let (client,task) = server(vec![described(),described(),login_step(),described(),described(),prepared(),end_step()]);
+    let features = client.capabilities().await.unwrap().features;
+    assert_eq!(features.keys().map(String::as_str).collect::<Vec<_>>(),["credentials_in_urls","playback","playback_ticket_header","subtitle_ticket_header","subtitles"]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    let mut request = playback_request();
+    request.controls = vec![PlaybackControl::Pause];
+    assert!(matches!(login.prepare(&request).await,Err(Error::UnsupportedFeature)));
+    login.prepare(&playback_request()).await.unwrap().end().await.unwrap();
+    task.join().unwrap();
+}
+
+#[tokio::test]
 async fn remote_control_needs_the_feature() {
     let mut request = playback_request();
     request.controls = vec![PlaybackControl::Pause];

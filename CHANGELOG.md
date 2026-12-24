@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.0-rc.18 — 2026-12-24
+
+- Build 20261224.003 把播放器子集改绑到服务器 master 提交 `3ed0549edb36b036d9a5b6ec0205a67d48df4d58`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `2304ad7f7595da8ea83d72517aab098146c22081`（Build 20261224.002），播放器子集仍是 169 个操作，没有删除操作、结构或字段：
+  - 流量包：管理员可以给用户加额外流量，月额度用完后先扣流量包。`GET /users/me/traffic` 新增必有的 `extra_traffic`（`used_bytes`、`remaining_bytes`、`active_packs`、`next_expires_at`），更早的服务器不返回，也没有能力标志，解码时要允许缺少。
+  - 流量包有剩时照常播放，`state` 仍是 `within_quota`，即使 `used_bytes` 已经达到 `quota_bytes`。判断「用完了」只看 `state`，不要自己拿两个数比。
+  - 403 `monthly_traffic_exhausted` 现在表示月额度用完、也没有还能用的流量包（过期或被收回的不算），错误对象新增可选的 `extra_remaining_bytes`，总是 0。
+  - `features.integrations_library_events`、`limits.library_events_page_size_max` 和 `limits.library_events_retention_days` 是给服务对接用的，播放器不用管。
+- 已知问题，原样照抄：`GET /media/counts` 和 `GET /media/ids` 的参数表仍然漏了 `network_ids`、`networks`、`company_ids`、`companies`，服务器实际接受。
+- `spec/OPERATIONS.json` 不变。
+- SDK 版本 0.1.0-rc.17 → 0.1.0-rc.18：源码和 Cargo 依赖声明都不变。SDK 没有给流量接口写类型，用 HTTP 读。
+- 文档：`docs/playback.md` 的流量一节写明流量包；另改 `docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.18`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.17 — 2026-12-24
 
 - Build 20261224.002 把播放器子集改绑到服务器 master 提交 `2304ad7f7595da8ea83d72517aab098146c22081`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33，所以要看能力标志，不要看版本号。完整规范只用来核对，不公开。相对上次绑定的 `22cd840ab8610463715c76099dbe65b8ada074b1`（Build 20261224.001），播放器子集从 168 个操作增加到 169 个，没有删除操作、结构或字段：

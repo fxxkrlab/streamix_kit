@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "3ed0549edb36b036d9a5b6ec0205a67d48df4d58",
+  "upstream_commit": "38299529035448dcb384a0d343b7093a63ff5ee4",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-24T13:45:59.979043+00:00",
+  "synchronized_at": "2026-12-24T18:11:28.175626+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "5ecb4f9468146556be0cdf4e5878db4108fd6ca5dd33eeabfe36a91ec2b20f11",
-      "bytes": 2177714
+      "sha256": "36e488cf9a0980cdac84fc766b9b98856bdf68e4b00a527b4b6f74f01dc4a526",
+      "bytes": 2187388
     }
   },
   "upstream_full_export": {
-    "sha256": "ae48b3aa35d2ba870371a3d2a65e1b2500d6503b9cb91d12e14336070e240cac",
-    "bytes": 5739751,
+    "sha256": "c79e4019c13d59e7d20efd03c3c06c7a5e8188e12949f1bfc78fcd5cb672acc3",
+    "bytes": 5749425,
     "published": false
   },
-  "kit_build": "20261224.003",
+  "kit_build": "20261225.001",
   "upstream_api_review": {
-    "actual_validation_source": "3ed0549edb36b036d9a5b6ec0205a67d48df4d58",
-    "actual_validation_tree": "e48bd8fe2a847224252e41a38f497b9b06d6ecb6",
-    "final_metadata_source": "3ed0549edb36b036d9a5b6ec0205a67d48df4d58",
-    "final_metadata_tree": "e48bd8fe2a847224252e41a38f497b9b06d6ecb6",
+    "actual_validation_source": "38299529035448dcb384a0d343b7093a63ff5ee4",
+    "actual_validation_tree": "88e5f7a20902a0e8c6d1f86cb3a1e02b6e396233",
+    "final_metadata_source": "38299529035448dcb384a0d343b7093a63ff5ee4",
+    "final_metadata_tree": "88e5f7a20902a0e8c6d1f86cb3a1e02b6e396233",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 2304ad7f7595da8ea83d72517aab098146c22081 (after the 0.9.0-rc.33 tag, Build 20261224.002) the player subset keeps its 169 operations and removes nothing. TrafficUsage gains the required extra_traffic (used_bytes, remaining_bytes, active_packs, next_expires_at) for traffic packs, and the error object of TrafficExhaustedError gains the optional extra_remaining_bytes, always 0. state stays within_quota while a pack has bytes left; the descriptions of the operations that answer 403 monthly_traffic_exhausted say so. Three required, constant capability members belong to service integrations: features.integrations_library_events, limits.library_events_page_size_max and limits.library_events_retention_days. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration and service changes outside the player subset. The Rust SDK sources do not change.",
+    "spec_delta_from_previous_binding": "Over the previous binding 3ed0549edb36b036d9a5b6ec0205a67d48df4d58 (after the 0.9.0-rc.33 tag, Build 20261224.003) the player subset keeps its 169 operations and removes no operation, schema or field. error.reason gains replaced (409 session_ended when a newer play of the account took the place of the session). PlaybackProgress gains the optional subtitle_source (external or local) and external_subtitle_id, and ProgressAck the same two as required, nullable members, with the required constant capability features.progress_subtitle_source. The sort parameter of GET /media loses its default name_asc: a search without sort is ordered by relevance. Descriptions say that a playback session belongs to the login that prepared it (another login is 404), that ending an SXAPI stream by its admission ends the session, and that a private-mode ticket renewal without a live stream is checked by the front IP rules. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. In the Rust SDK Progress gains subtitle_source and external_subtitle_id.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_39_HOSTED_CI_RUN_51604907081",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51604907081",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51604907081 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 1b456be7db3a00226001be6b0f328c9287c9ac27 passed cargo check, strict Clippy (-D warnings) and 39 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PASSED_40_HOSTED_CI_RUN_51642355224",
+    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51642355224",
+    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51642355224 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 8f8e3cd6a8cbd7e1ae99a8cfb73eb946b7e2d20b passed cargo check, strict Clippy (-D warnings) and 40 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,

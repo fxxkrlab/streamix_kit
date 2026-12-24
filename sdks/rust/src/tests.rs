@@ -198,7 +198,7 @@ fn typed_requests_match_the_synchronized_public_property_inventory() {
     let document: Value = serde_json::from_str(include_str!("../../../spec/sxapi-v1-client.openapi.json")).unwrap();
     let schemas = &document["components"]["schemas"];
     let request = serde_json::to_value(playback_request()).unwrap();
-    for (name,value) in [("PlaybackRequest",request.clone()),("PlaybackProfile",request["profile"].clone()),("PlaybackProgress",serde_json::to_value(Progress { sequence:1,position_ms:0,completed:false,paused:Some(true),audio_track_index:Some(1),subtitle_track_index:Some(-1),played_ms:Some(0),rate:Some(1.0) }).unwrap())] {
+    for (name,value) in [("PlaybackRequest",request.clone()),("PlaybackProfile",request["profile"].clone()),("PlaybackProgress",serde_json::to_value(Progress { sequence:1,position_ms:0,completed:false,paused:Some(true),audio_track_index:Some(1),subtitle_track_index:Some(-1),subtitle_source:Some(SubtitleSource::External),external_subtitle_id:Some("a".repeat(64)),played_ms:Some(0),rate:Some(1.0) }).unwrap())] {
         let properties = schemas[name]["properties"].as_object().unwrap();
         assert!(value.as_object().unwrap().keys().all(|key|properties.contains_key(key)));
         assert!(schemas[name]["required"].as_array().into_iter().flatten().all(|key|value.get(key.as_str().unwrap()).is_some()));
@@ -617,7 +617,7 @@ async fn progress_play_state_is_sent_only_with_the_feature() {
         "session_id":"22222222-2222-4222-8222-222222222222","sequence":1,"position_ms":1000,"completed":false,"state_revision":"0".repeat(64),"recorded_at":"2026-12-22T00:00:00Z",
         "paused":true,"audio_track_index":1,"subtitle_track_index":-1
     }));
-    let plain = || Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,played_ms:None,rate:None };
+    let plain = || Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,subtitle_source:None,external_subtitle_id:None,played_ms:None,rate:None };
     // Members the player does not know are left out, so an older server accepts the report.
     assert_eq!(serde_json::to_value(plain()).unwrap(),serde_json::json!({"sequence":1,"position_ms":1000,"completed":false}));
     let full = || Progress { paused:Some(true),audio_track_index:Some(1),subtitle_track_index:Some(-1),..plain() };
@@ -652,7 +652,7 @@ async fn progress_play_time_is_sent_only_with_the_feature() {
         "session_id":"22222222-2222-4222-8222-222222222222","sequence":1,"position_ms":1000,"completed":false,"state_revision":"0".repeat(64),"recorded_at":"2026-12-23T00:00:00Z",
         "paused":null,"audio_track_index":null,"subtitle_track_index":null
     }));
-    let plain = || Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,played_ms:None,rate:None };
+    let plain = || Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,subtitle_source:None,external_subtitle_id:None,played_ms:None,rate:None };
     let timed = || Progress { played_ms:Some(500),rate:Some(2.0),..plain() };
     assert_eq!(serde_json::to_value(timed()).unwrap(),serde_json::json!({"sequence":1,"position_ms":1000,"completed":false,"played_ms":500,"rate":2.0}));
     let features = ["viewing_stats_reports"];
@@ -697,6 +697,58 @@ async fn a_text_subtitle_over_two_mebibytes_is_read_whole() {
     task.join().unwrap();
 }
 
+#[tokio::test]
+async fn progress_subtitle_source_is_sent_only_with_the_feature() {
+    const PROGRESS: &str = "/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/progress";
+    let id = "0123456789abcdef".repeat(4);
+    let ack = || json_step("PUT",PROGRESS,serde_json::json!({
+        "session_id":"22222222-2222-4222-8222-222222222222","sequence":1,"position_ms":1000,"completed":false,"state_revision":"0".repeat(64),"recorded_at":"2026-12-25T00:00:00Z",
+        "paused":null,"audio_track_index":null,"subtitle_track_index":null,"subtitle_source":"external","external_subtitle_id":id
+    }));
+    let plain = || Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,subtitle_source:None,external_subtitle_id:None,played_ms:None,rate:None };
+    let external = || Progress { subtitle_source:Some(SubtitleSource::External),external_subtitle_id:Some(id.clone()),..plain() };
+    let local = || Progress { subtitle_source:Some(SubtitleSource::Local),..plain() };
+    assert_eq!(serde_json::to_value(external()).unwrap(),serde_json::json!({"sequence":1,"position_ms":1000,"completed":false,"subtitle_source":"external","external_subtitle_id":id}));
+    assert_eq!(serde_json::to_value(local()).unwrap(),serde_json::json!({"sequence":1,"position_ms":1000,"completed":false,"subtitle_source":"local"}));
+    let document: Value = serde_json::from_str(include_str!("../../../spec/sxapi-v1-client.openapi.json")).unwrap();
+    assert_eq!(document["components"]["schemas"]["PlaybackProgress"]["properties"]["subtitle_source"]["anyOf"][0]["enum"],serde_json::json!(["external","local"]));
+    // A session that another playback replaced says so without any declared control.
+    let body = r#"{"error":{"code":"session_ended","message":"private-fixture","reason":"replaced"}}"#;
+    let replaced = Step { method:"PUT",path:PROGRESS,response:format!("HTTP/1.1 409 Conflict\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()),headers:vec![] };
+    let features = ["progress_subtitle_source"];
+    let (client,task) = server(vec![discovery_with(&features),login_step(),discovery_with(&features),prepared(),ack(),ack(),replaced,end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    let mut playback = login.prepare(&playback_request()).await.unwrap();
+    // Any other combination is refused before a request, as the server would refuse it.
+    for bad in [
+        Progress { external_subtitle_id:None,..external() },
+        Progress { external_subtitle_id:Some(id.to_uppercase()),..external() },
+        Progress { external_subtitle_id:Some("a".repeat(63)),..external() },
+        Progress { subtitle_source:None,..external() },
+        Progress { external_subtitle_id:Some(id.clone()),..local() },
+        Progress { subtitle_track_index:Some(-1),..external() },
+        Progress { subtitle_track_index:Some(2),..local() },
+    ] {
+        assert!(matches!(playback.progress(&bad).await,Err(Error::InvalidInput)));
+    }
+    assert_eq!(playback.progress(&external()).await.unwrap().extra["external_subtitle_id"],id.as_str());
+    playback.progress(&local()).await.unwrap();
+    let error = playback.progress(&plain()).await.unwrap_err();
+    assert!(matches!(&error,Error::Http { status:409,code:Some(code),reason:Some(reason),.. } if code == "session_ended" && reason == "replaced"));
+    playback.end().await.unwrap();
+    task.join().unwrap();
+    // An older server never sees the members.
+    let (client,task) = server(vec![discovery(),login_step(),discovery(),prepared(),ack(),end_step()]);
+    let login = client.login("fixture",Secret::new("private-fixture".into())).await.unwrap();
+    let mut playback = login.prepare(&playback_request()).await.unwrap();
+    for unsupported in [external(),local()] {
+        assert!(matches!(playback.progress(&unsupported).await,Err(Error::UnsupportedFeature)));
+    }
+    playback.progress(&plain()).await.unwrap();
+    playback.end().await.unwrap();
+    task.join().unwrap();
+}
+
 fn command(kind: &str) -> Value {
     serde_json::json!({"command_id":"88888888-8888-4888-8888-888888888888","command":kind,"reason":null,"resume_allowed":false,"issuer":"admin","issued_at":"2026-12-23T00:00:00Z","expires_at":"2026-12-23T00:00:30Z"})
 }
@@ -714,9 +766,9 @@ async fn remote_control_is_declared_delivered_and_acknowledged() {
     assert_eq!(schemas["PlaybackRequest"]["properties"]["controls"]["anyOf"][0]["items"]["enum"],serde_json::json!(["pause","stop"]));
     assert_eq!(schemas["PlaybackCommandAck"]["properties"]["result"]["enum"],serde_json::json!(["applied","rejected","unsupported"]));
     assert_eq!(schemas["PlaybackCommandAck"]["properties"]["observed_state"]["enum"],serde_json::json!(["paused","playing","stopped"]));
-    assert_eq!(schemas["Error"]["properties"]["error"]["properties"]["reason"]["enum"],serde_json::json!(["empty","too_long","forbidden_characters","stopped_by_admin","stopped_by_owner"]));
+    assert_eq!(schemas["Error"]["properties"]["error"]["properties"]["reason"]["enum"],serde_json::json!(["empty","too_long","forbidden_characters","stopped_by_admin","stopped_by_owner","replaced"]));
     let features = ["playback_controls"];
-    let report = Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,played_ms:None,rate:None };
+    let report = Progress { sequence:1,position_ms:1000,completed:false,paused:None,audio_track_index:None,subtitle_track_index:None,subtitle_source:None,external_subtitle_id:None,played_ms:None,rate:None };
     let progress = json_step("PUT","/sxapi/v1/playback/sessions/22222222-2222-4222-8222-222222222222/progress",serde_json::json!({
         "session_id":SESSION,"sequence":1,"position_ms":1000,"completed":false,"state_revision":"0".repeat(64),"recorded_at":"2026-12-23T00:00:00Z","commands":[command("pause")]
     }));

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-rc.19 — 2026-12-25
+
+- Build 20261225.001 把播放器子集改绑到服务器 master 提交 `38299529035448dcb384a0d343b7093a63ff5ee4`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `3ed0549edb36b036d9a5b6ec0205a67d48df4d58`（Build 20261224.003），播放器子集仍是 169 个操作，没有删除操作、结构或字段：
+  - 被顶掉时说得清楚：账号同时播放数满了、由新的播放顶掉旧的时，旧会话续票、查询、上报进度和申请字幕票据都回 409 `session_ended`，`error.reason` 是新的 `replaced`，不需要声明过 `stop`。视频流请求本身的回答不变，续一次票就能知道原因。没有能力标志；更早的服务器在 Nimbus 私有模式下回 401，其他情况续票照常成功。收到后停止播放，提示账号正在别处播放，不要自动新建会话。
+  - 会话只认准备它的那次登录：换成别的登录的令牌（包括 `POST /sessions/refresh` 发出的新令牌）回 404 `not_found`，私有模式以前回 401。401 现在只表示令牌或登录本身失效。
+  - 外挂字幕（`features.progress_subtitle_source`）：进度上报新增可选的 `subtitle_source`（`external` 或 `local`）和 `external_subtitle_id`，回包 `ProgressAck` 新增同名的两个必有字段（可为 null）。更早的服务器不认识，会回 400，也不返回，解码时要允许缺少。
+  - `GET /media` 的 `sort` 不再有默认值：带搜索词又不写 `sort` 时按相关度排，以前按片名排；不带搜索词仍按片名排。`features.media_search_relevance` 分不出新旧服务器，所以搜索时请写明 `sort`。
+  - 用 `admission` 域结束自己的一路 SXAPI 播放，现在会话也一起结束。
+  - Nimbus 私有模式下，会话没有正在播的流时续票也算开始播放，会查管理员的 IP 规则，可能回 403 `ip_restricted`。
+- 已知问题，原样照抄：`GET /media/counts` 和 `GET /media/ids` 的参数表仍然漏了 `network_ids`、`networks`、`company_ids`、`companies`，服务器实际接受。
+- `spec/OPERATIONS.json`：操作不变，只有 `StreamTicket`、`PlaybackProgress`、`ProgressAck` 三个结构的摘要变了（`StreamTicket` 只是说明文字变化）。
+- SDK 版本 0.1.0-rc.18 → 0.1.0-rc.19：`Progress` 新增可选的 `subtitle_source`（新类型 `SubtitleSource`）和 `external_subtitle_id`，用结构体字面量构造 `Progress` 的代码要补上这两项。服务器不会接受的组合在发请求前就返回 `Error::InvalidInput`，服务器没有这个能力时返回 `Error::UnsupportedFeature`。新增一项测试。Cargo 依赖声明不变。
+- 文档：`docs/playback.md` 新增「Which subtitles are on」一节，「When playback is cut off」的表按新旧服务器分开写；另改 `docs/browsing.md`、`docs/authentication.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`tools/check_sdk_contract.py` 的核对表加上两个新字段。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.19`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.18 — 2026-12-24
 
 - Build 20261224.003 把播放器子集改绑到服务器 master 提交 `3ed0549edb36b036d9a5b6ec0205a67d48df4d58`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `2304ad7f7595da8ea83d72517aab098146c22081`（Build 20261224.002），播放器子集仍是 169 个操作，没有删除操作、结构或字段：

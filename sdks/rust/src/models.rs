@@ -277,6 +277,16 @@ pub struct Progress {
     /// The `index` of the selected subtitle track (0 to 65535), or -1 for subtitles off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subtitle_track_index: Option<i32>,
+    /// Subtitles from outside the file (servers after 0.9.0-rc.33,
+    /// `features.progress_subtitle_source`), never together with `subtitle_track_index`.
+    ///
+    /// Every report replaces the choice of the one before: `None` clears it. Repeating a
+    /// `sequence` must repeat this and `external_subtitle_id` unchanged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subtitle_source: Option<SubtitleSource>,
+    /// The `Subtitle::id` of the inventory; required with `SubtitleSource::External` only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub external_subtitle_id: Option<String>,
     /// Time really played in this session so far, in milliseconds (0 to 86400000): without
     /// pauses, buffering and time in the background, and at double speed 10 minutes of film are 5
     /// (server 0.9.0-rc.33, `features.viewing_stats_reports`).
@@ -288,6 +298,16 @@ pub struct Progress {
     /// The playback rate at this report (0.25 to 4), under the same feature.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rate: Option<f64>,
+}
+
+/// Where subtitles come from when they are not a track of the played file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SubtitleSource {
+    /// A subtitle file on the server, named by `Progress::external_subtitle_id`.
+    External,
+    /// A file the viewer loaded on their own device; the server does not know it.
+    Local,
 }
 
 /// Actual acknowledgement of one ordered report; not a current-state snapshot.

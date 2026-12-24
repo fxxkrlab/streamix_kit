@@ -877,7 +877,7 @@
       "get": {
         "operationId": "sxapi_catalog_list_media_get",
         "summary": "Filtered ordered actual media inventory",
-        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Typed filters AND together; language case-normalized lowercase, country uppercase with current stored country entries compared case-insensitively; studio matches both legacy integer IDs and TMDB object IDs; favorite reads only the own row of the work for this account (a missing row is false); watched follows the user_state.is_played each work shows (#748). No remote discovery/catalog union or metadata-only pseudo-playability. Six controlled sort orders with UUID tie breaker, year/rating missing last for descending sort. Version2 keyset cursor <=8192 bound to current account, all normalized filters and sort, not authorization; changing limit is allowed. Earlier draft name/ID cursors are replaced and must be restarted from first page. Opaque HMAC-SHA256 cursor is domain-separated per media/children/seasons/versions and bound to the verified account, exact persistent original LOGIN UUID and auth_version plus this route's existing filters/resource/keyset. It is not an authorization token. Tampered, unsigned earlier-draft, other-route/account/LOGIN/generation or changed query cursors return400; restart from the first page. A fresh access token cannot extend an expired original LOGIN (401), and a new LOGIN cannot revive its cursor (400). Current grants and file inventory are rechecked independently on every page; page size/snapshot/response and existing cursor byte limits are unchanged. RC11 #156 sorts: year_asc and rating_asc put unknown values last. runtime_asc/runtime_desc use the local TMDB discovery runtime minutes of the same TMDB ID and type, premiere_date_asc/premiere_date_desc its YYYY-MM-DD release date (movies) or first air date (series); unknown or invalid values sort last in both directions. last_played_desc orders by the latest state-row updated_at of this account on the work or any of its episodes (played, positive position or play count), play_count_desc by the summed played_count of those rows; works without activity follow, by UUID. random orders by md5 of the required seed and the work UUID: stable for one seed, different seeds give different orders, and the cursor binds the seed. Every order keeps the UUID tie breaker and the signed keyset cursor. Folder and PMMS relation selections accept comma-separated nonnil UUIDs, 1..50 per parameter and at most50 UUIDs combined after normalization; values sort/deduplicate. Folder IDs use the existing Native live directory/source-root precedence and same-source ancestry. Include values OR within a field; distinct fields AND, excludes use NOT EXISTS/AND-NOT. Metadata source include/exclude uses the current ScraperId values and canonical jav-to-pmms alias; exclusions retain SQL NULL rows. Unknown/empty/invalid values400. PMMS relation filters never grant adult/domain/account/library access or file availability. All normalized selections bind the existing signed cursor; omitted selections preserve the prior cursor shape. No unconsumable cursor above the existing8192 bound is returned; an oversized selection/key combination returns400. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. RC11 #154: sort_name_asc/sort_name_desc order by the name key in byte order (COLLATE \"C\"), the order that initial partitions; name_asc/name_desc keep the database collation of the displayed title. Name key: the stored full pinyin of the title (Chinese characters as toneless pinyin, accented and full-width letters folded to ASCII, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has computed it; the backfill recomputes renamed titles within minutes. The initial is a..z when the key starts with an ASCII letter, else # (digits, symbols, kana, hangul and other scripts). There is no separate manual sort name. RC12 #158: official_ratings, resolutions, dynamic_ranges, audio_formats, audio_languages and subtitle_languages filter by rating, picture and sound; GET /media/facets/{kind} of the same name lists the values present in the visible inventory. Unknown resolution, SDR and untagged tracks match none of them. #191: has_poster=true lists only works with a poster (Media.has_poster), with an exact total and cursor, for a poster wall. #234: studios (names, ignoring case) and studio_ids (numbers) each take several values and match any of them, for a platform row that merges spellings such as 爱奇艺, iQiyi and iQIYI; TV networks are among the studios. #238 / streamix#2207: POST /media/studio-counts returns this total for many studio names and groups of names in one request. RC13 #189 (ECAL parity): last_added_desc orders by when a work last gained a file: the newest created_at of its current file versions (episode files count for their series), or the work row created_at when that is later; newest first, UUID tie breaker, signed keyset cursor. A series moves to the front when a new episode file arrives, as ECAL SortBy=DateLastContentAdded does. tag_ids/tag_exclude_ids filter by work tags, and every item carries tags. streamix_server#256 stage E: adult_tags (any or all of 中字/英字/无码/流出/破解/AI去码/VR/3D), adult_code (any spelling of a code, or a label prefix with *), and search matching adult codes and tag synonyms find adult works from the stored facts of migration 297. #198: updated_since lists only works changed at or after an instant (Media.updated_at), for incremental sync; GET /media/ids lists the ID and updated_at of the same works to find removals. streamix#1911: every Media carries best_version (the first entry of GET /media/{id}/versions, measured facts only) and version_count (its total), read for the whole page in one statement. #244: POST /media/lookup answers the external_ids filter for up to 500 IDs in one request. #290 G2: ids= takes up to 50 works by UUID and person_id= the works of one person, each answered as full Media with user_state (GET /media/initials and /media/ids accept both too). #290 G13 (ECAL SortOrder=Ascending and SortBy=IsFavoriteOrLiked): created_asc is Media.added_at oldest first; last_played_asc and play_count_asc reverse last_played_desc and play_count_desc for the current account (play_count_asc puts never played works first with 0, last_played_asc puts them last, the rule that unknown values sort last); favorite_first lists the account's favorite works first, each part in the last_added_desc order. All take the UUID tie breaker and signed keyset cursor. years= takes several production years and name_prefix= a name prefix. #290 G14: the ECAL grouped Latest ChildCount (new episodes of a series) is user_state.unplayed_episode_count of the series row; list with sort=last_added_desc and read user_state.latest_episode.added_at for the newest one. #751: search follows the rule of ECAL SearchTerm (see the parameter) and is resolved once per request, just before the caller's own visibility and every other filter are applied, so total, counts, initials and IDs cover the same works. A search lists the best match first unless sort names another order. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. G23 (#290): network_ids / networks and company_ids / companies filter TV networks and production companies apart; studio_ids / studios keep matching both.",
+        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Typed filters AND together; language case-normalized lowercase, country uppercase with current stored country entries compared case-insensitively; studio matches both legacy integer IDs and TMDB object IDs; favorite reads only the own row of the work for this account (a missing row is false); watched follows the user_state.is_played each work shows (#748). No remote discovery/catalog union or metadata-only pseudo-playability. Six controlled sort orders with UUID tie breaker, year/rating missing last for descending sort. Version2 keyset cursor <=8192 bound to current account, all normalized filters and sort, not authorization; changing limit is allowed. Earlier draft name/ID cursors are replaced and must be restarted from first page. Opaque HMAC-SHA256 cursor is domain-separated per media/children/seasons/versions and bound to the verified account, exact persistent original LOGIN UUID and auth_version plus this route's existing filters/resource/keyset. It is not an authorization token. Tampered, unsigned earlier-draft, other-route/account/LOGIN/generation or changed query cursors return400; restart from the first page. A fresh access token cannot extend an expired original LOGIN (401), and a new LOGIN cannot revive its cursor (400). Current grants and file inventory are rechecked independently on every page; page size/snapshot/response and existing cursor byte limits are unchanged. RC11 #156 sorts: year_asc and rating_asc put unknown values last. runtime_asc/runtime_desc use the local TMDB discovery runtime minutes of the same TMDB ID and type, premiere_date_asc/premiere_date_desc its YYYY-MM-DD release date (movies) or first air date (series); unknown or invalid values sort last in both directions. last_played_desc orders by the latest state-row updated_at of this account on the work or any of its episodes (played, positive position or play count), play_count_desc by the summed played_count of those rows; works without activity follow, by UUID. random orders by md5 of the required seed and the work UUID: stable for one seed, different seeds give different orders, and the cursor binds the seed. Every order keeps the UUID tie breaker and the signed keyset cursor. Folder and PMMS relation selections accept comma-separated nonnil UUIDs, 1..50 per parameter and at most50 UUIDs combined after normalization; values sort/deduplicate. Folder IDs use the existing Native live directory/source-root precedence and same-source ancestry. Include values OR within a field; distinct fields AND, excludes use NOT EXISTS/AND-NOT. Metadata source include/exclude uses the current ScraperId values and canonical jav-to-pmms alias; exclusions retain SQL NULL rows. Unknown/empty/invalid values400. PMMS relation filters never grant adult/domain/account/library access or file availability. All normalized selections bind the existing signed cursor; omitted selections preserve the prior cursor shape. No unconsumable cursor above the existing8192 bound is returned; an oversized selection/key combination returns400. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. RC11 #154: sort_name_asc/sort_name_desc order by the name key in byte order (COLLATE \"C\"), the order that initial partitions; name_asc/name_desc keep the database collation of the displayed title. Name key: the stored full pinyin of the title (Chinese characters as toneless pinyin, accented and full-width letters folded to ASCII, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has computed it; the backfill recomputes renamed titles within minutes. The initial is a..z when the key starts with an ASCII letter, else # (digits, symbols, kana, hangul and other scripts). There is no separate manual sort name. RC12 #158: official_ratings, resolutions, dynamic_ranges, audio_formats, audio_languages and subtitle_languages filter by rating, picture and sound; GET /media/facets/{kind} of the same name lists the values present in the visible inventory. Unknown resolution, SDR and untagged tracks match none of them. #191: has_poster=true lists only works with a poster (Media.has_poster), with an exact total and cursor, for a poster wall. #234: studios (names, ignoring case) and studio_ids (numbers) each take several values and match any of them, for a platform row that merges spellings such as 爱奇艺, iQiyi and iQIYI; TV networks are among the studios. #238 / streamix#2207: POST /media/studio-counts returns this total for many studio names and groups of names in one request. RC13 #189 (ECAL parity): last_added_desc orders by when a work last gained a file: the newest created_at of its current file versions (episode files count for their series), or the work row created_at when that is later; newest first, UUID tie breaker, signed keyset cursor. A series moves to the front when a new episode file arrives, as ECAL SortBy=DateLastContentAdded does. tag_ids/tag_exclude_ids filter by work tags, and every item carries tags. streamix_server#256 stage E: adult_tags (any or all of 中字/英字/无码/流出/破解/AI去码/VR/3D), adult_code (any spelling of a code, or a label prefix with *), and search matching adult codes and tag synonyms find adult works from the stored facts of migration 297. #198: updated_since lists only works changed at or after an instant (Media.updated_at), for incremental sync; GET /media/ids lists the ID and updated_at of the same works to find removals. streamix#1911: every Media carries best_version (the first entry of GET /media/{id}/versions, measured facts only) and version_count (its total), read for the whole page in one statement. #244: POST /media/lookup answers the external_ids filter for up to 500 IDs in one request. #290 G2: ids= takes up to 50 works by UUID and person_id= the works of one person, each answered as full Media with user_state (GET /media/initials and /media/ids accept both too). #290 G13 (ECAL SortOrder=Ascending and SortBy=IsFavoriteOrLiked): created_asc is Media.added_at oldest first; last_played_asc and play_count_asc reverse last_played_desc and play_count_desc for the current account (play_count_asc puts never played works first with 0, last_played_asc puts them last, the rule that unknown values sort last); favorite_first lists the account's favorite works first, each part in the last_added_desc order. All take the UUID tie breaker and signed keyset cursor. years= takes several production years and name_prefix= a name prefix. #290 G14: the ECAL grouped Latest ChildCount (new episodes of a series) is user_state.unplayed_episode_count of the series row; list with sort=last_added_desc and read user_state.latest_episode.added_at for the newest one. #751: search follows the rule of ECAL SearchTerm (see the parameter) and is resolved once per request, just before the caller's own visibility and every other filter are applied, so total, counts, initials and IDs cover the same works. A search lists the best match first unless sort names another order. #750 (ECAL parity): sort_then= adds up to three more sort keys, each with its own direction; favorited_desc / favorited_asc order by when the account made a work a favorite; person_ids= takes several persons; name_from= and name_before= a range of names. GET /media/with-collections lists the same works together with the collections. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. G23 (#290): network_ids / networks and company_ids / companies filter TV networks and production companies apart; studio_ids / studios keep matching both.",
         "tags": [
           "SXAPI v1"
         ],
@@ -1168,10 +1168,12 @@
                 "last_played_asc",
                 "play_count_asc",
                 "favorite_first",
-                "relevance"
+                "relevance",
+                "favorited_desc",
+                "favorited_asc"
               ]
             },
-            "description": "Without sort, a request with a non-empty search is ordered by relevance and any other request by name_asc (#751; up to 0.9.0-rc.33 both were by name_asc). A sort in the request is always followed. Relevance scores every match, so a text that matches tens of thousands of works (a single letter) takes up to about a second longer per page than sort=name_asc; a text with a few thousand matches or fewer does not. A next page may leave sort out as well: it goes on in the order its cursor was signed with when that is relevance or name_asc, so next_cursor of the media group of GET /search and a cursor from before this default keep working. A cursor of any other order needs the same sort again (else 400 naming cursor). relevance (#751) lists the best match of search first and needs a non-empty search (else 400 naming sort): the same name, then a name that starts with the text, then one that contains it, each for the name, the name without punctuation and the pinyin, then every other match. Equal matches follow the rating, highest first and unknown last, then the work UUID. It is the order of ECAL SearchTerm."
+            "description": "Without sort, a request with a non-empty search is ordered by relevance and any other request by name_asc (#751; up to 0.9.0-rc.33 both were by name_asc). A sort in the request is always followed. Relevance scores every match, so a text that matches tens of thousands of works (a single letter) takes up to about a second longer per page than sort=name_asc; a text with a few thousand matches or fewer does not. A next page may leave sort out as well: it goes on in the order its cursor was signed with when that is relevance or name_asc, so next_cursor of the media group of GET /search and a cursor from before this default keep working. A cursor of any other order needs the same sort again (else 400 naming cursor). relevance (#751) lists the best match of search first and needs a non-empty search (else 400 naming sort): the same name, then a name that starts with the text, then one that contains it, each for the name, the name without punctuation and the pinyin, then every other match. Equal matches follow the rating, highest first and unknown last, then the work UUID. It is the order of ECAL SearchTerm. favorited_desc and favorited_asc (#750, the order of GET /users/me/favorites) order by when this account marked the work a favorite, newest or oldest first; works that are no favorite, or whose mark has no stored time, come last in both directions."
           },
           {
             "name": "limit",
@@ -1848,7 +1850,7 @@
             },
             "style": "form",
             "explode": false,
-            "description": "#290 G2 (ECAL Items?Ids=): only these works, by Media.id. Comma-separated UUIDs, sorted, deduplicated and bound to the signed cursor; they count toward the 50-UUID budget shared with tag_ids, folder_ids and the other UUID selections. A work that is unknown, deleted, invisible to this account or without a current file is simply absent (never 404), so compare the returned ids with the requested ones. The page follows sort as usual, not the order of the request; combine with any other filter. Invalid, empty or nil values return 400."
+            "description": "#290 G2 (ECAL Items?Ids=): only these works, by Media.id. Comma-separated UUIDs, sorted, deduplicated and bound to the signed cursor; they count toward the 50-UUID budget shared with tag_ids, folder_ids and the other UUID selections. A work that is unknown, deleted, invisible to this account or without a current file is simply absent (never 404), so compare the returned ids with the requested ones. The page follows sort as usual, not the order of the request; combine with any other filter. Invalid, empty or nil values return 400. More than 50 works (ECAL takes 200 in one request) are read in batches: 200 UUIDs make a URL of over 7 KB and a cursor beyond its 8192 bytes. For the works of many external IDs use POST /media/lookup."
           },
           {
             "name": "person_id",
@@ -1891,6 +1893,90 @@
               "maxLength": 64
             },
             "description": "#290 G13 (ECAL NameStartsWith): works whose name key starts with this text, the key of initial and sort_name_asc: the stored full pinyin of the title (Chinese characters as toneless pinyin, accents and full-width forms folded, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has reached it. The prefix is folded the same way, so 黑 and hei both find 黑镜 and \"The Ma\" finds The Matrix (ECAL folds only a prefix containing Chinese characters). 1..64 characters, not blank, no control characters (else 400); % and _ are literal. Bound to the signed cursor."
+          },
+          {
+            "name": "sort_then",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name_asc",
+                  "name_desc",
+                  "year_desc",
+                  "rating_desc",
+                  "created_desc",
+                  "updated_desc",
+                  "year_asc",
+                  "rating_asc",
+                  "runtime_asc",
+                  "runtime_desc",
+                  "premiere_date_asc",
+                  "premiere_date_desc",
+                  "last_played_desc",
+                  "play_count_desc",
+                  "random",
+                  "sort_name_asc",
+                  "sort_name_desc",
+                  "last_added_desc",
+                  "created_asc",
+                  "last_played_asc",
+                  "play_count_asc",
+                  "favorite_first",
+                  "relevance",
+                  "favorited_desc",
+                  "favorited_asc"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL SortBy=A,B with a SortOrder each): up to three more sort values, comma-separated, for works that are equal by sort and then by each value before; every value brings its own direction, e.g. sort=year_desc&sort_then=rating_desc,sort_name_asc. A value stands once, sort included; works equal in every key follow their UUID in the direction of the last key. relevance needs search and random needs seed, as in sort. Needs sort itself, whose default depends on search. Bound to the signed cursor. Other values, or no sort, return 400 naming sort_then."
+          },
+          {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
+          },
+          {
+            "name": "name_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameStartsWithOrGreater): works whose name key is this text or after it in byte order, the key and the order of sort_name_asc. The text is folded as in name_prefix, so b, B and the pinyin of a Chinese character all work. 1..64 characters, not blank, no control characters (else 400). Bound to the signed cursor."
+          },
+          {
+            "name": "name_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameLessThan): works whose name key is before this text, which itself is excluded; the rules of name_from. Both together give a range, e.g. name_from=b&name_before=d for the names under B and C; a range that ends before it starts is an empty list."
           },
           {
             "name": "If-None-Match",
@@ -6731,11 +6817,13 @@
                 "last_played_asc",
                 "play_count_asc",
                 "favorite_first",
-                "relevance"
+                "relevance",
+                "favorited_desc",
+                "favorited_asc"
               ],
               "default": "name_asc"
             },
-            "description": "relevance (#751) lists the best match of search first and needs a non-empty search (else 400 naming sort): the same name, then a name that starts with the text, then one that contains it, each for the name, the name without punctuation and the pinyin, then every other match. Equal matches follow the rating, highest first and unknown last, then the work UUID. It is the order of ECAL SearchTerm."
+            "description": "relevance (#751) lists the best match of search first and needs a non-empty search (else 400 naming sort): the same name, then a name that starts with the text, then one that contains it, each for the name, the name without punctuation and the pinyin, then every other match. Equal matches follow the rating, highest first and unknown last, then the work UUID. It is the order of ECAL SearchTerm. favorited_desc and favorited_asc (#750, the order of GET /users/me/favorites) order by when this account marked the work a favorite, newest or oldest first; works that are no favorite, or whose mark has no stored time, come last in both directions."
           },
           {
             "name": "folder_ids",
@@ -7425,6 +7513,90 @@
               "maxLength": 64
             },
             "description": "#290 G13 (ECAL NameStartsWith): works whose name key starts with this text, the key of initial and sort_name_asc: the stored full pinyin of the title (Chinese characters as toneless pinyin, accents and full-width forms folded, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has reached it. The prefix is folded the same way, so 黑 and hei both find 黑镜 and \"The Ma\" finds The Matrix (ECAL folds only a prefix containing Chinese characters). 1..64 characters, not blank, no control characters (else 400); % and _ are literal. Bound to the signed cursor."
+          },
+          {
+            "name": "sort_then",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name_asc",
+                  "name_desc",
+                  "year_desc",
+                  "rating_desc",
+                  "created_desc",
+                  "updated_desc",
+                  "year_asc",
+                  "rating_asc",
+                  "runtime_asc",
+                  "runtime_desc",
+                  "premiere_date_asc",
+                  "premiere_date_desc",
+                  "last_played_desc",
+                  "play_count_desc",
+                  "random",
+                  "sort_name_asc",
+                  "sort_name_desc",
+                  "last_added_desc",
+                  "created_asc",
+                  "last_played_asc",
+                  "play_count_asc",
+                  "favorite_first",
+                  "relevance",
+                  "favorited_desc",
+                  "favorited_asc"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL SortBy=A,B with a SortOrder each): up to three more sort values, comma-separated, for works that are equal by sort and then by each value before; every value brings its own direction, e.g. sort=year_desc&sort_then=rating_desc,sort_name_asc. A value stands once, sort included; works equal in every key follow their UUID in the direction of the last key. relevance needs search and random needs seed, as in sort. Needs sort itself, whose default depends on search. Bound to the signed cursor. Other values, or no sort, return 400 naming sort_then."
+          },
+          {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
+          },
+          {
+            "name": "name_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameStartsWithOrGreater): works whose name key is this text or after it in byte order, the key and the order of sort_name_asc. The text is folded as in name_prefix, so b, B and the pinyin of a Chinese character all work. 1..64 characters, not blank, no control characters (else 400). Bound to the signed cursor."
+          },
+          {
+            "name": "name_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameLessThan): works whose name key is before this text, which itself is excluded; the rules of name_from. Both together give a range, e.g. name_from=b&name_before=d for the names under B and C; a range that ends before it starts is an empty list."
           },
           {
             "name": "If-None-Match",
@@ -10695,7 +10867,7 @@
       "get": {
         "operationId": "sxapi_list_catalog_facets_get",
         "summary": "Current visible file-inventory facet observations",
-        "description": "Independent current stx_sx_ original login/account/UHD and actual selected public active library/file membership, ordinary/adult domain guard. No discovery union, metadata-only item, superseded/missing/deleted/folder/disabled-source or cross-parent episode file counted. Counts are distinct media per facet, not array occurrences, episodes, bytes or verified remote/client playability; catalog_only=true. One repeatable-read read-only SQL count/page/invalid flag/clock with15s statement/5s lock and2MiB response cap; current identity/auth-version/login actual expiry/UHD and captured library/policy grants rechecked after materialization/waits. Per-request live membership and counts may change across signed pages. q<=200scalars/800UTF8bytes NFKC/whitespace/ASCII lower<=1024bytes/up to8 literal AND terms, no percent/underscore/backslash wildcards; it filters facet keys/names while media_count retains all visible items for that key. kind typed enum/unknown kind or query/duplicate fields400; media_type movie/tv/porn matches stored field, optional library hidden404, limit1..100/default30. Signed cursor<=4096 binds original actor/login/kind/all normalized filters/last key; changing limit allowed, other domain/filter/login/tamper400. Keys use C lexical order. Genre/studio IDs positive int32; 27 existing genre English labels, valid unknown ID name=null. Language lowercases ASCII alphanumeric/hyphen code<=16, excludes blank/xx; country uppercases two ASCII letters, does not invent country labels or infer geography from language. Native regions is a legacy language-to-country display mapping with merged language groups; SX languages preserves actual codes, native DTO unchanged. Studios accept integer or object{id,name?}, all extra JSON fields excluded from response, name<=1024UTF8bytes/no controls. Duplicate keys per media deduplicated; multiple distinct actual studio names yield name=null/name_conflict=true. SQL/JSON null/empty array means no facet; malformed visible metadata, arrays over128 elements or16384UTF8JSONbytes, invalid IDs/names/code reject whole409 facet_metadata_limit even outside requested page or q; invisible metadata does not poison scope. Never select raw facet JSON into Rust; only bounded entries/page values. Public capabilities reports media_facets and actual limits. Studio and case-normalized country keys round-trip to media filters; supports legacy integer and TMDB object studio IDs. No writes/readiness claim/native handler forwarding/new migration; three existing column type guards. Four related native operations do not imply wire/client migration or full acceptance. RC12 #158 kinds list the values of the matching GET /media filters, and each key round-trips: resolutions/dynamic_ranges/audio_formats/audio_languages/subtitle_languages/official_ratings=key (years: year_min=year_max=key) returns media_count works. media_count of resolutions is the works whose best tier is the key, so the counts partition; of dynamic_ranges it is the works with at least one version of that type, and hdr counts every work with any HDR version. #632: 4k, 1080p, 720p and sd partition; hd counts the works of 1080p and 720p together; audio_formats, video_codecs and audio_codecs count the works with at least one version of that key. A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632. Dynamic range of a version comes from its stored hdr_type label, which follows the measured facts (#170): Dolby Vision when the Dolby Vision scan of the current file detected it, otherwise the probed video range (HDR10, HLG, HDR, SDR) once the file is probed, and only before that the file name (Dolby Vision, HDR10+, HDR); a scan that finds no Dolby Vision removes a file-name Dolby Vision label. dolby_vision (Dolby Vision, DoVi, DV), hdr10_plus, hdr10, hlg; hdr is every HDR version, including those without a specific type. Each version has at most one type and Dolby Vision wins over an HDR10 base layer, so a Dolby Vision profile 8 file is dolby_vision, not hdr10. File-name labels of unprobed, unscanned files are read too, unlike the hdr_type field of /media/{id}/versions, which is null until the facts are measured. atmos: the stored audio codec label names Atmos (file name), or a current internal audio track's profile or title names Atmos. #632: dts_hd_ma is a stored audio codec label naming DTS-HD MA (DTS-HDMA, DTS-HD.MA and other spellings) or a current internal audio track whose profile starts with DTS-HD MA (also DTS-HD MA + DTS:X). The channel keys read the most channels of a version's current internal audio tracks: surround_7_1 is 8 or more, surround_5_1 is 6 or 7, stereo is 2 or 3; other counts and unprobed files have none. A work matches when some version carries one of the listed keys, so a work with a 7.1 and a stereo file matches both. #632 codecs: the codec of a version's first current internal video track that is not cover art, and the codecs of its current internal audio tracks, lower-cased as stored (for example h264, hevc, av1, aac, eac3, truehd, dts, flac, opus). Only the codec name is compared: profile, bit depth, HDR and container are not; combine with dynamic_ranges when they matter. Files whose technical facts are not current have no codecs. Track languages are the lower-cased language tags of current internal tracks as the file records them (usually ISO 639-2, for example jpn, eng, chi or zho; codes are not merged). Sidecar subtitle files (GET /media/{id}/subtitles) are not included, and tracks of files whose technical facts are not current do not count. official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Values outside these rules (unknown resolution, SDR, und or malformed track languages, blank or malformed certifications, years outside 1880..2200) are left out rather than rejected with 409; only the earlier kinds keep the facet_metadata_limit budget. The signed cursor key bound is 64 bytes for official_ratings and 16 for every other kind. #241 (RC20): the whole answer of a kind (every key with its name, name_conflict, media_count and the texts q is matched against) is computed once over the account's visible inventory, read from the shared scope cache (#208) like a GET /media total, and kept in the server for at most 600 s (capabilities.limits.media_facet_max_age_seconds). Pages, q and cursors are cut from the kept answer with the same rules as before (keys in C byte order, the same NFKC, whitespace and ASCII-lower text and literal AND terms), so they are byte-identical to a fresh computation of the same answer and all pages of one cursor chain normally come from one answer. The answer is keyed by the account's compiled authorization (current login, account, library grants and definitions, library_id), kind, media_type and the genre dictionary language: the grants are compiled and checked again for every request and rechecked after the read (401, 409 authorization_changed), so a grant or library change never reuses another answer. Only content changes (new or removed files, metadata, tracks) may show up to media_facet_max_age_seconds late; observed_at is when the served answer was computed and may be up to that long before the request. An answer whose visible metadata is unsupported is kept too, so its 409 facet_metadata_limit also lasts until the answer is computed again. Answers requested in the last 30 minutes are computed again in the background after 7 minutes, so regular browsing is served from memory and pays only the per-request authorization compile and recheck (it paid 4.5 to 9.4 s per request on the test server before). A cold answer costs one scope-cache read plus the facet aggregation; audio_languages and subtitle_languages, which read every current track, are the slowest (the subtitle language aggregation alone took about 4.7 s over 4.2M tracks on the test server). Concurrent requests for one answer wait for a single computation. capabilities.features.media_facet_cache marks this behavior. RC13 #189: tags lists the explicit work-level tags of visible works with the number of visible works carrying each; keys are tag UUIDs in byte order. streamix_server#256 stage E: adult_tags lists the searchable adult tags with the number of visible works that have a current adult version carrying each (the /media?adult_tags= rule; each key round-trips with the same total); q matches the display name or the machine name. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. G23 (#290): networks and companies list Media.networks and Media.companies of the visible works; the key is the TMDB number (network_ids= / company_ids= round-trip), the name its stored name. A series not read yet adds nothing.",
+        "description": "Independent current stx_sx_ original login/account/UHD and actual selected public active library/file membership, ordinary/adult domain guard. No discovery union, metadata-only item, superseded/missing/deleted/folder/disabled-source or cross-parent episode file counted. Counts are distinct media per facet, not array occurrences, episodes, bytes or verified remote/client playability; catalog_only=true. One repeatable-read read-only SQL count/page/invalid flag/clock with15s statement/5s lock and2MiB response cap; current identity/auth-version/login actual expiry/UHD and captured library/policy grants rechecked after materialization/waits. Per-request live membership and counts may change across signed pages. q<=200scalars/800UTF8bytes NFKC/whitespace/ASCII lower<=1024bytes/up to8 literal AND terms, no percent/underscore/backslash wildcards; it filters facet keys/names while media_count retains all visible items for that key. kind typed enum/unknown kind or query/duplicate fields400; media_type movie/tv/porn matches stored field, optional library hidden404, limit1..100/default30. Signed cursor<=8192 (4096 before #750) binds original actor/login/kind/all normalized filters/last key; changing limit allowed, other domain/filter/login/tamper400. Keys use C lexical order. Genre/studio IDs positive int32; 27 existing genre English labels, valid unknown ID name=null. Language lowercases ASCII alphanumeric/hyphen code<=16, excludes blank/xx; country uppercases two ASCII letters, does not invent country labels or infer geography from language. Native regions is a legacy language-to-country display mapping with merged language groups; SX languages preserves actual codes, native DTO unchanged. Studios accept integer or object{id,name?}, all extra JSON fields excluded from response, name<=1024UTF8bytes/no controls. Duplicate keys per media deduplicated; multiple distinct actual studio names yield name=null/name_conflict=true. SQL/JSON null/empty array means no facet; malformed visible metadata, arrays over128 elements or16384UTF8JSONbytes, invalid IDs/names/code reject whole409 facet_metadata_limit even outside requested page or q; invisible metadata does not poison scope. Never select raw facet JSON into Rust; only bounded entries/page values. Public capabilities reports media_facets and actual limits. Studio and case-normalized country keys round-trip to media filters; supports legacy integer and TMDB object studio IDs. No writes/readiness claim/native handler forwarding/new migration; three existing column type guards. Four related native operations do not imply wire/client migration or full acceptance. RC12 #158 kinds list the values of the matching GET /media filters, and each key round-trips: resolutions/dynamic_ranges/audio_formats/audio_languages/subtitle_languages/official_ratings=key (years: year_min=year_max=key) returns media_count works. media_count of resolutions is the works whose best tier is the key, so the counts partition; of dynamic_ranges it is the works with at least one version of that type, and hdr counts every work with any HDR version. #632: 4k, 1080p, 720p and sd partition; hd counts the works of 1080p and 720p together; audio_formats, video_codecs and audio_codecs count the works with at least one version of that key. A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632. Dynamic range of a version comes from its stored hdr_type label, which follows the measured facts (#170): Dolby Vision when the Dolby Vision scan of the current file detected it, otherwise the probed video range (HDR10, HLG, HDR, SDR) once the file is probed, and only before that the file name (Dolby Vision, HDR10+, HDR); a scan that finds no Dolby Vision removes a file-name Dolby Vision label. dolby_vision (Dolby Vision, DoVi, DV), hdr10_plus, hdr10, hlg; hdr is every HDR version, including those without a specific type. Each version has at most one type and Dolby Vision wins over an HDR10 base layer, so a Dolby Vision profile 8 file is dolby_vision, not hdr10. File-name labels of unprobed, unscanned files are read too, unlike the hdr_type field of /media/{id}/versions, which is null until the facts are measured. atmos: the stored audio codec label names Atmos (file name), or a current internal audio track's profile or title names Atmos. #632: dts_hd_ma is a stored audio codec label naming DTS-HD MA (DTS-HDMA, DTS-HD.MA and other spellings) or a current internal audio track whose profile starts with DTS-HD MA (also DTS-HD MA + DTS:X). The channel keys read the most channels of a version's current internal audio tracks: surround_7_1 is 8 or more, surround_5_1 is 6 or 7, stereo is 2 or 3; other counts and unprobed files have none. A work matches when some version carries one of the listed keys, so a work with a 7.1 and a stereo file matches both. #632 codecs: the codec of a version's first current internal video track that is not cover art, and the codecs of its current internal audio tracks, lower-cased as stored (for example h264, hevc, av1, aac, eac3, truehd, dts, flac, opus). Only the codec name is compared: profile, bit depth, HDR and container are not; combine with dynamic_ranges when they matter. Files whose technical facts are not current have no codecs. Track languages are the lower-cased language tags of current internal tracks as the file records them (usually ISO 639-2, for example jpn, eng, chi or zho; codes are not merged). Sidecar subtitle files (GET /media/{id}/subtitles) are not included, and tracks of files whose technical facts are not current do not count. official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Values outside these rules (unknown resolution, SDR, und or malformed track languages, blank or malformed certifications, years outside 1880..2200) are left out rather than rejected with 409; only the earlier kinds keep the facet_metadata_limit budget. The signed cursor key bound is 64 bytes for official_ratings and 16 for every other kind. #241 (RC20): the whole answer of a kind (every key with its name, name_conflict, media_count and the texts q is matched against) is computed once over the account's visible inventory, read from the shared scope cache (#208) like a GET /media total, and kept in the server for at most 600 s (capabilities.limits.media_facet_max_age_seconds). Pages, q and cursors are cut from the kept answer with the same rules as before (keys in C byte order, the same NFKC, whitespace and ASCII-lower text and literal AND terms), so they are byte-identical to a fresh computation of the same answer and all pages of one cursor chain normally come from one answer. The answer is keyed by the account's compiled authorization (current login, account, library grants and definitions, library_id), kind, media_type and the genre dictionary language: the grants are compiled and checked again for every request and rechecked after the read (401, 409 authorization_changed), so a grant or library change never reuses another answer. Only content changes (new or removed files, metadata, tracks) may show up to media_facet_max_age_seconds late; observed_at is when the served answer was computed and may be up to that long before the request. An answer whose visible metadata is unsupported is kept too, so its 409 facet_metadata_limit also lasts until the answer is computed again. Answers requested in the last 30 minutes are computed again in the background after 7 minutes, so regular browsing is served from memory and pays only the per-request authorization compile and recheck (it paid 4.5 to 9.4 s per request on the test server before). A cold answer costs one scope-cache read plus the facet aggregation; audio_languages and subtitle_languages, which read every current track, are the slowest (the subtitle language aggregation alone took about 4.7 s over 4.2M tracks on the test server). Concurrent requests for one answer wait for a single computation. capabilities.features.media_facet_cache marks this behavior. RC13 #189: tags lists the explicit work-level tags of visible works with the number of visible works carrying each; keys are tag UUIDs in byte order. streamix_server#256 stage E: adult_tags lists the searchable adult tags with the number of visible works that have a current adult version carrying each (the /media?adult_tags= rule; each key round-trips with the same total); q matches the display name or the machine name. #750 (ECAL GET /Genres, /Years, /OfficialRatings and /Studios with item filters): years, official_ratings, resolutions, min_rating and collection_id narrow the works that are counted, all of them together and with library_id and media_type. Every returned key and media_count then describes only those works, so a filter panel can offer just the values that still lead somewhere; a filter of the listed kind itself applies too (years?years=2001 lists 2001 alone). Unlike q they change media_count. They are bound to the signed cursor. Filtered answers are kept like the others, one per combination, but are not computed again in the background: the first request after limits.media_facet_max_age_seconds computes them. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. G23 (#290): networks and companies list Media.networks and Media.companies of the visible works; the key is the TMDB number (network_ids= / company_ids= round-trip), the name its stored name. A series not read yet adds nothing.",
         "tags": [
           "SXAPI v1"
         ],
@@ -10905,8 +11077,89 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 4096
+              "maxLength": 8192
             }
+          },
+          {
+            "name": "years",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1880,
+                "maximum": 2200
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: count only the works that GET /media?years= lists. #290 G13 (ECAL Years): works whose production year (Media.year) is any of these, e.g. 1994,2001,2010; non-contiguous, unlike year_min/year_max (both may be combined). Comma-separated, at most 20 and 256 bytes, sorted, deduplicated and bound to the signed cursor. A work without a year never matches. Other values return 400."
+          },
+          {
+            "name": "official_ratings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: count only the works that GET /media?official_ratings= lists. Certifications (#158). official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Each value 1..64 bytes, no surrounding spaces or control characters, no commas. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "resolutions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "4k",
+                  "1080p",
+                  "720p",
+                  "hd",
+                  "sd"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: count only the works that GET /media?resolutions= lists. Best resolution tier (#158; 1080p and 720p #632). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632.  Case-insensitive, sorted and deduplicated; any other or empty value is 400. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "min_rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "description": "#750: count only the works that GET /media?min_rating= lists."
+          },
+          {
+            "name": "collection_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "#750: count only the works that GET /media?collection_id= lists."
           },
           {
             "name": "If-None-Match",
@@ -12455,7 +12708,7 @@
       "get": {
         "operationId": "sxapi_list_collections_get",
         "summary": "Collections with current visible real file members",
-        "description": "Independent original stx_sx_ client/current AV/login/UHD and effective ordinary/adult library grants, authorized actual current nondeleted file-backed parent; enabled source/nondeleted nonfolder path/exact episode/non-superseded existing file. Optional library hidden404. Read-only repeatable snapshot15s statement/5s lock, recheck live grants after materialization/real relation wait: changes409/natural original login-UHD expiry401, storage503. No native/admin/ECAL bearer, HTTP handler forwarding, provider fetch, write/audit/receipt/job/newmigration. Only stored collection, credit and person metadata; no private collection poster/backdrop/person profile URL, raw provider identity/config or path selected into Rust/response. Public metadata explicit name2000UTF8bytes/nonblank/no controls, overview64KiB; credit character/job/department/known_for_department2000bytes/no controls. All matched page-excluded rows checked, malformed stored metadata409 not silent truncation;2MiB response cap. Artwork references point to protected existing media artwork and may404; no collection/person image resource claimed. Closed q literal case-insensitive trimmed name substring<=200scalars/800UTF8bytes/no controls, escaped percent/underscore/backslash; closed unknown/nil/path/query400. HMAC cursor<=8192 binds original user/login/AV/resource-kind/resource-UUID/full library-q-credit-kind filters and all last ordering keys, cross-login/filter/kind/tamper400, limit may change; live relations/counts/order can change across pages, not an immutable dataset. Collection visible only with at least one authorized file-backed member; counts actual distinct current parent IDs including any actual media type, not episodes, discovery or remote readiness. CountDESC/name C ASC/UUID ASC ordering; resource=null; inaccessible/orphan/fileless collections omitted. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Independent original stx_sx_ client/current AV/login/UHD and effective ordinary/adult library grants, authorized actual current nondeleted file-backed parent; enabled source/nondeleted nonfolder path/exact episode/non-superseded existing file. Optional library hidden404. Read-only repeatable snapshot15s statement/5s lock, recheck live grants after materialization/real relation wait: changes409/natural original login-UHD expiry401, storage503. No native/admin/ECAL bearer, HTTP handler forwarding, provider fetch, write/audit/receipt/job/newmigration. Only stored collection, credit and person metadata; no private collection poster/backdrop/person profile URL, raw provider identity/config or path selected into Rust/response. Public metadata explicit name2000UTF8bytes/nonblank/no controls, overview64KiB; credit character/job/department/known_for_department2000bytes/no controls. All matched page-excluded rows checked, malformed stored metadata409 not silent truncation;2MiB response cap. Artwork references point to protected existing media artwork and may404; no collection/person image resource claimed. Closed q literal case-insensitive trimmed name substring<=200scalars/800UTF8bytes/no controls, escaped percent/underscore/backslash; closed unknown/nil/path/query400. HMAC cursor<=8192 binds original user/login/AV/resource-kind/resource-UUID/full library-q-credit-kind filters and all last ordering keys, cross-login/filter/kind/tamper400, limit may change; live relations/counts/order can change across pages, not an immutable dataset. Collection visible only with at least one authorized file-backed member; counts actual distinct current parent IDs including any actual media type, not episodes, discovery or remote readiness. CountDESC/name C ASC/UUID ASC ordering; resource=null; inaccessible/orphan/fileless collections omitted. #750 (ECAL Items?IncludeItemTypes=BoxSet with filters): media_type, years, genre_ids, person_ids, official_ratings, resolutions and min_rating keep the collections with one visible member that meets all of them; favorite and updated_since describe the collection. They AND with q and library_id and are bound to the cursor. media_count stays the number of all visible members, and the order is unchanged. GET /collections/{id}/members takes none of them: use GET /media?collection_id=. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -12627,6 +12880,147 @@
               "type": "string",
               "maxLength": 8192
             }
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "movie",
+                "tv",
+                "porn"
+              ]
+            },
+            "description": "#750: only collections with a visible member that GET /media?media_type= lists; one member has to meet all the work filters of the request."
+          },
+          {
+            "name": "years",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1880,
+                "maximum": 2200
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: only collections with a visible member that GET /media?years= lists; one member has to meet all the work filters of the request. #290 G13 (ECAL Years): works whose production year (Media.year) is any of these, e.g. 1994,2001,2010; non-contiguous, unlike year_min/year_max (both may be combined). Comma-separated, at most 20 and 256 bytes, sorted, deduplicated and bound to the signed cursor. A work without a year never matches. Other values return 400."
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: only collections with a visible member that GET /media?genre_ids= lists; one member has to meet all the work filters of the request. Comma-separated TMDB genre numbers (#156); a work matches when it has any of them. ANDs with genre_id and every other filter. 1..20 positive values, raw value at most 256 bytes; sorted, deduplicated and bound to the signed cursor. Empty, zero, non-numeric or more than 20 values return 400."
+          },
+          {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: only collections with a visible member that GET /media?person_ids= lists; one member has to meet all the work filters of the request. #750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
+          },
+          {
+            "name": "official_ratings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: only collections with a visible member that GET /media?official_ratings= lists; one member has to meet all the work filters of the request. Certifications (#158). official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Each value 1..64 bytes, no surrounding spaces or control characters, no commas. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "resolutions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "4k",
+                  "1080p",
+                  "720p",
+                  "hd",
+                  "sd"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750: only collections with a visible member that GET /media?resolutions= lists; one member has to meet all the work filters of the request. Best resolution tier (#158; 1080p and 720p #632). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632.  Case-insensitive, sorted and deduplicated; any other or empty value is 400. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "min_rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "description": "#750: only collections with a visible member that GET /media?min_rating= lists; one member has to meet all the work filters of the request."
+          },
+          {
+            "name": "favorite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "#750: the account's own mark on the collection (is_favorite), not on its members."
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL MinDateLastSaved): only collections that changed at or after this instant: the collection record itself, the record of a visible member, or a current file added to one. Values as in GET /media: RFC 3339 with an offset, at most 64 bytes. A member that left is not a change of the collection."
           },
           {
             "name": "If-None-Match",
@@ -14008,8 +14402,8 @@
     "/persons": {
       "get": {
         "operationId": "sxapi_search_search_persons_get",
-        "summary": "Search persons credited in visible works, or look them up by external ID",
-        "description": "RC12 #167. Persons with at least one cast or crew credit, through the exact typed link of GET /persons/{id}/media (a direct media UUID, or a provider-only row with a positive TMDB ID and explicit movie/TV type), in a work the caller can currently see; anyone else is never returned. Name rule (shared with GET /persons, GET /episodes, ECAL /Persons SearchTerm and ECAL Items SearchTerm with IncludeItemTypes=Person or Episode): a term with a run of three or more letters or digits matches names that contain it, ignoring case; a shorter term matches names that start with it. An ASCII term also forms a pinyin key from its letters and digits, lower-cased, with spaces and punctuation dropped: a key of three or more characters matches stored pinyin that contains it, a two-character key stored pinyin that starts with it, and a shorter key adds nothing. Percent, underscore and backslash are literal. Each arm reads its own index; matches are collected before access checks, and more than search_candidates_max (5000) of them returns 409 search_too_broad (use a longer term), never a partial page. Relevance: an exact name or pinyin key (ignoring case) first, then a name or key that starts with the term, then the other matches. Persons match by name and by their stored pinyin initials. Order: relevance, media_count descending, name in byte order (COLLATE \"C\"), UUID. A person whose stored name is blank, over 2000 bytes or has control characters is left out; an invalid known_for_department is null. image and external_ids as in person relationships (the image read is GET /persons/{id}/images/profile). Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file-backed parent count. Count and page read one repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Opaque HMAC cursor bound to the account, original login, the trimmed q and library_id; another term, library or route returns 400, limit may change. Unknown or duplicate query fields return 400.  #244 external_ids: look persons up by TMDB / IMDb person ID instead of searching, for a client that knows people from MVDB or TMDB (a filmography, a chart) and marks or opens the ones this server has. Up to limits.person_external_ids_max (50) items resolve to this server's persons by the TMDB person ID (one person each) and the IMDb person ID recorded for them, both indexed lookups rather than a scan of all persons; each person's credited works are counted through the same exact typed link, account checks, library membership, ordinary/adult domain guard and file inventory as GET /persons/{id}/media (the visible inventory from the shared scope cache #208, built before answering when the account has no valid entry, as for a GET /media total). A person credited in no visible work, an unknown ID, and a person whose stored name is blank, over 2000 bytes or has control characters (as in search) have no row. Each row has the search fields (id, name, known_for_department, image, external_ids), media_count, movie_count, series_count and matched. The answer is a PersonLookupPage (data only); one repeatable-read read-only snapshot with the 15 s statement and 5 s lock limits, grants rechecked after the read (409 authorization_changed). capabilities.features.person_lookup_by_external_id marks support. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "summary": "Search or list persons credited in visible works, or look them up by external ID",
+        "description": "RC12 #167. Persons with at least one cast or crew credit, through the exact typed link of GET /persons/{id}/media (a direct media UUID, or a provider-only row with a positive TMDB ID and explicit movie/TV type), in a work the caller can currently see; anyone else is never returned. Name rule (shared with GET /persons, GET /episodes, ECAL /Persons SearchTerm and ECAL Items SearchTerm with IncludeItemTypes=Person or Episode): a term with a run of three or more letters or digits matches names that contain it, ignoring case; a shorter term matches names that start with it. An ASCII term also forms a pinyin key from its letters and digits, lower-cased, with spaces and punctuation dropped: a key of three or more characters matches stored pinyin that contains it, a two-character key stored pinyin that starts with it, and a shorter key adds nothing. Percent, underscore and backslash are literal. Each arm reads its own index; matches are collected before access checks, and more than search_candidates_max (5000) of them returns 409 search_too_broad (use a longer term), never a partial page. Relevance: an exact name or pinyin key (ignoring case) first, then a name or key that starts with the term, then the other matches. Persons match by name and by their stored pinyin initials. Order: relevance, media_count descending, name in byte order (COLLATE \"C\"), UUID. A person whose stored name is blank, over 2000 bytes or has control characters is left out; an invalid known_for_department is null. image and external_ids as in person relationships (the image read is GET /persons/{id}/images/profile). Current stx_sx_ account/login/UHD domain and effective ordinary/adult library grants; only works with an actual current file-backed parent count. Count and page read one repeatable-read read-only snapshot; current grants are rechecked after materialization (changed 409 authorization_changed). Opaque HMAC cursor bound to the account, original login, the trimmed q and library_id; another term, library or route returns 400, limit may change. Unknown or duplicate query fields return 400.  #244 external_ids: look persons up by TMDB / IMDb person ID instead of searching, for a client that knows people from MVDB or TMDB (a filmography, a chart) and marks or opens the ones this server has. Up to limits.person_external_ids_max (50) items resolve to this server's persons by the TMDB person ID (one person each) and the IMDb person ID recorded for them, both indexed lookups rather than a scan of all persons; each person's credited works are counted through the same exact typed link, account checks, library membership, ordinary/adult domain guard and file inventory as GET /persons/{id}/media (the visible inventory from the shared scope cache #208, built before answering when the account has no valid entry, as for a GET /media total). A person credited in no visible work, an unknown ID, and a person whose stored name is blank, over 2000 bytes or has control characters (as in search) have no row. Each row has the search fields (id, name, known_for_department, image, external_ids), media_count, movie_count, series_count and matched. The answer is a PersonLookupPage (data only); one repeatable-read read-only snapshot with the 15 s statement and 5 s lock limits, grants rechecked after the read (409 authorization_changed). capabilities.features.person_lookup_by_external_id marks support. #750 (ECAL GET /Persons without SearchTerm): sort= lists the persons credited in visible works without a search word, by name or by creation, one SearchPersonPage at a time. The link, the access checks, the name rule and the rows are those of the search. The cursor is bound to q, library_id, media_type and sort. An exact total reads every visible credit; ask for it once and send include_total=false for the pages, which then walk the persons in order. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -14161,7 +14555,7 @@
               "minLength": 1,
               "maxLength": 200
             },
-            "description": "Search term; required unless external_ids is given, and not allowed with it. Required search term. As sent, at most 200 Unicode scalars and 800 UTF-8 bytes, otherwise 400 query_too_long (#534; the same limit as the GET /media search). Then trimmed: no control characters and at least one letter or digit, otherwise 400 invalid_request."
+            "description": "Search term; required unless external_ids or, since #750, sort is given, and not allowed with external_ids. As sent, at most 200 Unicode scalars and 800 UTF-8 bytes, otherwise 400 query_too_long (#534; the same limit as the GET /media search). Then trimmed: no control characters and at least one letter or digit, otherwise 400 invalid_request."
           },
           {
             "name": "library_id",
@@ -14215,6 +14609,35 @@
               "maxLength": 2048
             },
             "description": "#244: look persons up by ID instead of searching: 1..50 comma-separated items (at most 2048 bytes in all), each tmdb:<positive 32-bit TMDB person ID> or imdb:nm<1..20 digits>, providers and the nm prefix ignoring case, surrounding whitespace ignored; anything else is 400. Only library_id may join it."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name_asc",
+                "name_desc",
+                "created_desc",
+                "created_asc"
+              ]
+            },
+            "description": "#750: list the persons in this order: name in byte order (COLLATE \"C\": capitals, small letters, then other scripts), or when this server first stored the person; equal rows by UUID in the same direction. Without q every person credited in a visible work is listed; with q the persons the search finds, in this order instead of by relevance. No default: a request without q, sort and external_ids stays 400, so a client that forgot its search term learns of it. Not allowed with external_ids (400)."
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "tv",
+                "porn"
+              ]
+            },
+            "description": "#750: only works of this type count: persons credited in none of them are left out, and media_count counts them alone. Works with q, with sort and with both. Not allowed with external_ids (400)."
           },
           {
             "name": "If-None-Match",
@@ -14694,6 +15117,25 @@
               "default": "last_added_desc"
             },
             "description": "Order of the list, equal rows by Episode.id: last_added_desc: the default: Episode.added_at, newest first (ECAL Items/Latest?GroupItems=false); premiere_date_desc: air_date, newest first; premiere_date_asc: air_date, oldest first; episodes without a date come last in both directions; last_played_desc: the account's latest play activity (user_state.last_played_at), newest first; episodes without any come last; series_order: the A-Z name key of the series as in GET /media sort=name_asc, then season and episode number, specials (season 0) first. Refused with q, which orders by relevance."
+          },
+          {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "A filter on the series: episodes of the works that GET /media?media_type=tv&person_ids= lists. #750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
           },
           {
             "name": "If-None-Match",
@@ -23487,6 +23929,47 @@
             "description": "#290 G13 (ECAL NameStartsWith): works whose name key starts with this text, the key of initial and sort_name_asc: the stored full pinyin of the title (Chinese characters as toneless pinyin, accents and full-width forms folded, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has reached it. The prefix is folded the same way, so 黑 and hei both find 黑镜 and \"The Ma\" finds The Matrix (ECAL folds only a prefix containing Chinese characters). 1..64 characters, not blank, no control characters (else 400); % and _ are literal. Bound to the signed cursor."
           },
           {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
+          },
+          {
+            "name": "name_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameStartsWithOrGreater): works whose name key is this text or after it in byte order, the key and the order of sort_name_asc. The text is folded as in name_prefix, so b, B and the pinyin of a Chinese character all work. 1..64 characters, not blank, no control characters (else 400). Bound to the signed cursor."
+          },
+          {
+            "name": "name_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameLessThan): works whose name key is before this text, which itself is excluded; the rules of name_from. Both together give a range, e.g. name_from=b&name_before=d for the names under B and C; a range that ends before it starts is an empty list."
+          },
+          {
             "name": "If-None-Match",
             "in": "header",
             "required": false,
@@ -23495,6 +23978,78 @@
               "maxLength": 4096
             },
             "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          },
+          {
+            "name": "network_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): TMDB network numbers, comma-separated; a work matches when it has any of them. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. The keys of GET /media/facets/networks round-trip. The studio_ids bounds: 1..20 positive values, raw value at most 256 bytes."
+          },
+          {
+            "name": "company_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): TMDB production company numbers, comma-separated, as network_ids. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. The keys of GET /media/facets/companies round-trip."
+          },
+          {
+            "name": "networks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): network names, comma-separated, matched ignoring case like studios (the same escapes \\, and \\\\, the same bounds). A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. "
+          },
+          {
+            "name": "companies",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): production company names, comma-separated, as networks. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. "
           }
         ]
       },
@@ -31116,11 +31671,13 @@
                 "last_played_asc",
                 "play_count_asc",
                 "favorite_first",
-                "relevance"
+                "relevance",
+                "favorited_desc",
+                "favorited_asc"
               ],
               "default": "name_asc"
             },
-            "description": "relevance (#751) lists the best match of search first and needs a non-empty search (else 400 naming sort): the same name, then a name that starts with the text, then one that contains it, each for the name, the name without punctuation and the pinyin, then every other match. Equal matches follow the rating, highest first and unknown last, then the work UUID. It is the order of ECAL SearchTerm."
+            "description": "relevance (#751) lists the best match of search first and needs a non-empty search (else 400 naming sort): the same name, then a name that starts with the text, then one that contains it, each for the name, the name without punctuation and the pinyin, then every other match. Equal matches follow the rating, highest first and unknown last, then the work UUID. It is the order of ECAL SearchTerm. favorited_desc and favorited_asc (#750, the order of GET /users/me/favorites) order by when this account marked the work a favorite, newest or oldest first; works that are no favorite, or whose mark has no stored time, come last in both directions."
           },
           {
             "name": "folder_ids",
@@ -31812,6 +32369,90 @@
             "description": "#290 G13 (ECAL NameStartsWith): works whose name key starts with this text, the key of initial and sort_name_asc: the stored full pinyin of the title (Chinese characters as toneless pinyin, accents and full-width forms folded, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has reached it. The prefix is folded the same way, so 黑 and hei both find 黑镜 and \"The Ma\" finds The Matrix (ECAL folds only a prefix containing Chinese characters). 1..64 characters, not blank, no control characters (else 400); % and _ are literal. Bound to the signed cursor."
           },
           {
+            "name": "sort_then",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name_asc",
+                  "name_desc",
+                  "year_desc",
+                  "rating_desc",
+                  "created_desc",
+                  "updated_desc",
+                  "year_asc",
+                  "rating_asc",
+                  "runtime_asc",
+                  "runtime_desc",
+                  "premiere_date_asc",
+                  "premiere_date_desc",
+                  "last_played_desc",
+                  "play_count_desc",
+                  "random",
+                  "sort_name_asc",
+                  "sort_name_desc",
+                  "last_added_desc",
+                  "created_asc",
+                  "last_played_asc",
+                  "play_count_asc",
+                  "favorite_first",
+                  "relevance",
+                  "favorited_desc",
+                  "favorited_asc"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL SortBy=A,B with a SortOrder each): up to three more sort values, comma-separated, for works that are equal by sort and then by each value before; every value brings its own direction, e.g. sort=year_desc&sort_then=rating_desc,sort_name_asc. A value stands once, sort included; works equal in every key follow their UUID in the direction of the last key. relevance needs search and random needs seed, as in sort. Needs sort itself, whose default depends on search. Bound to the signed cursor. Other values, or no sort, return 400 naming sort_then."
+          },
+          {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
+          },
+          {
+            "name": "name_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameStartsWithOrGreater): works whose name key is this text or after it in byte order, the key and the order of sort_name_asc. The text is folded as in name_prefix, so b, B and the pinyin of a Chinese character all work. 1..64 characters, not blank, no control characters (else 400). Bound to the signed cursor."
+          },
+          {
+            "name": "name_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameLessThan): works whose name key is before this text, which itself is excluded; the rules of name_from. Both together give a range, e.g. name_from=b&name_before=d for the names under B and C; a range that ends before it starts is an empty list."
+          },
+          {
             "name": "If-None-Match",
             "in": "header",
             "required": false,
@@ -31820,6 +32461,78 @@
               "maxLength": 4096
             },
             "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          },
+          {
+            "name": "network_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): TMDB network numbers, comma-separated; a work matches when it has any of them. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. The keys of GET /media/facets/networks round-trip. The studio_ids bounds: 1..20 positive values, raw value at most 256 bytes."
+          },
+          {
+            "name": "company_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): TMDB production company numbers, comma-separated, as network_ids. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. The keys of GET /media/facets/companies round-trip."
+          },
+          {
+            "name": "networks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): network names, comma-separated, matched ignoring case like studios (the same escapes \\, and \\\\, the same bounds). A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. "
+          },
+          {
+            "name": "companies",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): production company names, comma-separated, as networks. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. "
           }
         ]
       },
@@ -32063,6 +32776,1221 @@
               "maxLength": 4096
             },
             "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/media/with-collections": {
+      "get": {
+        "operationId": "sxapi_list_with_collections_get",
+        "summary": "Works and collections in one list",
+        "description": "#750 (ECAL Items?IncludeItemTypes=Movie,Series,BoxSet): the works GET /media lists for the same parameters, and beside them the collections the caller can open, in one order, one total and one cursor. Each filter applies to the entry it describes. A filter on the facts of a work (media_type, years, genres, persons, ratings, pictures and sound, tags, folders and the like) keeps a collection when one visible member meets all of them. search (contained in the name, ignoring case), initial, name_prefix, name_from, name_before, ids, has_poster, favorite and watched read the collection itself, whose name key is its lower-cased name, without pinyin. updated_since keeps a collection as GET /collections does. collection_id asks for the members of one collection and in_progress=true for works with a saved position, so neither lists a collection. A collection has no year, rating, runtime, premiere date or play activity: those sorts put it after every work that has one, among the works without. added times: created_desc / created_asc use when the collection was stored, last_added_desc and favorite_first the newest file of a visible member. A collection's members are not taken out of the list. Rows, access checks, the snapshot and errors are those of GET /media; the signed cursor is bound to the account, login, filters and sort and is not one of GET /media. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/catalog/with_collections.rs",
+          "handler": "list_with_collections"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaWithCollectionsPage"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Search text for works, the rule of ECAL SearchTerm (#751; before it only the name was searched). A work matches when any of these does: its name or original name contains the text, ignoring case; for a text with Chinese characters, its name without punctuation and spaces contains the text without them (新奥特曼 finds 新·奥特曼); for a text of only a-z, its pinyin initials contain it and, from three letters, its full pinyin too (xatm and aoteman find 新·奥特曼); an all-digit text is its TMDB number; tt and digits is its IMDb ID; for another ASCII text, the name or original name TMDB lists for it contains the text; for four or more a-z, it credits one of the first 20 persons whose pinyin initials start with the text; for an ASCII text of three or more characters that is not all a-z, its name is spelled alike (trigram similarity above 0.3). %, _ and backslash are literal. An empty text is no search. As sent, at most 200 Unicode scalars and 800 UTF-8 bytes, otherwise 400 query_too_long (#534; before RC30 the limit was 200 bytes and the error invalid_request). Control characters return 400 invalid_request. streamix_server#256 stage E: the text also matches works with a current adult version of the code it spells (the adult_code rule without the * prefix form), and, when the whole text is a spelling of a searchable adult tag (中字, 中文字幕, chs, 繁體中文, 無碼, uncensored, 流出, leaked, AI破解, VR and so on, simplified, traditional, Japanese and English as listed in the rules file), works with a current adult version carrying that tag. The name, code and tag matches are alternatives (OR); every other filter still applies."
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "movie",
+                "tv",
+                "porn"
+              ]
+            }
+          },
+          {
+            "name": "year_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1880,
+              "maximum": 2200
+            }
+          },
+          {
+            "name": "year_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1880,
+              "maximum": 2200
+            }
+          },
+          {
+            "name": "genre_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16,
+              "pattern": "^[A-Za-z0-9-]+$"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2,
+              "pattern": "^[A-Za-z]{2}$"
+            }
+          },
+          {
+            "name": "studio_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "One TMDB production company or network number; matches legacy integer and TMDB object entries. Unchanged by #234: for several at once use studio_ids, by name studios."
+          },
+          {
+            "name": "collection_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "min_rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "favorite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "watched",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: only works whose user_state.is_played is true for this account (#748): the work itself is marked played, or it is a series whose current file-backed episodes, specials included, are all played. false: only the other works. A series without any current episode follows its own row. Other accounts never participate. Bound to the signed cursor."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "name_asc",
+                "name_desc",
+                "year_desc",
+                "rating_desc",
+                "created_desc",
+                "updated_desc",
+                "year_asc",
+                "rating_asc",
+                "runtime_asc",
+                "runtime_desc",
+                "premiere_date_asc",
+                "premiere_date_desc",
+                "last_played_desc",
+                "play_count_desc",
+                "random",
+                "sort_name_asc",
+                "sort_name_desc",
+                "last_added_desc",
+                "created_asc",
+                "last_played_asc",
+                "play_count_asc",
+                "favorite_first",
+                "favorited_desc",
+                "favorited_asc"
+              ],
+              "default": "name_asc"
+            },
+            "description": "As in GET /media, without relevance, which is measured on works only; without sort the order is name_asc, also with search. favorited_desc and favorited_asc (#750, the order of GET /users/me/favorites) order by when this account marked the work a favorite, newest or oldest first; works that are no favorite, or whose mark has no stored time, come last in both directions."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            }
+          },
+          {
+            "name": "folder_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "folder_exclude_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_actress_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_actress_exclude_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_studio_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_studio_exclude_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_category_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_category_exclude_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_series_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "pmms_series_exclude_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated canonical UUID selection; at most50 UUIDs combined across the extra selections. Sorted/deduplicated and bound to the original signed cursor; invalid/empty/nil values400."
+          },
+          {
+            "name": "metadata_source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "tmdb",
+                  "mvdb",
+                  "pmms",
+                  "musicbrainz",
+                  "none",
+                  "jav"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated known scraper IDs. jav canonicalizes to pmms as in Native; no provider activation. Exclude is NULL-safe. Unknown/empty values400; normalized values bind the cursor."
+          },
+          {
+            "name": "metadata_source_exclude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "tmdb",
+                  "mvdb",
+                  "pmms",
+                  "musicbrainz",
+                  "none",
+                  "jav"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated known scraper IDs. jav canonicalizes to pmms as in Native; no provider activation. Exclude is NULL-safe. Unknown/empty values400; normalized values bind the cursor."
+          },
+          {
+            "name": "external_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^([Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Tt][Tt][0-9]{1,30}|[Tt][Vv][Dd][Bb]:[0-9]{1,20})$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Exact provider IDs (#149): comma-separated provider:id, 1..50 per request, raw value at most 2048 bytes. Providers tmdb, imdb, tvdb are case-insensitive; tmdb is a positive 32-bit integer, imdb is tt plus digits (prefix case-insensitive, normalized to tt), tvdb is digits. IDs OR together; the parameter ANDs with every other filter. TMDB matches the TMDB ID of the work, IMDb the IMDb ID that TMDB reports for the same TMDB ID and type (the external_ids.imdb source), TVDB the stored TVDB IDs of the work. Only ordinary movie/TV works match; a movie and a series that share a TMDB number are both returned unless media_type narrows the type. Authorization, adult/domain isolation and file inventory are unchanged; no match is an empty page, never 404. Unknown provider, malformed or empty items, or more than 50 IDs return 400. Normalized IDs sort/deduplicate per provider and bind the signed cursor; omitting the parameter keeps the earlier cursor shape."
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Comma-separated TMDB genre numbers (#156); a work matches when it has any of them. ANDs with genre_id and every other filter. 1..20 positive values, raw value at most 256 bytes; sorted, deduplicated and bound to the signed cursor. Empty, zero, non-numeric or more than 20 values return 400."
+          },
+          {
+            "name": "in_progress",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: only works this account has started and not finished (#156): a movie or other non-series work whose own state row has a saved position and is not played, or a series with such an episode row. false: only the other works. hide_from_resume does not apply. Bound to the signed cursor."
+          },
+          {
+            "name": "seed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "description": "Required with sort=random and rejected (400) with any other sort (#156). The same seed gives the same order, so pages neither repeat nor skip; bound to the signed cursor."
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "false skips the exact total count; total is then null. Items, ordering and next_cursor are unchanged, and the cursor does not bind this flag."
+          },
+          {
+            "name": "initial",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1,
+              "pattern": "^[A-Za-z#]$"
+            },
+            "description": "One A-Z initial (case-insensitive) or # (send %23) of the name key (#154); ANDs with every other filter and binds the signed cursor. Name key: the stored full pinyin of the title (Chinese characters as toneless pinyin, accented and full-width letters folded to ASCII, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has computed it; the backfill recomputes renamed titles within minutes. The initial is a..z when the key starts with an ASCII letter, else # (digits, symbols, kana, hangul and other scripts). There is no separate manual sort name."
+          },
+          {
+            "name": "official_ratings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Certifications (#158). official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Each value 1..64 bytes, no surrounding spaces or control characters, no commas. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "resolutions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "4k",
+                  "1080p",
+                  "720p",
+                  "hd",
+                  "sd"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Best resolution tier (#158; 1080p and 720p #632). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632.  Case-insensitive, sorted and deduplicated; any other or empty value is 400. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "dynamic_ranges",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "hdr",
+                  "dolby_vision",
+                  "hdr10_plus",
+                  "hdr10",
+                  "hlg"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Some version has one of these dynamic ranges (#158). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Dynamic range of a version comes from its stored hdr_type label, which follows the measured facts (#170): Dolby Vision when the Dolby Vision scan of the current file detected it, otherwise the probed video range (HDR10, HLG, HDR, SDR) once the file is probed, and only before that the file name (Dolby Vision, HDR10+, HDR); a scan that finds no Dolby Vision removes a file-name Dolby Vision label. dolby_vision (Dolby Vision, DoVi, DV), hdr10_plus, hdr10, hlg; hdr is every HDR version, including those without a specific type. Each version has at most one type and Dolby Vision wins over an HDR10 base layer, so a Dolby Vision profile 8 file is dolby_vision, not hdr10. File-name labels of unprobed, unscanned files are read too, unlike the hdr_type field of /media/{id}/versions, which is null until the facts are measured.  Case-insensitive, sorted and deduplicated; any other or empty value is 400. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "audio_formats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "atmos",
+                  "dts_hd_ma",
+                  "surround_7_1",
+                  "surround_5_1",
+                  "stereo"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Some version carries one of these audio formats (#158; all but atmos #632). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. atmos: the stored audio codec label names Atmos (file name), or a current internal audio track's profile or title names Atmos. #632: dts_hd_ma is a stored audio codec label naming DTS-HD MA (DTS-HDMA, DTS-HD.MA and other spellings) or a current internal audio track whose profile starts with DTS-HD MA (also DTS-HD MA + DTS:X). The channel keys read the most channels of a version's current internal audio tracks: surround_7_1 is 8 or more, surround_5_1 is 6 or 7, stereo is 2 or 3; other counts and unprobed files have none. A work matches when some version carries one of the listed keys, so a work with a 7.1 and a stereo file matches both.  Case-insensitive, sorted and deduplicated; any other or empty value is 400. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "audio_languages",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^[A-Za-z0-9-]{1,16}$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Some version has a current internal audio track in one of these languages (#158). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Track languages are the lower-cased language tags of current internal tracks as the file records them (usually ISO 639-2, for example jpn, eng, chi or zho; codes are not merged). Sidecar subtitle files (GET /media/{id}/subtitles) are not included, and tracks of files whose technical facts are not current do not count. ASCII letters, digits and hyphens, lower-cased. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "subtitle_languages",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^[A-Za-z0-9-]{1,16}$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Some version has a current internal subtitle track in one of these languages (#158). A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Track languages are the lower-cased language tags of current internal tracks as the file records them (usually ISO 639-2, for example jpn, eng, chi or zho; codes are not merged). Sidecar subtitle files (GET /media/{id}/subtitles) are not included, and tracks of files whose technical facts are not current do not count. ASCII letters, digits and hyphens, lower-cased. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "video_codecs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^[A-Za-z0-9_.-]{1,16}$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Codecs the client can decode (#632): some one version has its video codec in this list and, when audio_codecs is also given, an audio track codec in that list; both lists apply to the same version. Pass the keys of GET /media/facets/video_codecs that the client plays, for \"only what this browser plays\". A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. #632 codecs: the codec of a version's first current internal video track that is not cover art, and the codecs of its current internal audio tracks, lower-cased as stored (for example h264, hevc, av1, aac, eac3, truehd, dts, flac, opus). Only the codec name is compared: profile, bit depth, HDR and container are not; combine with dynamic_ranges when they matter. Files whose technical facts are not current have no codecs. ASCII letters, digits, _, . and -, lower-cased. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "audio_codecs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "pattern": "^[A-Za-z0-9_.-]{1,16}$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Codecs the client can decode (#632): some one version has a current internal audio track in one of these codecs (and, with video_codecs, its video codec in that list). Keys as GET /media/facets/audio_codecs lists them. A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. #632 codecs: the codec of a version's first current internal video track that is not cover art, and the codecs of its current internal audio tracks, lower-cased as stored (for example h264, hevc, av1, aac, eac3, truehd, dts, flac, opus). Only the codec name is compared: profile, bit depth, HDR and container are not; combine with dynamic_ranges when they matter. Files whose technical facts are not current have no codecs. ASCII letters, digits, _, . and -, lower-cased. Values OR within the parameter; the parameter ANDs with every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape). 1..20 comma-separated values, raw value at most 1024 bytes."
+          },
+          {
+            "name": "has_poster",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "#191: true keeps only works with a poster, false only works without one, under the Media.has_poster rule. The poster reference of a work is the first non-empty of its TMDB poster path, its PMMS cover and its PMMS poster, the source GET /media/{id}/images/poster reads. It counts as a poster when it is a TMDB file name (one leading slash and a single segment, not . or ..), a local file under the PMMS asset root (/pmms-assets/ or its stored form) or the image directory of the server (#522: every segment non-empty and not . or ..; #525: under the PMMS asset root only the work's own file, in its own PMMS image cache or registered by PMMS for a video file of the work), both with no ?, # or backslash, or an absolute http/https URL whose host is an ASCII domain name with a dot (last label starting with a letter, no xn-- label, not .local or .localhost), with no user info, no port other than 80/443, at most 8156 bytes, and no whitespace or control characters. Anything else, including IP-literal or internationalized hosts, is no poster: a later PMMS image does not stand in for an unusable earlier reference. ANDs with every other filter (library_id, search, media_type and so on) and works with every sort; total and the signed cursor count only the matching works. Bound to the signed cursor: a cursor from another value or from no value is 400. Omitted, nothing changes and earlier cursors keep their shape. Values other than true/false are 400."
+          },
+          {
+            "name": "studios",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#234: production company or network names, comma-separated; a work matches when one of its studio entries has one of these names, ignoring case (PostgreSQL lower() on both sides: ASCII letters always, other letters as the database locale folds them). Whole names only, no substring or wildcard; surrounding whitespace of each value is ignored. A work's studios are its stored TMDB entries, the Media.studios list: production companies for a movie, production companies and then networks for a series, so a TV network (Netflix, HBO, iQIYI and so on) is a studio here and there is no separate network filter. Entries without a string name (legacy bare numbers, {id} objects) never match a name. A client mapping a platform to its spellings (爱奇艺,iQiyi,iQIYI) sends them all in one request; the names GET /media/facets/studios lists round-trip. Inside a name, a comma is written \\, and a backslash \\\\ (streamix#2207, for names such as \"Daylight Entertainment Co., Ltd.\"); any other backslash is literal. Values OR within the parameter; the parameter ANDs with studio_id, the other list and every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape, so earlier cursors stay valid). 1..20 values of 1..256 bytes after unescaping, raw value at most 1024 bytes; trimmed values sort and deduplicate exactly (case is kept). Empty, blank or control-character values, or more than 20, are 400."
+          },
+          {
+            "name": "studio_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#234: TMDB production company or network numbers, comma-separated; a work matches when it has any of them, by the studio_id rule (legacy bare integer entries and TMDB {id,name} objects), answered from an index. The keys of GET /media/facets/studios round-trip. A work's studios are its stored TMDB entries, the Media.studios list: production companies for a movie, production companies and then networks for a series, so a TV network (Netflix, HBO, iQIYI and so on) is a studio here and there is no separate network filter. Values OR within the parameter; the parameter ANDs with studio_id, the other list and every other filter, works with every sort and binds the signed cursor (omitting it keeps the earlier cursor shape, so earlier cursors stay valid). 1..20 positive values, raw value at most 256 bytes; sorted and deduplicated. Empty, zero, negative, non-numeric or more than 20 values are 400."
+          },
+          {
+            "name": "tag_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Works carrying at least one of these tags. Explicit work-level tags (the ECAL Tags inventory, edited by PUT /admin/media/{id}/tags or ECAL /Items/{Id}/Tags/Add); an episode tag never makes its series match. Comma-separated tag UUIDs as GET /media/facets/tags returns them; sorted, deduplicated and bound to the signed cursor. They count toward the 50-UUID budget shared by the other UUID selections; invalid, empty or nil values 400."
+          },
+          {
+            "name": "tag_exclude_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "Works carrying none of these tags. Explicit work-level tags (the ECAL Tags inventory, edited by PUT /admin/media/{id}/tags or ECAL /Items/{Id}/Tags/Add); an episode tag never makes its series match. Comma-separated tag UUIDs as GET /media/facets/tags returns them; sorted, deduplicated and bound to the signed cursor. They count toward the 50-UUID budget shared by the other UUID selections; invalid, empty or nil values 400."
+          },
+          {
+            "name": "adult_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "zh_sub",
+                  "en_sub",
+                  "uncensored",
+                  "leak",
+                  "decensor",
+                  "ai_decensor",
+                  "vr",
+                  "3d"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "streamix_server#256 stage E: works with a current adult version carrying any of these tags (adult_tags_mode=all: each of them, not necessarily on the same version). Searchable tags (machine names): zh_sub 中字, en_sub 英字, uncensored 无码, leak 流出, decensor 破解, ai_decensor AI去码, vr VR, 3d 3D, read from the file name only (resolution, frame rate, HDR and parts are not searchable here; use resolutions and dynamic_ranges for probed facts). The server stores, for every adult version (persisted adult origin), the code and the searchable tags recognized in its file name by the rules of Version.display (migration 297); the search-key task computes new, renamed or moved files within about a minute and recomputes everything when the rules file changes, older rows answering meanwhile. A version counts while it is current (file present, not superseded, file row live and not a folder, storage source enabled, its episode still in the work) and its stored facts describe its present file. Works the account cannot see never match: ordinary libraries hold no adult version, and an account without the adult library finds nothing. Comma-separated, sorted and deduplicated, bound to the signed cursor (omitting it keeps the earlier cursor shape). The keys of GET /media/facets/adult_tags round-trip. Unknown, empty or more than 8 distinct values are 400."
+          },
+          {
+            "name": "adult_tags_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "all"
+              ],
+              "default": "any"
+            },
+            "description": "streamix_server#256 stage E: any (default) or all, for adult_tags; bound to the cursor only when all. Without adult_tags, or another value, 400."
+          },
+          {
+            "name": "adult_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "streamix_server#256 stage E: works with a current adult version of this code. A code in any spelling the file-name parser normalizes (ABCD-123, abcd123, abcd_123, ABCD 123, the DMM content IDs abcd00123 and 1abcd00123, FC2-1234567, fc2ppv_1234567, heyzo_hd_1234, Carib 012345-678, caribbeancom012345-678, 1pondo 012345_01 and so on) matches works with a version of that normalized code; an uncensored date code without a site word (012345-678, 012345_01) matches that date and sequence at every site, with a site word only that site. A text the parser finds no code in but that has a digit is compared as written, separators unified (KIN8 1234, 91CM-123). A trailing * lists a prefix instead, after the same separator unification: ABCD* lists the label ABCD (ABCD-…, not ABCDE-…), ABCD-1* the codes starting ABCD-1, 012345* every date code of that day; at least two letters or digits before the *. The server stores, for every adult version (persisted adult origin), the code and the searchable tags recognized in its file name by the rules of Version.display (migration 297); the search-key task computes new, renamed or moved files within about a minute and recomputes everything when the rules file changes, older rows answering meanwhile. A version counts while it is current (file present, not superseded, file row live and not a folder, storage source enabled, its episode still in the work) and its stored facts describe its present file. Works the account cannot see never match: ordinary libraries hold no adult version, and an account without the adult library finds nothing. Trimmed; at most 64 characters, no control characters; bound to the signed cursor. A value that is neither a code, a text with a digit nor a valid prefix is 400."
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "maxLength": 64
+            },
+            "description": "#198: only works whose Media.updated_at is at or after this instant (inclusive). RFC 3339 with an offset (Z or +hh:mm), at most 64 bytes, years 1..9999; a date without time, a local time or any other value is 400. Compared in UTC at microsecond precision, the precision of updated_at: a finer instant rounds up, so the result is exactly the works at or after it. Media.updated_at is the last change of the work's own record. Since #198 every write that really changes that record moves it (rewriting the same values, or only the TMDB refresh time or the derived pinyin name keys, does not), so title, overview, year, type, TMDB binding, poster/backdrop/logo paths, rating, genres, studios, language, countries, collection and status changes all move it. It does not move for data stored elsewhere: the account's own user_state, tags, episode_count and file inventory, TMDB discovery fields (runtime_minutes, community_rating_count, official_rating, external_ids.imdb), external_ids.tvdb and PMMS posters. Removed works (deleted, without files, or outside the account's libraries now) are never listed, so a change feed cannot name them; compare IDs with GET /media/ids for that. updated_at is the start time of the writing transaction: use the server Date header of your previous sync minus an overlap (10 minutes is ample) and deduplicate by id. ANDs with every other filter and works with every sort; total and the signed cursor count only the matching works. Bound to the signed cursor: a cursor from another instant or from none is 400. Omitted, nothing changes and earlier cursors keep their shape. When few works changed, membership is checked per work instead of catalogue-wide; results are identical either way."
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "not": {
+                  "const": "00000000-0000-0000-0000-000000000000"
+                }
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#290 G2 (ECAL Items?Ids=): only these works, by Media.id. Comma-separated UUIDs, sorted, deduplicated and bound to the signed cursor; they count toward the 50-UUID budget shared with tag_ids, folder_ids and the other UUID selections. A work that is unknown, deleted, invisible to this account or without a current file is simply absent (never 404), so compare the returned ids with the requested ones. The page follows sort as usual, not the order of the request; combine with any other filter. Invalid, empty or nil values return 400. More than 50 works (ECAL takes 200 in one request) are read in batches: 200 UUIDs make a URL of over 7 KB and a cursor beyond its 8192 bytes. For the works of many external IDs use POST /media/lookup."
+          },
+          {
+            "name": "person_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+            },
+            "description": "#290 G2 (ECAL Items?PersonIds=): only works crediting this one person, in the cast or the crew. The person is this server's UUID (PersonDetail.id) or, as GET /persons?external_ids= accepts them, tmdb:<id> or imdb:nm<digits> (providers and the nm prefix ignoring case, surrounding whitespace ignored). The credit link is exactly that of GET /persons/{id}/media and person search: a credit naming the work directly, or a provider-only credit with a positive TMDB ID and explicit movie/TV type. An unknown person, or one with no visible work, is an empty page (never 404). The normalized value is bound to the signed cursor. One value only: a list, a nil UUID or any other spelling returns 400."
+          },
+          {
+            "name": "years",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1880,
+                "maximum": 2200
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#290 G13 (ECAL Years): works whose production year (Media.year) is any of these, e.g. 1994,2001,2010; non-contiguous, unlike year_min/year_max (both may be combined). Comma-separated, at most 20 and 256 bytes, sorted, deduplicated and bound to the signed cursor. A work without a year never matches. Other values return 400."
+          },
+          {
+            "name": "name_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#290 G13 (ECAL NameStartsWith): works whose name key starts with this text, the key of initial and sort_name_asc: the stored full pinyin of the title (Chinese characters as toneless pinyin, accents and full-width forms folded, spaces and punctuation dropped), else the lower-cased title until the pinyin backfill has reached it. The prefix is folded the same way, so 黑 and hei both find 黑镜 and \"The Ma\" finds The Matrix (ECAL folds only a prefix containing Chinese characters). 1..64 characters, not blank, no control characters (else 400); % and _ are literal. Bound to the signed cursor."
+          },
+          {
+            "name": "sort_then",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "name_asc",
+                  "name_desc",
+                  "year_desc",
+                  "rating_desc",
+                  "created_desc",
+                  "updated_desc",
+                  "year_asc",
+                  "rating_asc",
+                  "runtime_asc",
+                  "runtime_desc",
+                  "premiere_date_asc",
+                  "premiere_date_desc",
+                  "last_played_desc",
+                  "play_count_desc",
+                  "random",
+                  "sort_name_asc",
+                  "sort_name_desc",
+                  "last_added_desc",
+                  "created_asc",
+                  "last_played_asc",
+                  "play_count_asc",
+                  "favorite_first",
+                  "favorited_desc",
+                  "favorited_asc"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL SortBy=A,B with a SortOrder each): up to three more sort values, comma-separated, for works that are equal by sort and then by each value before; every value brings its own direction, e.g. sort=year_desc&sort_then=rating_desc,sort_name_asc. A value stands once, sort included; works equal in every key follow their UUID in the direction of the last key. relevance needs search and random needs seed, as in sort. Needs sort itself, whose default depends on search. Bound to the signed cursor. Other values, or no sort, return 400 naming sort_then."
+          },
+          {
+            "name": "person_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\s*([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[Tt][Mm][Dd][Bb]:[0-9]{1,10}|[Ii][Mm][Dd][Bb]:[Nn][Mm][0-9]{1,20})\\s*$"
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "#750 (ECAL PersonIds with several values): works crediting any of these persons, 1..20 comma-separated values as in person_id (UUID, tmdb:<id> or imdb:nm<digits>, mixed as needed), at most 1024 bytes. Unknown persons add nothing. ANDs with person_id and every other filter; sorted, deduplicated and bound to the signed cursor. An empty, invalid or longer list returns 400."
+          },
+          {
+            "name": "name_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameStartsWithOrGreater): works whose name key is this text or after it in byte order, the key and the order of sort_name_asc. The text is folded as in name_prefix, so b, B and the pinyin of a Chinese character all work. 1..64 characters, not blank, no control characters (else 400). Bound to the signed cursor."
+          },
+          {
+            "name": "name_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "#750 (ECAL NameLessThan): works whose name key is before this text, which itself is excluded; the rules of name_from. Both together give a range, e.g. name_from=b&name_before=d for the names under B and C; a range that ends before it starts is an empty list."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          },
+          {
+            "name": "network_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): TMDB network numbers, comma-separated; a work matches when it has any of them. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. The keys of GET /media/facets/networks round-trip. The studio_ids bounds: 1..20 positive values, raw value at most 256 bytes."
+          },
+          {
+            "name": "company_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): TMDB production company numbers, comma-separated, as network_ids. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. The keys of GET /media/facets/companies round-trip."
+          },
+          {
+            "name": "networks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): network names, comma-separated, matched ignoring case like studios (the same escapes \\, and \\\\, the same bounds). A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. "
+          },
+          {
+            "name": "companies",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "style": "form",
+            "explode": false,
+            "description": "G23 (#290): production company names, comma-separated, as networks. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. "
           }
         ]
       },
@@ -34419,6 +36347,15 @@
               "search_hints",
               "media_search_relevance",
               "episode_list",
+              "media_sort_multi",
+              "media_sort_favorited",
+              "media_person_ids",
+              "media_name_range",
+              "media_facet_filters",
+              "collection_filters",
+              "media_with_collections",
+              "person_browse",
+              "administration_pmms_conditions",
               "prefetch",
               "prefetch_user_agent_purpose",
               "prefetch_stream_limit_exempt",
@@ -35174,6 +37111,51 @@
                 "const": true,
                 "description": "GET /episodes works without q: ids, episode and series filters and sort, also filters with q; Episode carries series_name, added_at and tags (#749)."
               },
+              "media_sort_multi": {
+                "type": "boolean",
+                "const": true,
+                "description": "sort_then= on GET /media, /media/initials, /media/counts and /media/with-collections: more sort keys, up to limits.media_sort_keys_max with sort (#750)."
+              },
+              "media_sort_favorited": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /media sort=favorited_desc and favorited_asc (#750)."
+              },
+              "media_person_ids": {
+                "type": "boolean",
+                "const": true,
+                "description": "person_ids= on the GET /media routes and GET /episodes: works crediting any of up to limits.media_person_ids_max persons (#750)."
+              },
+              "media_name_range": {
+                "type": "boolean",
+                "const": true,
+                "description": "name_from= and name_before= on the GET /media routes (#750)."
+              },
+              "media_facet_filters": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /media/facets/{kind} takes years=, official_ratings=, resolutions=, min_rating= and collection_id=, which narrow the counted works (#750)."
+              },
+              "collection_filters": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /collections takes media_type=, years=, genre_ids=, person_ids=, official_ratings=, resolutions=, min_rating=, favorite= and updated_since= (#750)."
+              },
+              "media_with_collections": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /media/with-collections: works and collections in one list (#750)."
+              },
+              "person_browse": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /persons sort=, with or without q, and media_type= (#750)."
+              },
+              "administration_pmms_conditions": {
+                "type": "boolean",
+                "const": true,
+                "description": "#661: smart tab and library conditions take pmms_actress, pmms_studio, pmms_category, pmms_series and their _exclude forms."
+              },
               "prefetch": {
                 "type": "boolean",
                 "description": "Preloads are currently allowed: site setting prefetch_enabled is not false. When false, every preload returns 403 prefetch_disabled; skip preloading (#175)."
@@ -35281,7 +37263,9 @@
               "device_link_poll_interval_seconds",
               "device_link_validity_days_default",
               "device_link_validity_days_min",
-              "device_link_validity_days_max"
+              "device_link_validity_days_max",
+              "media_sort_keys_max",
+              "media_person_ids_max"
             ],
             "properties": {
               "media_page_size_max": {
@@ -35597,6 +37581,16 @@
               "device_link_validity_days_max": {
                 "type": "integer",
                 "const": 365
+              },
+              "media_sort_keys_max": {
+                "type": "integer",
+                "const": 4,
+                "description": "Most sort keys of one GET /media list, sort included (#750)."
+              },
+              "media_person_ids_max": {
+                "type": "integer",
+                "const": 20,
+                "description": "Most persons in one person_ids filter (#750)."
               }
             }
           },
@@ -35722,7 +37716,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 4096
+                "maxLength": 8192
               },
               {
                 "type": "null"
@@ -39928,6 +41922,47 @@
           }
         }
       },
+      "MediaOrCollection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "media",
+          "collection"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "media",
+              "collection"
+            ],
+            "description": "Which of the two fields is set; the other is null."
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Media"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The work, as GET /media lists it."
+          },
+          "collection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationshipCollection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The collection, as GET /collections lists it; media_count counts all its visible members."
+          }
+        }
+      },
       "MediaPage": {
         "type": "object",
         "required": [
@@ -40617,6 +42652,49 @@
                 "type": "string",
                 "format": "date-time",
                 "description": "When TMDB was last asked (null: not yet)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MediaWithCollectionsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/MediaOrCollection"
+            }
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Exact count for this request; may change between pages. null only when include_total=false."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Works and collections together. null only when include_total=false."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8192
               },
               {
                 "type": "null"

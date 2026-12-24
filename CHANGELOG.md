@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0-rc.20 — 2026-12-25
+
+- Build 20261225.002 把播放器子集改绑到服务器 master 提交 `bf6da300fa92f602182c98ed1927600dca09a470`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `38299529035448dcb384a0d343b7093a63ff5ee4`（Build 20261225.001），播放器子集从 169 个操作增加到 170 个，没有删除操作、结构或字段。原有的默认值和已发出的游标不变，新能力都有能力标志：
+  - 作品和合集放在同一个列表里（`features.media_with_collections`）：新接口 `GET /media/with-collections`，参数同 `GET /media`，一个顺序、一个总数、一个游标。不能按相关度排，不写 `sort` 时一律按片名排。
+  - 作品列表：`sort_then` 再加最多三个排序（`features.media_sort_multi`）；按收藏时间排 `favorited_desc`、`favorited_asc`（`features.media_sort_favorited`）；`person_ids` 几个人物中的任一个，`GET /episodes` 也收（`features.media_person_ids`）；`name_from`、`name_before` 片名范围（`features.media_name_range`）。
+  - `GET /media/facets/{kind}` 可用 `years`、`official_ratings`、`resolutions`、`min_rating`、`collection_id` 收窄计数（`features.media_facet_filters`）；`next_cursor` 最长从 4096 变成 8192 个字符。
+  - `GET /collections` 可按成员的类型、年份、分类、人物、分级、画质、评分筛，也可按合集自己的收藏和改动时间筛（`features.collection_filters`）。
+  - `GET /persons` 带 `sort` 时不用搜索词，`media_type` 只算某一类作品（`features.person_browse`）。
+  - `GET /media/counts` 和 `GET /media/ids` 的参数表补上了 `network_ids`、`networks`、`company_ids`、`companies`，0.1.0-rc.19 记的已知问题到此解决。
+  - 服务器修复：`GET /media` 用这四个参数筛选、又没有别的列表筛选时，第二页不再回 400；0.9.0-rc.33 和更早的服务器仍然会，见 `docs/browsing.md`。
+- 新增的必有能力项：上面八个标志，加上和播放器无关的 `features.administration_pmms_conditions`；`limits.media_sort_keys_max`（4）、`limits.media_person_ids_max`（20）。
+- `spec/OPERATIONS.json`：多了 `GET /media/with-collections` 一个操作，结构摘要都不变。
+- SDK 版本 0.1.0-rc.19 → 0.1.0-rc.20：`features` 里不是布尔值的项当作没有这个能力。以前只要有一项不是布尔值，整份能力表都读不出来，登录和播放都做不了。到这次绑定的提交为止，服务器没有发过这样的项，但以后的版本可能会，连接前请先升级 SDK。新增一项测试。公开的类型和 Cargo 依赖声明不变。
+- 文档：`docs/browsing.md` 新增这一批的说明；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.20`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.19 — 2026-12-25
 
 - Build 20261225.001 把播放器子集改绑到服务器 master 提交 `38299529035448dcb384a0d343b7093a63ff5ee4`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `3ed0549edb36b036d9a5b6ec0205a67d48df4d58`（Build 20261224.003），播放器子集仍是 169 个操作，没有删除操作、结构或字段：

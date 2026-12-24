@@ -14,12 +14,22 @@ pub type Extra = BTreeMap<String, Value>;
 pub struct Capabilities {
     pub protocol: String,
     pub version: String,
+    /// The boolean features. A member with any other value is left out, so it reads as
+    /// unsupported.
+    #[serde(deserialize_with = "boolean_features")]
     pub features: BTreeMap<String, bool>,
     pub server: Option<ServerIdentity>,
     #[serde(default)]
     pub limits: BTreeMap<String, Value>,
     #[serde(flatten)]
     pub extra: Extra,
+}
+
+/// One feature described by something else than a boolean must not make the whole document
+/// unreadable: without it there is no login and no playback.
+fn boolean_features<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<BTreeMap<String, bool>, D::Error> {
+    let members = BTreeMap::<String, Value>::deserialize(deserializer)?;
+    Ok(members.into_iter().filter_map(|(name, value)| value.as_bool().map(|on| (name, on))).collect())
 }
 
 /// Persistent public server identity. This is distinct from any private issuer ID.

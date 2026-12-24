@@ -9,7 +9,7 @@
   - `features.integrations_history_deletions` 和 `limits.history_deletions_retention_days` 是给服务对接用的，播放器不用管。
 - 已知问题，原样照抄：`GET /media/counts` 和 `GET /media/ids` 的参数表仍然漏了 `network_ids`、`networks`、`company_ids`、`companies`，服务器实际接受。
 - `spec/OPERATIONS.json` 新增 1 个操作；`User` 的哈希变了。
-- SDK 版本 0.1.0-rc.16 → 0.1.0-rc.17：源码和 Cargo 依赖声明都不变。`display_name` 和 `avatar` 留在 `User.extra`，改昵称用 HTTP 调用。
+- SDK 版本 0.1.0-rc.16 → 0.1.0-rc.17：库代码和 Cargo 依赖声明都不变，只有一项测试跟着 `error.reason` 的新取值改。`display_name` 和 `avatar` 留在 `User.extra`，改昵称用 HTTP 调用。
 - 文档：`docs/authentication.md` 新增「Display name and avatar」一节；`docs/playback.md` 写明暂停时怎么上报；另改 `docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
 - 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.17`，以仓库的标签列表为准。

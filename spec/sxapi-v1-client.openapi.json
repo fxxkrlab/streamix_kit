@@ -132,7 +132,7 @@
       "post": {
         "operationId": "sxapi_create_session_post",
         "summary": "Create password session",
-        "description": "Uses the shared password verifier, current account check and revocable signed login token. ECAL and service credentials are not accepted here. Login failure limits shared by every password login (#394/#395/#717). With a known client address, in this order: per address 100 failures per 15 minutes across all accounts; per account and address 30 failures per 5 minutes; per account from all addresses together 300 failures per window, from which an address that has logged in to that account before is exempt. An attempt stops at the first limit it is over and is not counted in the later ones. When the client address is unknown one counter per account applies, 30 failures per 5 minutes. IPv4 counts per address, IPv6 per /64. The site settings login_rate_limit_max (3-1000) and login_rate_limit_window_secs (60-86400) set the 30 and the 5 minutes; a login_rate_limit_max above 300 raises the 300 too. Successes and storage/verifier outages are not counted. Unknown names, wrong passwords, disabled accounts and closed entries answer and count alike. Every attempt writes a login record (migration 348); the client address comes from the server [network] rule (X-Real-IP only from a trusted proxy, never X-Forwarded-For). A limit refusal returns429 before the password is checked. Player password logins never ask for a second step, also with two-step verification on. streamix_server#265: also returns expires_at and a rotating refresh_token (stx_sxls_) for POST /sessions/refresh, so a client renews its login instead of asking for the password again. streamix_server#297: the Web client signs in through the native POST /api/auth/login with web_session=true instead, which answers this login's members (without refresh_token) and keeps the refresh token in an HttpOnly cookie; that login is recorded with client streamix-web/<server version> and otherwise behaves as an SXAPI password login. streamix_server#394 (unit 4a): with two-step verification on, that sign-in first answers a challenge (native POST /api/auth/login/second-factor completes it). While the role policy requires two-step verification for the account and it has none yet, the SXAPI login of its Web session is 401 on every SXAPI request until the setup is confirmed on the native side; SXAPI password logins (players) are never affected. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. Device/client/User-Agent labels are retained on this verified login or preparation. Labels follow session_history_retention_days; no automatic replacement of previous logins. streamix_server#395: 403 ip_restricted when the front IP rules refuse the client address; checked before anything else (no password, code or token is looked at, nothing is counted). A refused sign-in writes login record ip_blocked (once a minute per address).",
+        "description": "Uses the shared password verifier, current account check and revocable signed login token. ECAL and service credentials are not accepted here. Login failure limits shared by every password login (#394/#395/#717). With a known client address, in this order: per address 100 failures per 15 minutes across all accounts; per account and address 30 failures per 5 minutes; per account from all addresses together 300 failures per window, from which an address that has logged in to that account before is exempt. An attempt stops at the first limit it is over and is not counted in the later ones. When the client address is unknown one counter per account applies, 30 failures per 5 minutes. IPv4 counts per address, IPv6 per /64. The site settings login_rate_limit_max (3-1000) and login_rate_limit_window_secs (60-86400) set the 30 and the 5 minutes; a login_rate_limit_max above 300 raises the 300 too. Successes and storage/verifier outages are not counted. Unknown names, wrong passwords, disabled accounts and closed entries answer and count alike. Every attempt writes a login record (migration 348); the client address comes from the server [network] rule (X-Real-IP only from a trusted proxy, never X-Forwarded-For). A limit refusal returns429 before the password is checked. Player password logins never ask for a second step, also with two-step verification on. streamix_server#265: also returns expires_at and a rotating refresh_token (stx_sxls_) for POST /sessions/refresh, so a client renews its login instead of asking for the password again. streamix_server#297: the Web client signs in through the native POST /api/auth/login with web_session=true instead, which answers this login's members (without refresh_token) and keeps the refresh token in an HttpOnly cookie; that login is recorded with client streamix-web/<server version> and otherwise behaves as an SXAPI password login. streamix_server#394 (unit 4a): with two-step verification on, that sign-in first answers a challenge (native POST /api/auth/login/second-factor completes it). While the role policy requires two-step verification for the account and it has none yet, the SXAPI login of its Web session is 401 on every SXAPI request until the setup is confirmed on the native side; SXAPI password logins (players) are never affected. #426: the object carries display_name and avatar ({tag, updated_at} or null); show display_name instead of username when it is not null. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. Device/client/User-Agent labels are retained on this verified login or preparation. Labels follow session_history_retention_days; no automatic replacement of previous logins. streamix_server#395: 403 ip_restricted when the front IP rules refuse the client address; checked before anything else (no password, code or token is looked at, nothing is counted). A refused sign-in writes login record ip_blocked (once a minute per address).",
         "tags": [
           "SXAPI v1"
         ],
@@ -381,7 +381,7 @@
       "get": {
         "operationId": "sxapi_current_user_get",
         "summary": "Current account",
-        "description": "Returns current account identity and selected library IDs after a fresh permission read. #432: with an all_libraries policy the selected libraries are every active public library that exists at the time of the request. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Returns current account identity and selected library IDs after a fresh permission read. #432: with an all_libraries policy the selected libraries are every active public library that exists at the time of the request. #426: the object carries display_name and avatar ({tag, updated_at} or null); show display_name instead of username when it is not null. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -4149,7 +4149,7 @@
       "put": {
         "operationId": "sxapi_put_progress_put",
         "summary": "Report exact session progress",
-        "description": "Only the original SXAPI login can report to its active, unexpired session. Rechecks current account/UHDAdmin, library/domain, exact media/episode/version/path/revision and source eligibility. Positive per-session sequence; same sequence plus identical position/completed/paused/audio_track_index/subtitle_track_index returns the original ack; a changed or lower sequence returns 409 progress_conflict. Gaps and backwards seeks with a newer sequence are allowed. Different sessions serialize item writes; last committed report supplies resume. completed defaults false; true marks watched once per false-to-true transition and clears stored resume, while the ack retains the submitted position. Report final progress before DELETE. These client reports do not authorize bytes or prove playback. Writes do not require Nimbus enabled or a bandwidth quota; prepare and streams retain their playback gates. #705: A completed report of a multi-episode file marks every episode it holds as played; the position is stored once, on the first. #210: for a session that plays a local extra or trailer the report is checked and acknowledged as usual, but the work's resume point and played state are not written. In explicit private mode the current original JWT fingerprint must match the immutable private parent binding. Ending a bound parent cannot be reversed to revive issued capabilities. streamix_server#280: for a session of a local extra or trailer, or of an administrator intro work, the report is checked and acknowledged (state_revision is the unchanged item state) and nothing is recorded: no work state, no progress row, so no history entry, watch event, usage count or statistic, and no sequence conflict. streamix_server#408: the optional members played_ms and rate describe the playback itself and feed GET /users/me/viewing-stats; send them only when features.viewing_stats_reports is true (a server without it refuses unknown members with 400; while a server is being upgraded a session may still live on the previous version, so on a 400 send the report again without them). They are stored with a report that is recorded and are not part of the sequence comparison: a repeated sequence with the same position and completed returns the original ack whatever these members say and stores nothing. A report without them changes nothing about them. A pre-roll or extra session records none of them. #487 S2: a report with a position above zero (completed false) also ends hide_from_resume of the item, the same rule as ECAL progress reports; a completion alone keeps the hide. A report with a position above zero or a completion also ends a next-up hide of the episode's series. #487 S5: for a session the account deleted from its history (itself, or its work or episode after it started) the report updates the work state and answers as usual, but no history row is written again; the last applied report of the session decides a replay (same sequence and values: 200) or a lower or changed sequence (409 progress_conflict). The answer lists commands: remote-control commands waiting for this login (the main delivery path; see GET .../commands). A remotely stopped session answers 409 session_ended with error.reason. #290 G15: paused, audio_track_index and subtitle_track_index (each optional) are kept with the last report and shown in GET /users/me/streams and the administrator session observations. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #175: a preload request (User-Agent Streamix-Preload, or Sec-Purpose prefetch without Streamix-Play) is refused with 409 prefetch_not_recorded before any write: no progress, resume point, played state, history or playback statistic. #347: moves no video bytes, so a used-up monthly quota does not refuse it; the policy must still be valid. Server-assigned item ownership orders playback reports across sessions. Superseded or unbound legacy reports retain diagnostic audit without overwriting a newer session or an explicit manual played/position edit. Authorized backward seeks remain valid; client timestamps and the maximum position do not decide ownership. This does not relax current account, credential, resource, source, revocation or quota checks. Wire fields and authentication are unchanged.",
+        "description": "Only the original SXAPI login can report to its active, unexpired session. Rechecks current account/UHDAdmin, library/domain, exact media/episode/version/path/revision and source eligibility. Positive per-session sequence; same sequence plus identical position/completed/paused/audio_track_index/subtitle_track_index returns the original ack; a changed or lower sequence returns 409 progress_conflict. Gaps and backwards seeks with a newer sequence are allowed. Different sessions serialize item writes; last committed report supplies resume. A newer sequence at the position this session last reported, neither of the two completed (a paused player), records the session only: the item keeps its last played time and state_revision. completed defaults false; true marks watched once per false-to-true transition and clears stored resume, while the ack retains the submitted position. Report final progress before DELETE. These client reports do not authorize bytes or prove playback. Writes do not require Nimbus enabled or a bandwidth quota; prepare and streams retain their playback gates. #705: A completed report of a multi-episode file marks every episode it holds as played; the position is stored once, on the first. #210: for a session that plays a local extra or trailer the report is checked and acknowledged as usual, but the work's resume point and played state are not written. In explicit private mode the current original JWT fingerprint must match the immutable private parent binding. Ending a bound parent cannot be reversed to revive issued capabilities. streamix_server#280: for a session of a local extra or trailer, or of an administrator intro work, the report is checked and acknowledged (state_revision is the unchanged item state) and nothing is recorded: no work state, no progress row, so no history entry, watch event, usage count or statistic, and no sequence conflict. streamix_server#408: the optional members played_ms and rate describe the playback itself and feed GET /users/me/viewing-stats; send them only when features.viewing_stats_reports is true (a server without it refuses unknown members with 400; while a server is being upgraded a session may still live on the previous version, so on a 400 send the report again without them). They are stored with a report that is recorded and are not part of the sequence comparison: a repeated sequence with the same position and completed returns the original ack whatever these members say and stores nothing. A report without them changes nothing about them. A pre-roll or extra session records none of them. #487 S2: a report with a position above zero (completed false) also ends hide_from_resume of the item, the same rule as ECAL progress reports; a completion alone keeps the hide. A report with a position above zero or a completion also ends a next-up hide of the episode's series. #487 S5: for a session the account deleted from its history (itself, or its work or episode after it started) the report updates the work state and answers as usual, but no history row is written again; the last applied report of the session decides a replay (same sequence and values: 200) or a lower or changed sequence (409 progress_conflict). The answer lists commands: remote-control commands waiting for this login (the main delivery path; see GET .../commands). A remotely stopped session answers 409 session_ended with error.reason. #290 G15: paused, audio_track_index and subtitle_track_index (each optional) are kept with the last report and shown in GET /users/me/streams and the administrator session observations. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #175: a preload request (User-Agent Streamix-Preload, or Sec-Purpose prefetch without Streamix-Play) is refused with 409 prefetch_not_recorded before any write: no progress, resume point, played state, history or playback statistic. #347: moves no video bytes, so a used-up monthly quota does not refuse it; the policy must still be valid. Server-assigned item ownership orders playback reports across sessions. Superseded or unbound legacy reports retain diagnostic audit without overwriting a newer session or an explicit manual played/position edit. Authorized backward seeks remain valid; client timestamps and the maximum position do not decide ownership. This does not relax current account, credential, resource, source, revocation or quota checks. Wire fields and authentication are unchanged.",
         "tags": [
           "SXAPI v1"
         ],
@@ -9548,7 +9548,7 @@
       "get": {
         "operationId": "sxapi_get_account_get",
         "summary": "Read own current account profile",
-        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Actual own username/email/role/parent and creation/update timestamps, no password verifier/auth generation/token hash/login record secrets. Role observation cannot authorize other credential domains. Repeatable-read read-only snapshot contains shared current effective active/public library grants (including user disabled filtering; no library metadata or automatic adult playback), selected quota policy orderbyID and actual PersonalUsage units/UTC ledger totals. Legacy library selection remains the shared current policy/override semantics; policy here labels usage quota policy, not a promise of configured runtime restrictions. Max500 actualvisible libraries,501+409 account_library_limit rather than truncation. Bounded2MiB response and15s/5s budgets, exact current profile reread after materialization with15s query timeout, then current identity/grants rechecked. Account token binds original login/auth generation and account fields only, not mutable byte usage totals; no profile mutation. Query strings ignored and do not select another account. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Current original stx_sx_ login only, own account UUID from credential; no arbitrary target/admin/service/native/ECAL token. Persistent original login/auth generation/disabled account/UHD actual clock deadline and current grants rechecked after materialization and database waits. Private/no-store. Actual own username/email/role/parent and creation/update timestamps, no password verifier/auth generation/token hash/login record secrets. Role observation cannot authorize other credential domains. Repeatable-read read-only snapshot contains shared current effective active/public library grants (including user disabled filtering; no library metadata or automatic adult playback), selected quota policy orderbyID and actual PersonalUsage units/UTC ledger totals. Legacy library selection remains the shared current policy/override semantics; policy here labels usage quota policy, not a promise of configured runtime restrictions. Max500 actualvisible libraries,501+409 account_library_limit rather than truncation. Bounded2MiB response and15s/5s budgets, exact current profile reread after materialization with15s query timeout, then current identity/grants rechecked. Account token binds original login/auth generation and account fields only, not mutable byte usage totals; no profile mutation. Query strings ignored and do not select another account. The first SXAPI account-boundary SQL freezes the full-precision minimum original JWT/LOGIN/managed UHD deadline for this same user, LOGIN, auth generation and JWT. These own account/preference handlers consume that internal evidence; it is not recaptured from renewed rows. Real waits and final precommit checks compare the frozen cutoff with the database clock, and expiry is401 with transaction rollback. Current identity, shorter deadlines, grants, CAS and password revocation/audit remain independently enforced. A renewed fresh request receives a new cutoff; response delivery/COMMIT acknowledgement and actual client acceptance remain separate. #426: the object carries display_name and avatar ({tag, updated_at} or null); show display_name instead of username when it is not null. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -22263,7 +22263,7 @@
       "put": {
         "operationId": "sxapi_avatar_put_avatar_put",
         "summary": "Replace own avatar",
-        "description": "The caller's own avatar: the private stored image ECAL serves as the user Primary image (/Users/{Id}/Images/Primary), so an avatar set through either protocol is the one both return. A query string is 400. The body is the raw image (or its base64 text, as ECAL accepts) with Content-Type image/png or image/jpeg matching the bytes; no multipart. At most 2 MiB decoded and 4096 px or 4194304 pixels; APNG, other formats or a mismatched type 415 avatar_unsupported_type, undecodable 400 avatar_invalid_image, too large 413 avatar_too_large, decoder slots busy 429 avatar_busy. The image is decoded and re-encoded as a PNG of at most 512 px on each edge; the original bytes, file name and metadata are never stored. A failed upload keeps the previous avatar. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "The caller's own avatar: the private stored image ECAL serves as the user Primary image (/Users/{Id}/Images/Primary), so an avatar set through either protocol is the one both return. A query string is 400. The body is the raw image (or its base64 text, as ECAL accepts) with Content-Type image/png or image/jpeg matching the bytes; no multipart. At most 2 MiB decoded and 4096 px or 4194304 pixels; APNG, other formats or a mismatched type 415 avatar_unsupported_type, undecodable 400 avatar_invalid_image, too large 413 avatar_too_large, decoder slots busy 429 avatar_busy. The image is decoded and re-encoded as a PNG of at most 512 px on each edge; the original bytes, file name and metadata are never stored. A failed upload keeps the previous avatar. #426: a change is audited as user.avatar.update (replaced) or user.avatar.delete (cleared): who (user_id, username), whose (entity_id; details.account is that username), when, and details.image_tag (the new or the removed image) and details.via (sxapi, native or ecal). The image itself is never in the audit. It bumps the account's administration revision. DELETE is \"restore the default avatar\"; removing none audits nothing. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -22397,7 +22397,7 @@
       "delete": {
         "operationId": "sxapi_avatar_delete_avatar_delete",
         "summary": "Remove own avatar",
-        "description": "The caller's own avatar: the private stored image ECAL serves as the user Primary image (/Users/{Id}/Images/Primary), so an avatar set through either protocol is the one both return. A query string is 400. Removing an absent avatar also returns 204. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "The caller's own avatar: the private stored image ECAL serves as the user Primary image (/Users/{Id}/Images/Primary), so an avatar set through either protocol is the one both return. A query string is 400. Removing an absent avatar also returns 204. #426: a change is audited as user.avatar.update (replaced) or user.avatar.delete (cleared): who (user_id, username), whose (entity_id; details.account is that username), when, and details.image_tag (the new or the removed image) and details.via (sxapi, native or ecal). The image itself is never in the audit. It bumps the account's administration revision. DELETE is \"restore the default avatar\"; removing none audits nothing. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -29227,6 +29227,151 @@
         }
       ]
     },
+    "/users/me/profile": {
+      "patch": {
+        "operationId": "sxapi_patch_profile_patch",
+        "summary": "Set or clear own display name",
+        "description": "#426 (features.profile_editing). Current stx_sx_ login, the account's own profile only. Sets the display name, or clears it with null or \"\" (the username is shown again). 1-32 characters (Unicode code points after NFC normalization and trimming; a combined emoji counts several). Refused: line breaks and other control characters, zero-width space, word joiner and the other invisible format marks, byte-order mark, direction controls, soft hyphen, combining grapheme joiner and the Hangul / halfwidth fillers; zero-width joiner and non-joiner, variation selectors and tag characters (emoji sequences) are allowed, but a name of only those, spaces or the braille blank counts as empty. Display names may repeat, but never equal another account's username, compared after NFKC, without invisible (default-ignorable) characters and ignoring case, so fullwidth letters or a hidden joiner do not make a different name; look-alike letters of other scripts are not folded. Equal to the own username is allowed. Refused: 400 display_name_invalid with error.reason empty (spaces only), too_long or forbidden_characters; 409 display_name_taken when it equals another account's username (checked by the database under a lock shared with renames, so a concurrent rename and display-name change cannot both succeed). An unchanged name writes nothing; a change is audited (user.display_name.update). The avatar keeps its own endpoints. The change bumps the account's administration revision, so a catalog read of the same account running at that moment may answer 409 authorization_changed once. A 409 display_name_taken tells that some account has that username. Body at most 4 KiB; a query string is 400. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/profile.rs",
+          "handler": "patch_profile"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatch"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/playback/external-links": {
       "post": {
         "operationId": "sxapi_issue_external_link_post",
@@ -32892,7 +33037,7 @@
       "post": {
         "operationId": "sxapi_avatar_delete_avatar_delete_post",
         "summary": "Remove own avatar (POST form)",
-        "description": "Equivalent POST form of DELETE /users/me/avatar for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. The caller's own avatar: the private stored image ECAL serves as the user Primary image (/Users/{Id}/Images/Primary), so an avatar set through either protocol is the one both return. A query string is 400. Removing an absent avatar also returns 204. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Equivalent POST form of DELETE /users/me/avatar for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. The caller's own avatar: the private stored image ECAL serves as the user Primary image (/Users/{Id}/Images/Primary), so an avatar set through either protocol is the one both return. A query string is 400. Removing an absent avatar also returns 204. #426: a change is audited as user.avatar.update (replaced) or user.avatar.delete (cleared): who (user_id, username), whose (entity_id; details.account is that username), when, and details.image_tag (the new or the removed image) and details.via (sxapi, native or ecal). The image itself is never in the audit. It bumps the account's administration revision. DELETE is \"restore the default avatar\"; removing none audits nothing. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -34154,6 +34299,7 @@
               "integrations_uhdadmin",
               "playback_endpoints",
               "integrations_account_changes",
+              "integrations_history_deletions",
               "administration_processing_observations",
               "administration_processing_queue_commands",
               "administration_processing_inventory",
@@ -34249,6 +34395,7 @@
               "viewing_stats",
               "viewing_stats_reports",
               "device_links",
+              "profile_editing",
               "external_links",
               "external_link_network",
               "next_up_hide",
@@ -34445,6 +34592,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "#585 tenant account change feed (accounts/changes, accounts/changes/head) and full account list (GET accounts)."
+              },
+              "integrations_history_deletions": {
+                "type": "boolean",
+                "const": true,
+                "description": "#663: accounts/changes also reports playbacks an account deleted for good (type history_deleted), to credentials that hold service.history.read. Absent: this server does not report them."
               },
               "administration_processing_observations": {
                 "type": "boolean",
@@ -34898,6 +35050,11 @@
                 "const": true,
                 "description": "POST /device-links and its token, renew, lookup, approve and deny operations (streamix_server#303)."
               },
+              "profile_editing": {
+                "type": "boolean",
+                "const": true,
+                "description": "PATCH /users/me/profile and display_name / avatar on the user, account and administration user objects; administrators reset the display name and reset or replace the avatar (#426)."
+              },
               "external_links": {
                 "type": "boolean",
                 "description": "/playback/external-links, GET|HEAD /external/{ticket}/{file_name} and its sidecar route /external/{ticket}/subtitles/{subtitle_id}/{file_name} can serve bytes (#298): true when the playback proxy is on and Nimbus private mode is off; false where issuing would be 409 external_links_unavailable or reading 503 source_unavailable. Whether this account may issue links is GET /playback/external-links permission."
@@ -35057,6 +35214,7 @@
               "versions_page_size_max",
               "technical_tracks_max",
               "catalog_response_bytes_max",
+              "history_deletions_retention_days",
               "account_changes_page_size_max",
               "account_changes_retention_days",
               "account_tombstones_retention_days",
@@ -35179,6 +35337,11 @@
               "catalog_response_bytes_max": {
                 "type": "integer",
                 "const": 2097152
+              },
+              "history_deletions_retention_days": {
+                "type": "integer",
+                "const": 180,
+                "description": "Days history_deleted events are kept (#663)."
               },
               "account_changes_page_size_max": {
                 "type": "integer",
@@ -36876,10 +37039,13 @@
               "reason": {
                 "type": "string",
                 "enum": [
+                  "empty",
+                  "too_long",
+                  "forbidden_characters",
                   "stopped_by_admin",
                   "stopped_by_owner"
                 ],
-                "description": "409 session_ended only: the session was stopped remotely by an administrator or by the account itself. Absent when it ended otherwise."
+                "description": "Which cause, where one code has several; absent otherwise. 400 display_name_invalid (#426): empty (nothing visible), too_long or forbidden_characters. 409 session_ended: stopped_by_admin or stopped_by_owner when the session was stopped remotely by an administrator or by the account itself, absent when it ended otherwise."
               },
               "details": {
                 "type": "object",
@@ -40445,7 +40611,9 @@
           "role",
           "parent_id",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "display_name",
+          "avatar"
         ],
         "properties": {
           "id": {
@@ -40480,6 +40648,29 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "description": "#426: the name to show instead of username, or null (show the username). 1-32 characters (Unicode code points after NFC normalization and trimming; a combined emoji counts several). Refused: line breaks and other control characters, zero-width space, word joiner and the other invisible format marks, byte-order mark, direction controls, soft hyphen, combining grapheme joiner and the Hangul / halfwidth fillers; zero-width joiner and non-joiner, variation selectors and tag characters (emoji sequences) are allowed, but a name of only those, spaces or the braille blank counts as empty. Display names may repeat, but never equal another account's username, compared after NFKC, without invisible (default-ignorable) characters and ignoring case, so fullwidth letters or a hidden joiner do not make a different name; look-alike letters of other scripts are not folded. Equal to the own username is allowed. Emby-compatible clients keep showing the username."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileAvatar"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -44759,6 +44950,81 @@
             "$ref": "#/components/schemas/PrerollAccountSettings"
           }
         }
+      },
+      "Profile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "avatar"
+        ],
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "description": "#426: the name to show instead of username, or null (show the username). 1-32 characters (Unicode code points after NFC normalization and trimming; a combined emoji counts several). Refused: line breaks and other control characters, zero-width space, word joiner and the other invisible format marks, byte-order mark, direction controls, soft hyphen, combining grapheme joiner and the Hangul / halfwidth fillers; zero-width joiner and non-joiner, variation selectors and tag characters (emoji sequences) are allowed, but a name of only those, spaces or the braille blank counts as empty. Display names may repeat, but never equal another account's username, compared after NFKC, without invisible (default-ignorable) characters and ignoring case, so fullwidth letters or a hidden joiner do not make a different name; look-alike letters of other scripts are not folded. Equal to the own username is allowed. Emby-compatible clients keep showing the username."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileAvatar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "#426: the account's display name and avatar reference."
+      },
+      "ProfileAvatar": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "updated_at"
+        ],
+        "properties": {
+          "tag": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The avatar image tag: the ETag of its PNG."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "#426: the account's own avatar; the image is GET /users/me/avatar (administrators: GET /admin/users/{id}/avatar). Null without one: the client draws the default (the first character of the display name, else of the username)."
+      },
+      "ProfilePatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name"
+        ],
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "The new display name; null or \"\" clears it. 1-32 characters (Unicode code points after NFC normalization and trimming; a combined emoji counts several). Refused: line breaks and other control characters, zero-width space, word joiner and the other invisible format marks, byte-order mark, direction controls, soft hyphen, combining grapheme joiner and the Hangul / halfwidth fillers; zero-width joiner and non-joiner, variation selectors and tag characters (emoji sequences) are allowed, but a name of only those, spaces or the braille blank counts as empty. Display names may repeat, but never equal another account's username, compared after NFKC, without invisible (default-ignorable) characters and ignoring case, so fullwidth letters or a hidden joiner do not make a different name; look-alike letters of other scripts are not folded. Equal to the own username is allowed."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "#426: body of PATCH /users/me/profile; display_name is required (it may be null)."
       },
       "ProgressAck": {
         "type": "object",
@@ -49300,7 +49566,9 @@
         "required": [
           "id",
           "username",
-          "library_ids"
+          "library_ids",
+          "display_name",
+          "avatar"
         ],
         "properties": {
           "id": {
@@ -49316,6 +49584,29 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "description": "#426: the name to show instead of username, or null (show the username). 1-32 characters (Unicode code points after NFC normalization and trimming; a combined emoji counts several). Refused: line breaks and other control characters, zero-width space, word joiner and the other invisible format marks, byte-order mark, direction controls, soft hyphen, combining grapheme joiner and the Hangul / halfwidth fillers; zero-width joiner and non-joiner, variation selectors and tag characters (emoji sequences) are allowed, but a name of only those, spaces or the braille blank counts as empty. Display names may repeat, but never equal another account's username, compared after NFKC, without invisible (default-ignorable) characters and ignoring case, so fullwidth letters or a hidden joiner do not make a different name; look-alike letters of other scripts are not folded. Equal to the own username is allowed. Emby-compatible clients keep showing the username."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileAvatar"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

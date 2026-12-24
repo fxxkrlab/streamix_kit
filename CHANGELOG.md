@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.0-rc.17 — 2026-12-24
+
+- Build 20261224.002 把播放器子集改绑到服务器 master 提交 `2304ad7f7595da8ea83d72517aab098146c22081`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33，所以要看能力标志，不要看版本号。完整规范只用来核对，不公开。相对上次绑定的 `22cd840ab8610463715c76099dbe65b8ada074b1`（Build 20261224.001），播放器子集从 168 个操作增加到 169 个，没有删除操作、结构或字段：
+  - 昵称和头像（`features.profile_editing`）：新操作 `PATCH /users/me/profile` 改自己的昵称，传 null 或空字符串就清掉。`User`、`OwnAccount` 新增必有的 `display_name` 和 `avatar`（都可为 null），更早的服务器不返回，解码时要允许缺少。`display_name` 不为 null 时显示它，否则显示用户名；登录仍用用户名。
+  - 错误：新增 400 `display_name_invalid`，`error.reason` 是 `empty`、`too_long` 或 `forbidden_characters`；新增 409 `display_name_taken`，昵称和别人的用户名相同。
+  - 暂停时的进度上报：同一个会话里位置没变、两次都没有标 `completed` 的上报只更新会话，不改作品的最近播放时间和 `state_revision`，所以暂停着没关的片子不会一直排在「继续观看」最前面。请求和响应的结构不变，播放器照常上报。
+  - `features.integrations_history_deletions` 和 `limits.history_deletions_retention_days` 是给服务对接用的，播放器不用管。
+- 已知问题，原样照抄：`GET /media/counts` 和 `GET /media/ids` 的参数表仍然漏了 `network_ids`、`networks`、`company_ids`、`companies`，服务器实际接受。
+- `spec/OPERATIONS.json` 新增 1 个操作；`User` 的哈希变了。
+- SDK 版本 0.1.0-rc.16 → 0.1.0-rc.17：源码和 Cargo 依赖声明都不变。`display_name` 和 `avatar` 留在 `User.extra`，改昵称用 HTTP 调用。
+- 文档：`docs/authentication.md` 新增「Display name and avatar」一节；`docs/playback.md` 写明暂停时怎么上报；另改 `docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.17`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.16 — 2026-12-24
 
 - Build 20261224.001 把播放器子集改绑到服务器提交 `22cd840ab8610463715c76099dbe65b8ada074b1`，也就是服务器 0.9.0-rc.33 的发布候选；规范的 `info.version` 是 0.9.0-rc.33。新能力看能力标志，不要看版本号。完整规范只用来核对，不公开。相对上次绑定的 `05509636ab918530e9327117a73956dd7c324c7e`（Build 20261223.001），播放器子集从 159 个操作增加到 168 个，没有删除操作：

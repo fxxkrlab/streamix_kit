@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.22 — 2026-12-25
+
+- Build 20261225.004 把播放器子集改绑到服务器 master 提交 `82d1773421f824e8cbee6e37d9baf6d99c8ff096`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `029f59c467270ffd4bc2fdc859fc35d534a89255`（Build 20261225.003），播放器子集从 178 个操作增加到 179 个，没有删除操作、结构或字段，原有的默认值不变：
+  - 离线播放补报（`features.play_records_progress`）：`POST /users/me/play-records` 除了计入观看统计，还更新续播位置和已看状态。服务器按 `ended_at` 排先后，和什么时候补报无关；回包多一个 `states_updated`。没有这个标志的服务器照旧只计入统计，也不回这个字段。
+  - 按月读观看统计（`features.viewing_stats_months`）：新接口 `GET /users/me/viewing-stats/months`，超出保留期的月份也有。
+  - 当前用户的 `library_ids` 不再包含策略禁止的媒体库。
+- 新增的必有能力项：`features.play_records_progress`、`features.viewing_stats_months`。
+- SDK 版本 0.1.0-rc.21 → 0.1.0-rc.22：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 不调用上面两个接口。
+- 文档：`docs/playback.md` 补上按月统计和离线补报的规则，`docs/downloads.md`、`docs/browsing.md` 各改一句；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；工具本身没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.22`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.21 — 2026-12-25
 
 - Build 20261225.003 把播放器子集改绑到服务器 master 提交 `029f59c467270ffd4bc2fdc859fc35d534a89255`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `bf6da300fa92f602182c98ed1927600dca09a470`（Build 20261225.002），播放器子集从 170 个操作增加到 178 个，没有删除操作、结构或字段，原有的默认值不变：

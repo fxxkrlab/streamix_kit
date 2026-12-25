@@ -10,7 +10,7 @@
   - `error.reason` 新增 `no_provider`、`no_provider_for_media`、`media_unclassified`、`attempts_exhausted`、`expired`。
   - 流量包的 `remaining_bytes` 写明最多显示 2^53 − 1；收窄条件的筛选计数同时要算的太多时，会回 503 并带 `Retry-After`。
 - 新增的必有能力项：`features.subtitle_search` 和顶层的 `subtitle_search` 对象，以及和播放器无关的 `features.administration_condition_groups`。规范写明 `features` 里只放布尔值。
-- SDK 版本 0.1.0-rc.20 → 0.1.0-rc.21：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 还不调用新的字幕接口。
+- SDK 版本 0.1.0-rc.20 → 0.1.0-rc.21：只换版本号，并在一项测试核对的 `error.reason` 清单里加上新的五个值；公开的类型和 Cargo 依赖声明不变，SDK 还不调用新的字幕接口。
 - 文档：`docs/subtitles.md` 新增一节，写列表、上传、搜索、下载、验证码、删除和限制；另改 `docs/browsing.md`、`docs/playback.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
 - 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入。`tools/contract.py` 允许的播放器路径加了 `subtitle-downloads`，对应的检查测试也加了一条。`spec/SOURCE.json` 的扩展字段保留并更新。
 - 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.21`，以仓库的标签列表为准。

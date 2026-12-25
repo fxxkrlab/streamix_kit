@@ -5355,7 +5355,7 @@
       "get": {
         "operationId": "sxapi_inventory_get",
         "summary": "Exact external text inventory",
-        "description": "Current client library/domain authentication, exact media/episode/version and enabled source binding. Unknown non-episode media type follows the existing file-playback contract; TV requires exact episode_id. Same-source same-folder srt/vtt/ass/ssa files associated by the rule shared with ECAL (#172), in order: name, the subtitle stem starts with the video stem (case-insensitive); episode, otherwise in a folder of several videos (mkv/mp4/avi/ts/m4v) the same season and episode token (S01E05, any case) whatever the release group, so several versions of one episode all list it; folder, otherwise the only video of its folder lists every subtitle. A movie among several videos matches by name only. Each item reports match and other_version (an episode match named after another video of the folder, i.e. that version own subtitle). capabilities.features.subtitle_match marks this support. Labels: split on dots, empty segments skipped (Film..zh-cn.srt: label zh-cn); non-ASCII segments stay in suffix_text only (Film.zh-cn.中英.ass: label zh-cn, suffix_text zh-cn.中英). Excluded: path separators, control characters or NUL in the name; long suffixes are listed with oversized segments left out of the label. The same rule produces Version.external_subtitle_count and ECAL MediaStreams. Duplicate video stems return 409 subtitle_ambiguous; over 1024 siblings or 128 matches returns 409 subtitle_inventory_limit, never truncation. Missing folder yields empty data. Known nonpositive files, text files over 16 MiB, graphic files over 256 MiB (#765) and invalid Drive IDs are omitted. Opaque HMAC identities include observed content revisions and metadata; no filename, internal path or Drive ID is returned. Language is null and embedded_status unknown; embedded export, conversion, burn-in, binary pairs and charset conversion are unimplemented. Inventory does not require a running proxy; delivery does. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Current client library/domain authentication, exact media/episode/version and enabled source binding. Unknown non-episode media type follows the existing file-playback contract; TV requires exact episode_id. Same-source same-folder srt/vtt/ass/ssa files associated by the rule shared with ECAL (#172), in order: name, the subtitle stem starts with the video stem (case-insensitive); episode, otherwise in a folder of several videos (mkv/mp4/avi/ts/m4v) the same season and episode token (S01E05, any case) whatever the release group, so several versions of one episode all list it; folder, otherwise the only video of its folder lists every subtitle. A movie among several videos matches by name only. Each item reports match and other_version (an episode match named after another video of the folder, i.e. that version own subtitle). capabilities.features.subtitle_match marks this support. Labels: split on dots, empty segments skipped (Film..zh-cn.srt: label zh-cn); non-ASCII segments stay in suffix_text only (Film.zh-cn.中英.ass: label zh-cn, suffix_text zh-cn.中英). Excluded: path separators, control characters or NUL in the name; long suffixes are listed with oversized segments left out of the label. The same rule produces Version.external_subtitle_count and ECAL MediaStreams. Duplicate video stems return 409 subtitle_ambiguous; over 1024 siblings or 128 matches returns 409 subtitle_inventory_limit, never truncation. Missing folder yields empty data. Known nonpositive files, text files over 16 MiB, graphic files over 256 MiB (#765) and invalid Drive IDs are omitted. Opaque HMAC identities include observed content revisions and metadata; no filename, internal path or Drive ID is returned. Language is null and embedded_status unknown; embedded export, conversion, burn-in, binary pairs and charset conversion are unimplemented. Inventory does not require a running proxy; delivery does. With include_stored=true (#547) the stored subtitles of the version follow the drive files: match stored, format srt/ass/ssa/vtt, delivery external_original_utf8 (stored as UTF-8 without a byte-order mark). A stored subtitle is listed whether or not the drive folder can be read; a 409 of the drive association still fails the whole listing. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -5516,6 +5516,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "include_stored",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "#547: also list the subtitles the server stores for this version, and add origin, provider, name, hearing_impaired, forced, machine_translated, added_by_me, added_by, created_at, revision_changed and deletable to every item. Without it the response is exactly the drive inventory. Send it only when capabilities.features.subtitle_search is true."
           },
           {
             "name": "If-None-Match",
@@ -5748,7 +5758,7 @@
       "get": {
         "operationId": "sxapi_read_get",
         "summary": "Read exact original subtitle",
-        "description": "Requires both original SXAPI Bearer and X-SXAPI-Subtitle-Ticket. Shared-Redis lookup with2s budget returns401 for missing/expired/foreign binding and503 for unavailable or inconsistent storage. Requires the same shared Redis/logical server ID/auth secret across application instances; no process cache or sticky routing. Rechecks original login, active session, current grants/profile/playback policy, exact video path/revision and matched subtitle metadata; checks the session again after metadata row-lock waits. Four process delivery slots, queue5s, total fetch30s, maximum16MiB of text (#765). Requests a bounded range from fixed Google API, validates a 206 as a complete representation and enforces observed length; buffers complete UTF-8 text and checks format markers before response. No charset/format conversion. Reauthorizes each upstream chunk and every2s during stalls, after fetch and before each16KiB output chunk; past the first 2MiB of a file once per 128KiB read or written (#765). Failure after headers ends the body. HEAD fetches/validates but has no body. Range/conditionals ignored; successful full200 only, no redirects or exposed paths. Does not use Nimbus cache/prefetch, reserve video leases or charge video bytes. A known source/text binding change returns409 subtitle_changed. Header ticket alone, later login, stream ticket and native/ECAL credentials cannot authorize this operation. In explicit remote or invalid private mode this legacy byte route returns503 and never accesses the old provider. Use the exact private SX subtitle read_path returned by the complete issuer; no old signed/header fallback. Private HEAD is metadata-only, unlike the legacy off handler full-text fetch; the private issuer must already have complete bounded UTF-8/format evidence before URL publication. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #347: moves no video bytes, so a used-up monthly quota does not refuse it; the policy must still be valid. G7 (#290): binary subtitles (format pgs, ebu_stl, or vobsub with part=sub) are streamed unchanged instead: the stored file size (at most 256 MiB for graphic files, 16 MiB for EBU STL) is the exact Content-Length, the leading bytes must carry the format signature (PGS \"PG\", EBU STL \"STLxx.01\" at bytes 3-10, VobSub data an MPEG pack header 00 00 01 BA) before any byte is sent, the reader is rechecked on the first chunk, every upstream chunk at most every 2 s, and a short or long upstream body ends the response with an error. A VobSub .idx (the default part) is read whole like text, at most 16 MiB, and must start with its \"# VobSub index file\" signature. Every text format must be UTF-8 and carry its signature (SUBTITLES.md lists them; e.g. MicroDVD {0}{25} and MPL2 [0][25] on the first cue line, SAMI a <SAMI> element); anything else, non-UTF-8 files included, is 502.",
+        "description": "Requires both original SXAPI Bearer and X-SXAPI-Subtitle-Ticket. Shared-Redis lookup with2s budget returns401 for missing/expired/foreign binding and503 for unavailable or inconsistent storage. Requires the same shared Redis/logical server ID/auth secret across application instances; no process cache or sticky routing. Rechecks original login, active session, current grants/profile/playback policy, exact video path/revision and matched subtitle metadata; checks the session again after metadata row-lock waits. Four process delivery slots, queue5s, total fetch30s, maximum16MiB of text (#765). Requests a bounded range from fixed Google API, validates a 206 as a complete representation and enforces observed length; buffers complete UTF-8 text and checks format markers before response. No charset/format conversion. Reauthorizes each upstream chunk and every2s during stalls, after fetch and before each16KiB output chunk; past the first 2MiB of a file once per 128KiB read or written (#765). Failure after headers ends the body. HEAD fetches/validates but has no body. Range/conditionals ignored; successful full200 only, no redirects or exposed paths. Does not use Nimbus cache/prefetch, reserve video leases or charge video bytes. A known source/text binding change returns409 subtitle_changed. Header ticket alone, later login, stream ticket and native/ECAL credentials cannot authorize this operation. #547: a stored subtitle is read from the database in every mode, with the same headers, recheck before each 16 KiB chunk and no upstream fetch; after it is deleted the ticket reads 404 (a drive file that goes away reads 409 subtitle_changed). In Nimbus private mode a drive file still answers 503 here. In explicit remote or invalid private mode this legacy byte route returns503 and never accesses the old provider. Use the exact private SX subtitle read_path returned by the complete issuer; no old signed/header fallback. Private HEAD is metadata-only, unlike the legacy off handler full-text fetch; the private issuer must already have complete bounded UTF-8/format evidence before URL publication. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #347: moves no video bytes, so a used-up monthly quota does not refuse it; the policy must still be valid. G7 (#290): binary subtitles (format pgs, ebu_stl, or vobsub with part=sub) are streamed unchanged instead: the stored file size (at most 256 MiB for graphic files, 16 MiB for EBU STL) is the exact Content-Length, the leading bytes must carry the format signature (PGS \"PG\", EBU STL \"STLxx.01\" at bytes 3-10, VobSub data an MPEG pack header 00 00 01 BA) before any byte is sent, the reader is rechecked on the first chunk, every upstream chunk at most every 2 s, and a short or long upstream body ends the response with an error. A VobSub .idx (the default part) is read whole like text, at most 16 MiB, and must start with its \"# VobSub index file\" signature. Every text format must be UTF-8 and carry its signature (SUBTITLES.md lists them; e.g. MicroDVD {0}{25} and MPL2 [0][25] on the first cue line, SAMI a <SAMI> element); anything else, non-UTF-8 files included, is 502.",
         "tags": [
           "SXAPI v1"
         ],
@@ -5963,7 +5973,7 @@
       "head": {
         "operationId": "sxapi_read_head",
         "summary": "Read exact original subtitle",
-        "description": "Requires both original SXAPI Bearer and X-SXAPI-Subtitle-Ticket. Shared-Redis lookup with2s budget returns401 for missing/expired/foreign binding and503 for unavailable or inconsistent storage. Requires the same shared Redis/logical server ID/auth secret across application instances; no process cache or sticky routing. Rechecks original login, active session, current grants/profile/playback policy, exact video path/revision and matched subtitle metadata; checks the session again after metadata row-lock waits. Four process delivery slots, queue5s, total fetch30s, maximum16MiB of text (#765). Requests a bounded range from fixed Google API, validates a 206 as a complete representation and enforces observed length; buffers complete UTF-8 text and checks format markers before response. No charset/format conversion. Reauthorizes each upstream chunk and every2s during stalls, after fetch and before each16KiB output chunk; past the first 2MiB of a file once per 128KiB read or written (#765). Failure after headers ends the body. HEAD fetches/validates but has no body. Range/conditionals ignored; successful full200 only, no redirects or exposed paths. Does not use Nimbus cache/prefetch, reserve video leases or charge video bytes. A known source/text binding change returns409 subtitle_changed. Header ticket alone, later login, stream ticket and native/ECAL credentials cannot authorize this operation. In explicit remote or invalid private mode this legacy byte route returns503 and never accesses the old provider. Use the exact private SX subtitle read_path returned by the complete issuer; no old signed/header fallback. Private HEAD is metadata-only, unlike the legacy off handler full-text fetch; the private issuer must already have complete bounded UTF-8/format evidence before URL publication. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #347: moves no video bytes, so a used-up monthly quota does not refuse it; the policy must still be valid. G7 (#290): binary subtitles (format pgs, ebu_stl, or vobsub with part=sub) are streamed unchanged instead: the stored file size (at most 256 MiB for graphic files, 16 MiB for EBU STL) is the exact Content-Length, the leading bytes must carry the format signature (PGS \"PG\", EBU STL \"STLxx.01\" at bytes 3-10, VobSub data an MPEG pack header 00 00 01 BA) before any byte is sent, the reader is rechecked on the first chunk, every upstream chunk at most every 2 s, and a short or long upstream body ends the response with an error. A VobSub .idx (the default part) is read whole like text, at most 16 MiB, and must start with its \"# VobSub index file\" signature. Every text format must be UTF-8 and carry its signature (SUBTITLES.md lists them; e.g. MicroDVD {0}{25} and MPL2 [0][25] on the first cue line, SAMI a <SAMI> element); anything else, non-UTF-8 files included, is 502.",
+        "description": "Requires both original SXAPI Bearer and X-SXAPI-Subtitle-Ticket. Shared-Redis lookup with2s budget returns401 for missing/expired/foreign binding and503 for unavailable or inconsistent storage. Requires the same shared Redis/logical server ID/auth secret across application instances; no process cache or sticky routing. Rechecks original login, active session, current grants/profile/playback policy, exact video path/revision and matched subtitle metadata; checks the session again after metadata row-lock waits. Four process delivery slots, queue5s, total fetch30s, maximum16MiB of text (#765). Requests a bounded range from fixed Google API, validates a 206 as a complete representation and enforces observed length; buffers complete UTF-8 text and checks format markers before response. No charset/format conversion. Reauthorizes each upstream chunk and every2s during stalls, after fetch and before each16KiB output chunk; past the first 2MiB of a file once per 128KiB read or written (#765). Failure after headers ends the body. HEAD fetches/validates but has no body. Range/conditionals ignored; successful full200 only, no redirects or exposed paths. Does not use Nimbus cache/prefetch, reserve video leases or charge video bytes. A known source/text binding change returns409 subtitle_changed. Header ticket alone, later login, stream ticket and native/ECAL credentials cannot authorize this operation. #547: a stored subtitle is read from the database in every mode, with the same headers, recheck before each 16 KiB chunk and no upstream fetch; after it is deleted the ticket reads 404 (a drive file that goes away reads 409 subtitle_changed). In Nimbus private mode a drive file still answers 503 here. In explicit remote or invalid private mode this legacy byte route returns503 and never accesses the old provider. Use the exact private SX subtitle read_path returned by the complete issuer; no old signed/header fallback. Private HEAD is metadata-only, unlike the legacy off handler full-text fetch; the private issuer must already have complete bounded UTF-8/format evidence before URL publication. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #347: moves no video bytes, so a used-up monthly quota does not refuse it; the policy must still be valid. G7 (#290): binary subtitles (format pgs, ebu_stl, or vobsub with part=sub) are streamed unchanged instead: the stored file size (at most 256 MiB for graphic files, 16 MiB for EBU STL) is the exact Content-Length, the leading bytes must carry the format signature (PGS \"PG\", EBU STL \"STLxx.01\" at bytes 3-10, VobSub data an MPEG pack header 00 00 01 BA) before any byte is sent, the reader is rechecked on the first chunk, every upstream chunk at most every 2 s, and a short or long upstream body ends the response with an error. A VobSub .idx (the default part) is read whole like text, at most 16 MiB, and must start with its \"# VobSub index file\" signature. Every text format must be UTF-8 and carry its signature (SUBTITLES.md lists them; e.g. MicroDVD {0}{25} and MPL2 [0][25] on the first cue line, SAMI a <SAMI> element); anything else, non-UTF-8 files included, is 502.",
         "tags": [
           "SXAPI v1"
         ],
@@ -10675,6 +10685,2220 @@
         }
       ]
     },
+    "/media/{id}/subtitles/uploads": {
+      "post": {
+        "operationId": "sxapi_upload_post",
+        "summary": "Upload a subtitle for a version",
+        "description": "#547. Stores one subtitle file for the version; everyone who can see the version can list and use it. Needs the current login, the item visible to the account, and permission: administrators, or the account policy subtitle_download_enabled (on by default; an account without a policy counts as on), otherwise 403 subtitle_permission_denied. Text form fields are at most 256 bytes, each field at most once, unknown fields 400. Limits: 20 stored subtitles per version and 1 GiB on the server (507 subtitle_storage_full with scope version or server); 20 uploads per account per UTC day (429 subtitle_quota_exhausted with scope user, limit uploads_per_day, used, quota, resets_at and resets_in). The same text already stored for the version answers 200 with that item and uses no quota; a new one answers 201. Deleting a subtitle does not give the upload back. The file may be a zip or 7z archive (recognised by leading bytes, then extension), read in memory: zip entries stored or deflated, 7z entries LZMA or LZMA2, at most 1000 entries, a 7z declaring at most 64 MiB in all; an encrypted or damaged archive, another method, and rar, gzip, tar, bzip2 or xz are 415 subtitle_archive_unsupported (archive_formats). Entries with a subtitle extension count; none is 415 subtitle_format_unsupported, one is taken, several answer 300 subtitle_candidate_required with candidates [{name, format, byte_len}] and the client sends the same file again with candidate; the server keeps nothing between the two. The taken entry is at most 2 MiB (413). Text is UTF-8, UTF-16 with a byte-order mark, or a legacy encoding (GBK, Big5, Shift_JIS, EUC-KR, Windows-125x ...) detected by chardetng and stored as UTF-8; a guess that leaves a malformed byte is 422 subtitle_encoding_unknown. An unknown format or text that does not look like its format is 415 subtitle_format_unsupported (formats). The size is checked while the request is read; everything else about the file only after the login, the item and the permission, so 401, 403 and 404 come before 300, 415 and 422. Two files are unpacked at a time on the server, uploads and site downloads together; an upload that gets no turn within 5 seconds is 503 service_unavailable with Retry-After, and nothing is stored or counted. The response is the inventory item with every include_stored field. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/stored.rs",
+          "handler": "upload"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "format",
+                    "language",
+                    "label",
+                    "suffix_text",
+                    "match",
+                    "other_version",
+                    "delivery",
+                    "origin",
+                    "provider",
+                    "name",
+                    "hearing_impaired",
+                    "forced",
+                    "machine_translated",
+                    "added_by_me",
+                    "added_by",
+                    "created_at",
+                    "revision_changed",
+                    "deletable"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID. A stored subtitle id is bound to the media, episode, version and stored row."
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "srt",
+                        "vtt",
+                        "ass",
+                        "ssa"
+                      ]
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                          "description": "BCP 47 tag of a stored subtitle: given at upload, or worked out from file-name tags (chs, cht, zh-cn, 简, 繁, eng, jpn, kor ...) and then the text (kana, Hangul, Simplified or Traditional characters); null when unclear. Always null for drive sidecar files: no language is guessed from their names."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 128,
+                          "pattern": "^[a-z0-9_-]{1,32}(\\.[a-z0-9_-]{1,32})*$",
+                          "description": "Lowercase ASCII segments (letters, digits, _ and -, 1-32 bytes each, at most 128 bytes in all) of the labelled part of the subtitle stem joined by a dot, e.g. zh-cn or en.forced: after the video stem for match=name, after the season/episode token for match=episode, the whole stem for match=folder. Null when no segment is ASCII. A file-name tag handed over as is, never an inferred language."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "suffix_text": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "Display-only original suffix: Unicode NFC, control (Cc) and format (Cf) characters including bidirectional overrides removed, empty segments dropped, cut to 64 UTF-8 bytes on a character boundary; null when nothing remains. Not a language and not an identifier."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "match": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "episode",
+                        "folder",
+                        "stored"
+                      ],
+                      "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches. stored: a subtitle this server stores for the version (#547, include_stored=true only); its label and suffix_text are null."
+                    },
+                    "other_version": {
+                      "type": "boolean",
+                      "description": "true when the file is named after another video of the same folder (that version own subtitle, listed here through the episode rule): it was timed for that version and may be out of sync. false for name matches and for episode or folder matches named after no other video (#172)."
+                    },
+                    "delivery": {
+                      "const": "external_original_utf8"
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "drive_sidecar",
+                        "online",
+                        "upload"
+                      ],
+                      "description": "Where the subtitle came from. online appears once site downloads exist."
+                    },
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Subtitle site id; null for drive files and uploads."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 255,
+                          "description": "Display name: the release name of a download, the file name of an upload (path, control and bidirectional format characters removed). Null for drive files, which keep suffix_text."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "hearing_impaired": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "forced": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "machine_translated": {
+                      "type": "boolean",
+                      "description": "False for drive files and uploads."
+                    },
+                    "added_by_me": {
+                      "type": "boolean",
+                      "description": "Stored by the current account."
+                    },
+                    "added_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Username of the account that stored it, for administrators only: null for every other account, for drive files, and once the account is gone. Other accounts only learn added_by_me."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "created_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When it was stored; null for drive files."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "revision_changed": {
+                      "type": "boolean",
+                      "description": "The video file changed after the subtitle was stored, so it may be out of sync. The subtitle stays listed. False for drive files."
+                    },
+                    "deletable": {
+                      "type": "boolean",
+                      "description": "The current account may delete it: its own stored subtitles, or any for an administrator. False for drive files."
+                    }
+                  },
+                  "description": "One item of SubtitleInventory.data as include_stored=true lists it: every #547 field is present."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "subtitle_permission_denied: the account policy does not allow subtitle downloads and uploads. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "subtitle_quota_exhausted: 20 uploads this UTC day. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "service_unavailable with Retry-After: too many files are being unpacked on the server, or the database is unavailable. Send the same upload again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The version already stores the same text; that item, no quota used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "format",
+                    "language",
+                    "label",
+                    "suffix_text",
+                    "match",
+                    "other_version",
+                    "delivery",
+                    "origin",
+                    "provider",
+                    "name",
+                    "hearing_impaired",
+                    "forced",
+                    "machine_translated",
+                    "added_by_me",
+                    "added_by",
+                    "created_at",
+                    "revision_changed",
+                    "deletable"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID. A stored subtitle id is bound to the media, episode, version and stored row."
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "srt",
+                        "vtt",
+                        "ass",
+                        "ssa"
+                      ]
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                          "description": "BCP 47 tag of a stored subtitle: given at upload, or worked out from file-name tags (chs, cht, zh-cn, 简, 繁, eng, jpn, kor ...) and then the text (kana, Hangul, Simplified or Traditional characters); null when unclear. Always null for drive sidecar files: no language is guessed from their names."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 128,
+                          "pattern": "^[a-z0-9_-]{1,32}(\\.[a-z0-9_-]{1,32})*$",
+                          "description": "Lowercase ASCII segments (letters, digits, _ and -, 1-32 bytes each, at most 128 bytes in all) of the labelled part of the subtitle stem joined by a dot, e.g. zh-cn or en.forced: after the video stem for match=name, after the season/episode token for match=episode, the whole stem for match=folder. Null when no segment is ASCII. A file-name tag handed over as is, never an inferred language."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "suffix_text": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "Display-only original suffix: Unicode NFC, control (Cc) and format (Cf) characters including bidirectional overrides removed, empty segments dropped, cut to 64 UTF-8 bytes on a character boundary; null when nothing remains. Not a language and not an identifier."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "match": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "episode",
+                        "folder",
+                        "stored"
+                      ],
+                      "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches. stored: a subtitle this server stores for the version (#547, include_stored=true only); its label and suffix_text are null."
+                    },
+                    "other_version": {
+                      "type": "boolean",
+                      "description": "true when the file is named after another video of the same folder (that version own subtitle, listed here through the episode rule): it was timed for that version and may be out of sync. false for name matches and for episode or folder matches named after no other video (#172)."
+                    },
+                    "delivery": {
+                      "const": "external_original_utf8"
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "drive_sidecar",
+                        "online",
+                        "upload"
+                      ],
+                      "description": "Where the subtitle came from. online appears once site downloads exist."
+                    },
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Subtitle site id; null for drive files and uploads."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 255,
+                          "description": "Display name: the release name of a download, the file name of an upload (path, control and bidirectional format characters removed). Null for drive files, which keep suffix_text."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "hearing_impaired": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "forced": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "machine_translated": {
+                      "type": "boolean",
+                      "description": "False for drive files and uploads."
+                    },
+                    "added_by_me": {
+                      "type": "boolean",
+                      "description": "Stored by the current account."
+                    },
+                    "added_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Username of the account that stored it, for administrators only: null for every other account, for drive files, and once the account is gone. Other accounts only learn added_by_me."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "created_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When it was stored; null for drive files."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "revision_changed": {
+                      "type": "boolean",
+                      "description": "The video file changed after the subtitle was stored, so it may be out of sync. The subtitle stays listed. False for drive files."
+                    },
+                    "deletable": {
+                      "type": "boolean",
+                      "description": "The current account may delete it: its own stored subtitles, or any for an administrator. False for drive files."
+                    }
+                  },
+                  "description": "One item of SubtitleInventory.data as include_stored=true lists it: every #547 field is present."
+                }
+              }
+            }
+          },
+          "300": {
+            "description": "subtitle_candidate_required: the archive holds several subtitle files; send the file again with candidate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message",
+                        "candidates"
+                      ],
+                      "properties": {
+                        "code": {
+                          "const": "subtitle_candidate_required"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "candidates": {
+                          "type": "array",
+                          "minItems": 2,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "name",
+                              "format",
+                              "byte_len"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "description": "Entry path inside the archive; send it as candidate."
+                              },
+                              "format": {
+                                "type": "string",
+                                "enum": [
+                                  "srt",
+                                  "ass",
+                                  "ssa",
+                                  "vtt"
+                                ]
+                              },
+                              "byte_len": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "Uncompressed size the archive declares."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "subtitle_too_large: the file, or the entry taken from an archive, is over 2 MiB received or as UTF-8; error.max_bytes 2097152.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "subtitle_format_unsupported (error.formats) or subtitle_archive_unsupported (error.archive_formats).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "subtitle_encoding_unknown: not UTF-8, no UTF-16 byte-order mark, and the detected legacy encoding leaves a malformed byte.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "subtitle_storage_full: error.scope version (20 stored) or server (1 GiB).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "version_id"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One srt, ass, ssa or vtt file, at most 2 MiB. UTF-8 (byte-order mark dropped) or UTF-16 with a byte-order mark. The format comes from the extension, or from the text when the name has none, and the text must look like that format."
+                  },
+                  "version_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "episode_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Required for an episode, absent for a movie."
+                  },
+                  "language": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                    "description": "BCP 47. Absent or empty: worked out by the server, null when unclear."
+                  },
+                  "hearing_impaired": {
+                    "type": "string",
+                    "enum": [
+                      "true",
+                      "false",
+                      "1",
+                      "0"
+                    ],
+                    "default": "false"
+                  },
+                  "forced": {
+                    "type": "string",
+                    "enum": [
+                      "true",
+                      "false",
+                      "1",
+                      "0"
+                    ],
+                    "default": "false"
+                  },
+                  "candidate": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "description": "The entry to take from an archive holding several subtitle files: one candidates[].name of the 300 answer. 400 for a plain file or a name the archive does not hold."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/media/{id}/subtitles/{subtitle_id}": {
+      "delete": {
+        "operationId": "sxapi_remove_delete",
+        "summary": "Delete a stored subtitle",
+        "description": "#547. Deletes one stored subtitle of the version (match stored). Its owner, or any administrator, may delete it (deletable); another account gets 403 subtitle_permission_denied. A drive sidecar id is 409 subtitle_read_only; an unknown id 404. Tickets already issued for it then read 404, and a client showing it switches the subtitle off. Unknown query fields are rejected. Deleting a subtitle the account did not add itself writes one audit_log row, online_subtitles.delete. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/stored.rs",
+          "handler": "remove"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "subtitle_permission_denied: stored by another account and the caller is not an administrator. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "subtitle_read_only: a drive sidecar file; or a changed authorization snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "subtitle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "episode_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/media/{id}/subtitles/search": {
+      "get": {
+        "operationId": "sxapi_search_get",
+        "summary": "Search subtitle sites for a version",
+        "description": "#547. Asks every usable subtitle source plugin at once for the work (titles, year, TMDB and IMDb ids; for an episode the series ids with season and episode) and answers within 8 seconds. Needs the current login, the item visible to the account and permission as for uploads (403 subtitle_permission_denied). Unknown query fields are rejected. At most searches_per_minute (administrator rule, default 10) per account and minute: 429 subtitle_rate_limited with retry_in and Retry-After. Only sources the administrator approved for this kind of title (ordinary or adult) are asked. When that leaves none, or the server cannot tell the kind, nothing is sent and the answer is 404 subtitle_search_unavailable with error.reason; it does not count towards the limit. To an account that cannot open adult titles, a source approved for those only is as good as not installed: it is not in providers, and when there is no other the reason is no_provider. Sources learn the work and languages, never the account. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/online.rs",
+          "handler": "search"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleSearch"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "subtitle_permission_denied. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hidden or unknown item, episode or version; or subtitle_search_unavailable, with error.reason: no_provider (no source is usable), no_provider_for_media (none of the usable sources is approved for this kind of title) or media_unclassified (the server cannot tell the kind of this title; identify it first).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "subtitle_rate_limited: error.retry_in seconds, also in Retry-After. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "episode_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required for an episode, absent for a movie."
+          },
+          {
+            "name": "languages",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Comma-separated BCP 47 tags, at most 3, best first. Absent: the administrator's default search languages."
+          },
+          {
+            "name": "hearing_impaired",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true asks the sources for hearing-impaired subtitles only."
+          },
+          {
+            "name": "forced",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true asks for forced subtitles only."
+          },
+          {
+            "name": "include_machine_translated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also list machine translations, when the administrator allows them."
+          },
+          {
+            "name": "providers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1100
+            },
+            "description": "Comma-separated source ids to ask; the others report skipped."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/media/{id}/subtitles/downloads": {
+      "post": {
+        "operationId": "sxapi_download_post",
+        "summary": "Download a search result onto its version",
+        "description": "#547. Downloads one result of the account's own search (result_id, 30 minutes) and stores it on the result's version, shared by everyone who can see the version, as origin online. Needs the current login, the item visible to the account and permission as for uploads. The file passes the upload checks: an archive (zip, 7z) gives the entry naming the episode and a wanted language, legacy encodings become UTF-8, and the text reviews the site's language (a different language or Chinese script is stored as found). 200 with the stored item when the version already has this site file (no quota used) or the same text; 201 with the new item when done within 8 seconds; otherwise 202 with the job and Location, and always 202 when the site wants a captcha or a browser. A failure within 8 seconds answers its error directly. One live download per account: 409 subtitle_download_busy (with status) or subtitle_captcha_pending (with expires_at, expires_in), both with download_id, media_id, episode_id, version_id, name and provider of the live one. Daily downloads per account (administrator rule downloads_per_day, default 20): 429 subtitle_quota_exhausted scope user, limit downloads_per_day. A download counts once, when the site is asked for the file, whether or not something new is stored; one that asks no site (also because the source is switched off, paused or missing settings), or that only names a page to open in a browser, does not count, and the answers to a captcha go on with a download already counted. When the site's remaining allowance is below the administrator's provider_reserve, only administrators may download: 429 subtitle_quota_exhausted scope provider, reserved true. Right before the site is asked, here and for a captcha answer, the server checks that the version has room for one more subtitle and the server for the largest one (2 MiB), and reads the kind of the title again. Without room nothing is sent and the download fails with 507 subtitle_storage_full, also when the file would have turned out to be a text the version already has; when the source may no longer be asked about the title, nothing is sent either and it fails with 404 subtitle_search_unavailable (error.reason). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/downloads.rs",
+          "handler": "download"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stored within 8 seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "format",
+                    "language",
+                    "label",
+                    "suffix_text",
+                    "match",
+                    "other_version",
+                    "delivery",
+                    "origin",
+                    "provider",
+                    "name",
+                    "hearing_impaired",
+                    "forced",
+                    "machine_translated",
+                    "added_by_me",
+                    "added_by",
+                    "created_at",
+                    "revision_changed",
+                    "deletable"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID. A stored subtitle id is bound to the media, episode, version and stored row."
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "srt",
+                        "vtt",
+                        "ass",
+                        "ssa"
+                      ]
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                          "description": "BCP 47 tag of a stored subtitle: given at upload, or worked out from file-name tags (chs, cht, zh-cn, 简, 繁, eng, jpn, kor ...) and then the text (kana, Hangul, Simplified or Traditional characters); null when unclear. Always null for drive sidecar files: no language is guessed from their names."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 128,
+                          "pattern": "^[a-z0-9_-]{1,32}(\\.[a-z0-9_-]{1,32})*$",
+                          "description": "Lowercase ASCII segments (letters, digits, _ and -, 1-32 bytes each, at most 128 bytes in all) of the labelled part of the subtitle stem joined by a dot, e.g. zh-cn or en.forced: after the video stem for match=name, after the season/episode token for match=episode, the whole stem for match=folder. Null when no segment is ASCII. A file-name tag handed over as is, never an inferred language."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "suffix_text": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "Display-only original suffix: Unicode NFC, control (Cc) and format (Cf) characters including bidirectional overrides removed, empty segments dropped, cut to 64 UTF-8 bytes on a character boundary; null when nothing remains. Not a language and not an identifier."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "match": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "episode",
+                        "folder",
+                        "stored"
+                      ],
+                      "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches. stored: a subtitle this server stores for the version (#547, include_stored=true only); its label and suffix_text are null."
+                    },
+                    "other_version": {
+                      "type": "boolean",
+                      "description": "true when the file is named after another video of the same folder (that version own subtitle, listed here through the episode rule): it was timed for that version and may be out of sync. false for name matches and for episode or folder matches named after no other video (#172)."
+                    },
+                    "delivery": {
+                      "const": "external_original_utf8"
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "drive_sidecar",
+                        "online",
+                        "upload"
+                      ],
+                      "description": "Where the subtitle came from. online appears once site downloads exist."
+                    },
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Subtitle site id; null for drive files and uploads."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 255,
+                          "description": "Display name: the release name of a download, the file name of an upload (path, control and bidirectional format characters removed). Null for drive files, which keep suffix_text."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "hearing_impaired": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "forced": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "machine_translated": {
+                      "type": "boolean",
+                      "description": "False for drive files and uploads."
+                    },
+                    "added_by_me": {
+                      "type": "boolean",
+                      "description": "Stored by the current account."
+                    },
+                    "added_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Username of the account that stored it, for administrators only: null for every other account, for drive files, and once the account is gone. Other accounts only learn added_by_me."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "created_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When it was stored; null for drive files."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "revision_changed": {
+                      "type": "boolean",
+                      "description": "The video file changed after the subtitle was stored, so it may be out of sync. The subtitle stays listed. False for drive files."
+                    },
+                    "deletable": {
+                      "type": "boolean",
+                      "description": "The current account may delete it: its own stored subtitles, or any for an administrator. False for drive files."
+                    }
+                  },
+                  "description": "One stored subtitle as GET /media/{id}/subtitles?include_stored=true lists it (origin online for a download)."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "subtitle_permission_denied. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hidden or unknown item, episode or version; or subtitle_search_unavailable (error.reason no_provider_for_media, media_unclassified or no_provider): the source may no longer be asked about this title, and nothing was sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "subtitle_download_busy or subtitle_captcha_pending; or a changed authorization snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "subtitle_quota_exhausted (scope user with limit, used, quota; or scope provider with provider, reserved, resets_at, resets_in) or subtitle_rate_limited (the site is busy; retry_in and Retry-After). Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "502": {
+            "description": "subtitle_provider_failed: error.provider; the site's own words are not passed on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "subtitle_provider_unavailable or subtitle_login_required (error.provider; an administrator must sign the source in again); or service_unavailable: too many files are being unpacked on the server, or the database or Redis is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The version already stores this site file or the same text; that item.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "format",
+                    "language",
+                    "label",
+                    "suffix_text",
+                    "match",
+                    "other_version",
+                    "delivery",
+                    "origin",
+                    "provider",
+                    "name",
+                    "hearing_impaired",
+                    "forced",
+                    "machine_translated",
+                    "added_by_me",
+                    "added_by",
+                    "created_at",
+                    "revision_changed",
+                    "deletable"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$",
+                      "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID. A stored subtitle id is bound to the media, episode, version and stored row."
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "srt",
+                        "vtt",
+                        "ass",
+                        "ssa"
+                      ]
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                          "description": "BCP 47 tag of a stored subtitle: given at upload, or worked out from file-name tags (chs, cht, zh-cn, 简, 繁, eng, jpn, kor ...) and then the text (kana, Hangul, Simplified or Traditional characters); null when unclear. Always null for drive sidecar files: no language is guessed from their names."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 128,
+                          "pattern": "^[a-z0-9_-]{1,32}(\\.[a-z0-9_-]{1,32})*$",
+                          "description": "Lowercase ASCII segments (letters, digits, _ and -, 1-32 bytes each, at most 128 bytes in all) of the labelled part of the subtitle stem joined by a dot, e.g. zh-cn or en.forced: after the video stem for match=name, after the season/episode token for match=episode, the whole stem for match=folder. Null when no segment is ASCII. A file-name tag handed over as is, never an inferred language."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "suffix_text": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "description": "Display-only original suffix: Unicode NFC, control (Cc) and format (Cf) characters including bidirectional overrides removed, empty segments dropped, cut to 64 UTF-8 bytes on a character boundary; null when nothing remains. Not a language and not an identifier."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "match": {
+                      "type": "string",
+                      "enum": [
+                        "name",
+                        "episode",
+                        "folder",
+                        "stored"
+                      ],
+                      "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches. stored: a subtitle this server stores for the version (#547, include_stored=true only); its label and suffix_text are null."
+                    },
+                    "other_version": {
+                      "type": "boolean",
+                      "description": "true when the file is named after another video of the same folder (that version own subtitle, listed here through the episode rule): it was timed for that version and may be out of sync. false for name matches and for episode or folder matches named after no other video (#172)."
+                    },
+                    "delivery": {
+                      "const": "external_original_utf8"
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "drive_sidecar",
+                        "online",
+                        "upload"
+                      ],
+                      "description": "Where the subtitle came from. online appears once site downloads exist."
+                    },
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Subtitle site id; null for drive files and uploads."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 255,
+                          "description": "Display name: the release name of a download, the file name of an upload (path, control and bidirectional format characters removed). Null for drive files, which keep suffix_text."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "hearing_impaired": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "forced": {
+                      "type": "boolean",
+                      "description": ""
+                    },
+                    "machine_translated": {
+                      "type": "boolean",
+                      "description": "False for drive files and uploads."
+                    },
+                    "added_by_me": {
+                      "type": "boolean",
+                      "description": "Stored by the current account."
+                    },
+                    "added_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Username of the account that stored it, for administrators only: null for every other account, for drive files, and once the account is gone. Other accounts only learn added_by_me."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "created_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When it was stored; null for drive files."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": ""
+                    },
+                    "revision_changed": {
+                      "type": "boolean",
+                      "description": "The video file changed after the subtitle was stored, so it may be out of sync. The subtitle stays listed. False for drive files."
+                    },
+                    "deletable": {
+                      "type": "boolean",
+                      "description": "The current account may delete it: its own stored subtitles, or any for an administrator. False for drive files."
+                    }
+                  },
+                  "description": "One stored subtitle as GET /media/{id}/subtitles?include_stored=true lists it (origin online for a download)."
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Still running, or waiting for a captcha or a browser. Location: /sxapi/v1/subtitle-downloads/{download_id}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleDownload"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "subtitle_result_expired: the result is older than 30 minutes, from another account, or pushed out by newer searches. Search again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "subtitle_too_large: the file or the archive entry is over 2 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "subtitle_format_unsupported or subtitle_archive_unsupported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "subtitle_encoding_unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "subtitle_storage_full: error.scope version or server. The site was not asked, except when the room was used up while the file was fetched.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleDownloadRequest"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/subtitle-downloads/{id}": {
+      "get": {
+        "operationId": "sxapi_download_status_get",
+        "summary": "Follow a subtitle download",
+        "description": "#547. The account that asked, or an administrator; anyone else 404. Kept 24 hours after the last change. Poll about once a second, at most 60 times. Unknown query fields are rejected. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/downloads.rs",
+          "handler": "download_status"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleDownload"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/subtitle-downloads/{id}/challenge": {
+      "get": {
+        "operationId": "sxapi_challenge_image_get",
+        "summary": "Captcha image of a download",
+        "description": "#547. image/png with Cache-Control: no-store. Only the login that asked (same account and login), else 404; the challenge_id must be the current one, else 404. The server never reads the image. 410 subtitle_captcha_failed once the job no longer waits. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/downloads.rs",
+          "handler": "challenge_image"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The captcha image.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "subtitle_captcha_failed: error.reason attempts_exhausted or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "challenge_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "sxapi_answer_challenge_post",
+        "summary": "Answer the captcha of a download",
+        "description": "#547. Only the login that asked, else 404. At most one answer every 3 seconds per job, and none while the one before is still being checked (429 subtitle_rate_limited, retry_in and Retry-After) and 3 answers per job. A wrong answer is 422 subtitle_captcha_wrong with the new challenge_id, attempts_left, expires_at and expires_in; there is no other way to get a new image. The last wrong answer, or an expired captcha, is 410 subtitle_captcha_failed (reason attempts_exhausted or expired). A challenge_id that is not the current one is 400. Otherwise 202 with the job: the download goes on and GET /subtitle-downloads/{id} tells the rest. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/downloads.rs",
+          "handler": "answer_challenge"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "subtitle_rate_limited: error.retry_in, also in Retry-After. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "subtitle_captcha_failed: error.reason attempts_exhausted or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "subtitle_captcha_wrong: error.challenge_id, attempts_left, expires_at, expires_in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleChallengeAnswer"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/users/me/history/legacy": {
       "get": {
         "operationId": "sxapi_get_legacy_history_get",
@@ -10867,7 +13091,7 @@
       "get": {
         "operationId": "sxapi_list_catalog_facets_get",
         "summary": "Current visible file-inventory facet observations",
-        "description": "Independent current stx_sx_ original login/account/UHD and actual selected public active library/file membership, ordinary/adult domain guard. No discovery union, metadata-only item, superseded/missing/deleted/folder/disabled-source or cross-parent episode file counted. Counts are distinct media per facet, not array occurrences, episodes, bytes or verified remote/client playability; catalog_only=true. One repeatable-read read-only SQL count/page/invalid flag/clock with15s statement/5s lock and2MiB response cap; current identity/auth-version/login actual expiry/UHD and captured library/policy grants rechecked after materialization/waits. Per-request live membership and counts may change across signed pages. q<=200scalars/800UTF8bytes NFKC/whitespace/ASCII lower<=1024bytes/up to8 literal AND terms, no percent/underscore/backslash wildcards; it filters facet keys/names while media_count retains all visible items for that key. kind typed enum/unknown kind or query/duplicate fields400; media_type movie/tv/porn matches stored field, optional library hidden404, limit1..100/default30. Signed cursor<=8192 (4096 before #750) binds original actor/login/kind/all normalized filters/last key; changing limit allowed, other domain/filter/login/tamper400. Keys use C lexical order. Genre/studio IDs positive int32; 27 existing genre English labels, valid unknown ID name=null. Language lowercases ASCII alphanumeric/hyphen code<=16, excludes blank/xx; country uppercases two ASCII letters, does not invent country labels or infer geography from language. Native regions is a legacy language-to-country display mapping with merged language groups; SX languages preserves actual codes, native DTO unchanged. Studios accept integer or object{id,name?}, all extra JSON fields excluded from response, name<=1024UTF8bytes/no controls. Duplicate keys per media deduplicated; multiple distinct actual studio names yield name=null/name_conflict=true. SQL/JSON null/empty array means no facet; malformed visible metadata, arrays over128 elements or16384UTF8JSONbytes, invalid IDs/names/code reject whole409 facet_metadata_limit even outside requested page or q; invisible metadata does not poison scope. Never select raw facet JSON into Rust; only bounded entries/page values. Public capabilities reports media_facets and actual limits. Studio and case-normalized country keys round-trip to media filters; supports legacy integer and TMDB object studio IDs. No writes/readiness claim/native handler forwarding/new migration; three existing column type guards. Four related native operations do not imply wire/client migration or full acceptance. RC12 #158 kinds list the values of the matching GET /media filters, and each key round-trips: resolutions/dynamic_ranges/audio_formats/audio_languages/subtitle_languages/official_ratings=key (years: year_min=year_max=key) returns media_count works. media_count of resolutions is the works whose best tier is the key, so the counts partition; of dynamic_ranges it is the works with at least one version of that type, and hdr counts every work with any HDR version. #632: 4k, 1080p, 720p and sd partition; hd counts the works of 1080p and 720p together; audio_formats, video_codecs and audio_codecs count the works with at least one version of that key. A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632. Dynamic range of a version comes from its stored hdr_type label, which follows the measured facts (#170): Dolby Vision when the Dolby Vision scan of the current file detected it, otherwise the probed video range (HDR10, HLG, HDR, SDR) once the file is probed, and only before that the file name (Dolby Vision, HDR10+, HDR); a scan that finds no Dolby Vision removes a file-name Dolby Vision label. dolby_vision (Dolby Vision, DoVi, DV), hdr10_plus, hdr10, hlg; hdr is every HDR version, including those without a specific type. Each version has at most one type and Dolby Vision wins over an HDR10 base layer, so a Dolby Vision profile 8 file is dolby_vision, not hdr10. File-name labels of unprobed, unscanned files are read too, unlike the hdr_type field of /media/{id}/versions, which is null until the facts are measured. atmos: the stored audio codec label names Atmos (file name), or a current internal audio track's profile or title names Atmos. #632: dts_hd_ma is a stored audio codec label naming DTS-HD MA (DTS-HDMA, DTS-HD.MA and other spellings) or a current internal audio track whose profile starts with DTS-HD MA (also DTS-HD MA + DTS:X). The channel keys read the most channels of a version's current internal audio tracks: surround_7_1 is 8 or more, surround_5_1 is 6 or 7, stereo is 2 or 3; other counts and unprobed files have none. A work matches when some version carries one of the listed keys, so a work with a 7.1 and a stereo file matches both. #632 codecs: the codec of a version's first current internal video track that is not cover art, and the codecs of its current internal audio tracks, lower-cased as stored (for example h264, hevc, av1, aac, eac3, truehd, dts, flac, opus). Only the codec name is compared: profile, bit depth, HDR and container are not; combine with dynamic_ranges when they matter. Files whose technical facts are not current have no codecs. Track languages are the lower-cased language tags of current internal tracks as the file records them (usually ISO 639-2, for example jpn, eng, chi or zho; codes are not merged). Sidecar subtitle files (GET /media/{id}/subtitles) are not included, and tracks of files whose technical facts are not current do not count. official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Values outside these rules (unknown resolution, SDR, und or malformed track languages, blank or malformed certifications, years outside 1880..2200) are left out rather than rejected with 409; only the earlier kinds keep the facet_metadata_limit budget. The signed cursor key bound is 64 bytes for official_ratings and 16 for every other kind. #241 (RC20): the whole answer of a kind (every key with its name, name_conflict, media_count and the texts q is matched against) is computed once over the account's visible inventory, read from the shared scope cache (#208) like a GET /media total, and kept in the server for at most 600 s (capabilities.limits.media_facet_max_age_seconds). Pages, q and cursors are cut from the kept answer with the same rules as before (keys in C byte order, the same NFKC, whitespace and ASCII-lower text and literal AND terms), so they are byte-identical to a fresh computation of the same answer and all pages of one cursor chain normally come from one answer. The answer is keyed by the account's compiled authorization (current login, account, library grants and definitions, library_id), kind, media_type and the genre dictionary language: the grants are compiled and checked again for every request and rechecked after the read (401, 409 authorization_changed), so a grant or library change never reuses another answer. Only content changes (new or removed files, metadata, tracks) may show up to media_facet_max_age_seconds late; observed_at is when the served answer was computed and may be up to that long before the request. An answer whose visible metadata is unsupported is kept too, so its 409 facet_metadata_limit also lasts until the answer is computed again. Answers requested in the last 30 minutes are computed again in the background after 7 minutes, so regular browsing is served from memory and pays only the per-request authorization compile and recheck (it paid 4.5 to 9.4 s per request on the test server before). A cold answer costs one scope-cache read plus the facet aggregation; audio_languages and subtitle_languages, which read every current track, are the slowest (the subtitle language aggregation alone took about 4.7 s over 4.2M tracks on the test server). Concurrent requests for one answer wait for a single computation. capabilities.features.media_facet_cache marks this behavior. RC13 #189: tags lists the explicit work-level tags of visible works with the number of visible works carrying each; keys are tag UUIDs in byte order. streamix_server#256 stage E: adult_tags lists the searchable adult tags with the number of visible works that have a current adult version carrying each (the /media?adult_tags= rule; each key round-trips with the same total); q matches the display name or the machine name. #750 (ECAL GET /Genres, /Years, /OfficialRatings and /Studios with item filters): years, official_ratings, resolutions, min_rating and collection_id narrow the works that are counted, all of them together and with library_id and media_type. Every returned key and media_count then describes only those works, so a filter panel can offer just the values that still lead somewhere; a filter of the listed kind itself applies too (years?years=2001 lists 2001 alone). Unlike q they change media_count. They are bound to the signed cursor. Filtered answers are kept like the others, one per combination, but are not computed again in the background: the first request after limits.media_facet_max_age_seconds computes them. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. G23 (#290): networks and companies list Media.networks and Media.companies of the visible works; the key is the TMDB number (network_ids= / company_ids= round-trip), the name its stored name. A series not read yet adds nothing.",
+        "description": "Independent current stx_sx_ original login/account/UHD and actual selected public active library/file membership, ordinary/adult domain guard. No discovery union, metadata-only item, superseded/missing/deleted/folder/disabled-source or cross-parent episode file counted. Counts are distinct media per facet, not array occurrences, episodes, bytes or verified remote/client playability; catalog_only=true. One repeatable-read read-only SQL count/page/invalid flag/clock with15s statement/5s lock and2MiB response cap; current identity/auth-version/login actual expiry/UHD and captured library/policy grants rechecked after materialization/waits. Per-request live membership and counts may change across signed pages. q<=200scalars/800UTF8bytes NFKC/whitespace/ASCII lower<=1024bytes/up to8 literal AND terms, no percent/underscore/backslash wildcards; it filters facet keys/names while media_count retains all visible items for that key. kind typed enum/unknown kind or query/duplicate fields400; media_type movie/tv/porn matches stored field, optional library hidden404, limit1..100/default30. Signed cursor<=8192 (4096 before #750) binds original actor/login/kind/all normalized filters/last key; changing limit allowed, other domain/filter/login/tamper400. Keys use C lexical order. Genre/studio IDs positive int32; 27 existing genre English labels, valid unknown ID name=null. Language lowercases ASCII alphanumeric/hyphen code<=16, excludes blank/xx; country uppercases two ASCII letters, does not invent country labels or infer geography from language. Native regions is a legacy language-to-country display mapping with merged language groups; SX languages preserves actual codes, native DTO unchanged. Studios accept integer or object{id,name?}, all extra JSON fields excluded from response, name<=1024UTF8bytes/no controls. Duplicate keys per media deduplicated; multiple distinct actual studio names yield name=null/name_conflict=true. SQL/JSON null/empty array means no facet; malformed visible metadata, arrays over128 elements or16384UTF8JSONbytes, invalid IDs/names/code reject whole409 facet_metadata_limit even outside requested page or q; invisible metadata does not poison scope. Never select raw facet JSON into Rust; only bounded entries/page values. Public capabilities reports media_facets and actual limits. Studio and case-normalized country keys round-trip to media filters; supports legacy integer and TMDB object studio IDs. No writes/readiness claim/native handler forwarding/new migration; three existing column type guards. Four related native operations do not imply wire/client migration or full acceptance. RC12 #158 kinds list the values of the matching GET /media filters, and each key round-trips: resolutions/dynamic_ranges/audio_formats/audio_languages/subtitle_languages/official_ratings=key (years: year_min=year_max=key) returns media_count works. media_count of resolutions is the works whose best tier is the key, so the counts partition; of dynamic_ranges it is the works with at least one version of that type, and hdr counts every work with any HDR version. #632: 4k, 1080p, 720p and sd partition; hd counts the works of 1080p and 720p together; audio_formats, video_codecs and audio_codecs count the works with at least one version of that key. A work's versions are its current file-backed versions (existing, not superseded, on a live non-folder path of an enabled source; episode files only when the episode belongs to the work), so a series takes the facts of all its episode files. Resolution tier of a version: the higher of its stored resolution label and, when its technical facts are current (the rule under which /media/{id}/tracks returns tracks), its first internal video track that is not cover art. 4k: width at least 3200 or height at least 1800 (labels 2160p, 4K, UHD, 8K); hd: width at least 1200 or height at least 700 (720p to 1440p, including cropped widescreen); sd: anything smaller that is known. A work's tier is its best version's tier, so the tiers partition works with a known resolution: a work with a 4K and a 1080p file is 4k only. #632 splits hd at 1080p with the same version rule: 1080p is width at least 1800 or height at least 1000 (1080p to 1440p, including cropped widescreen), 720p is the rest of hd. A work's 4k, 1080p, 720p or sd is its best version's, so those four partition works with a known resolution; hd matches exactly the works of 1080p and 720p, as before #632. Dynamic range of a version comes from its stored hdr_type label, which follows the measured facts (#170): Dolby Vision when the Dolby Vision scan of the current file detected it, otherwise the probed video range (HDR10, HLG, HDR, SDR) once the file is probed, and only before that the file name (Dolby Vision, HDR10+, HDR); a scan that finds no Dolby Vision removes a file-name Dolby Vision label. dolby_vision (Dolby Vision, DoVi, DV), hdr10_plus, hdr10, hlg; hdr is every HDR version, including those without a specific type. Each version has at most one type and Dolby Vision wins over an HDR10 base layer, so a Dolby Vision profile 8 file is dolby_vision, not hdr10. File-name labels of unprobed, unscanned files are read too, unlike the hdr_type field of /media/{id}/versions, which is null until the facts are measured. atmos: the stored audio codec label names Atmos (file name), or a current internal audio track's profile or title names Atmos. #632: dts_hd_ma is a stored audio codec label naming DTS-HD MA (DTS-HDMA, DTS-HD.MA and other spellings) or a current internal audio track whose profile starts with DTS-HD MA (also DTS-HD MA + DTS:X). The channel keys read the most channels of a version's current internal audio tracks: surround_7_1 is 8 or more, surround_5_1 is 6 or 7, stereo is 2 or 3; other counts and unprobed files have none. A work matches when some version carries one of the listed keys, so a work with a 7.1 and a stereo file matches both. #632 codecs: the codec of a version's first current internal video track that is not cover art, and the codecs of its current internal audio tracks, lower-cased as stored (for example h264, hevc, av1, aac, eac3, truehd, dts, flac, opus). Only the codec name is compared: profile, bit depth, HDR and container are not; combine with dynamic_ranges when they matter. Files whose technical facts are not current have no codecs. Track languages are the lower-cased language tags of current internal tracks as the file records them (usually ISO 639-2, for example jpn, eng, chi or zho; codes are not merged). Sidecar subtitle files (GET /media/{id}/subtitles) are not included, and tracks of files whose technical facts are not current do not count. official_ratings match the certification of the local TMDB discovery row of the same TMDB ID and type, the source of official_rating; only ordinary movies and series have one. Values are exact and case-sensitive, as GET /media/facets/official_ratings lists them. Values outside these rules (unknown resolution, SDR, und or malformed track languages, blank or malformed certifications, years outside 1880..2200) are left out rather than rejected with 409; only the earlier kinds keep the facet_metadata_limit budget. The signed cursor key bound is 64 bytes for official_ratings and 16 for every other kind. #241 (RC20): the whole answer of a kind (every key with its name, name_conflict, media_count and the texts q is matched against) is computed once over the account's visible inventory, read from the shared scope cache (#208) like a GET /media total, and kept in the server for at most 600 s (capabilities.limits.media_facet_max_age_seconds). Pages, q and cursors are cut from the kept answer with the same rules as before (keys in C byte order, the same NFKC, whitespace and ASCII-lower text and literal AND terms), so they are byte-identical to a fresh computation of the same answer and all pages of one cursor chain normally come from one answer. The answer is keyed by the account's compiled authorization (current login, account, library grants and definitions, library_id), kind, media_type and the genre dictionary language: the grants are compiled and checked again for every request and rechecked after the read (401, 409 authorization_changed), so a grant or library change never reuses another answer. Only content changes (new or removed files, metadata, tracks) may show up to media_facet_max_age_seconds late; observed_at is when the served answer was computed and may be up to that long before the request. An answer whose visible metadata is unsupported is kept too, so its 409 facet_metadata_limit also lasts until the answer is computed again. Answers requested in the last 30 minutes are computed again in the background after 7 minutes, so regular browsing is served from memory and pays only the per-request authorization compile and recheck (it paid 4.5 to 9.4 s per request on the test server before). A cold answer costs one scope-cache read plus the facet aggregation; audio_languages and subtitle_languages, which read every current track, are the slowest (the subtitle language aggregation alone took about 4.7 s over 4.2M tracks on the test server). Concurrent requests for one answer wait for a single computation. capabilities.features.media_facet_cache marks this behavior. RC13 #189: tags lists the explicit work-level tags of visible works with the number of visible works carrying each; keys are tag UUIDs in byte order. streamix_server#256 stage E: adult_tags lists the searchable adult tags with the number of visible works that have a current adult version carrying each (the /media?adult_tags= rule; each key round-trips with the same total); q matches the display name or the machine name. #750 (ECAL GET /Genres, /Years, /OfficialRatings and /Studios with item filters): years, official_ratings, resolutions, min_rating and collection_id narrow the works that are counted, all of them together and with library_id and media_type. Every returned key and media_count then describes only those works, so a filter panel can offer just the values that still lead somewhere; a filter of the listed kind itself applies too (years?years=2001 lists 2001 alone). Unlike q they change media_count. They are bound to the signed cursor. Filtered answers are kept as long as the others, one per combination, but are not computed again in the background: the first request after limits.media_facet_max_age_seconds computes them. The server keeps the 32 most recently requested of them, apart from the unfiltered answers. It computes at most 4 at a time, 2 for one account; the next ones wait up to 20 s for their turn and are then answered 503 service_unavailable with Retry-After. A kept or unfiltered answer never waits. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. G23 (#290): networks and companies list Media.networks and Media.companies of the visible works; the key is the TMDB number (network_ids= / company_ids= round-trip), the name its stored name. A series not read yet adds nothing.",
         "tags": [
           "SXAPI v1"
         ],
@@ -35784,6 +38008,182 @@
           }
         ]
       }
+    },
+    "/media/{id}/subtitles/{subtitle_id}/delete": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ],
+      "post": {
+        "operationId": "sxapi_remove_delete_post",
+        "summary": "Delete a stored subtitle (POST form)",
+        "description": "Equivalent POST form of DELETE /media/{id}/subtitles/{subtitle_id} for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. #547. Deletes one stored subtitle of the version (match stored). Its owner, or any administrator, may delete it (deletable); another account gets 403 subtitle_permission_denied. A drive sidecar id is 409 subtitle_read_only; an unknown id 404. Tickets already issued for it then read 404, and a client showing it switches the subtitle off. Unknown query fields are rejected. Deleting a subtitle the account did not add itself writes one audit_log row, online_subtitles.delete. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/subtitles/stored.rs",
+          "handler": "remove"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "subtitle_permission_denied: stored by another account and the caller is not an administrator. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "subtitle_read_only: a drive sidecar file; or a changed authorization snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "subtitle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "episode_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -36172,7 +38572,8 @@
           "features",
           "limits",
           "integrations",
-          "password_policy"
+          "password_policy",
+          "subtitle_search"
         ],
         "properties": {
           "protocol": {
@@ -36236,6 +38637,7 @@
               "watch_queues",
               "own_streams",
               "history_remove",
+              "subtitle_search",
               "media_facets",
               "media_quality_filters",
               "collection_quality_summary",
@@ -36356,6 +38758,7 @@
               "media_with_collections",
               "person_browse",
               "administration_pmms_conditions",
+              "administration_condition_groups",
               "prefetch",
               "prefetch_user_agent_purpose",
               "prefetch_stream_limit_exempt",
@@ -36580,6 +38983,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "DELETE /users/me/history/{session_id} (with its POST form) hides one history row and POST /users/me/history/{session_id}/restore shows it again."
+              },
+              "subtitle_search": {
+                "type": "boolean",
+                "const": true,
+                "description": "#547: the server stores subtitles (include_stored, uploads) and has the site search and download routes. A client sends include_stored only when this is true, because older servers reject the unknown parameter. It does not say that a site can be searched now: that is subtitle_search.enabled at the top level."
               },
               "media_facets": {
                 "type": "boolean",
@@ -37156,6 +39564,11 @@
                 "const": true,
                 "description": "#661: smart tab and library conditions take pmms_actress, pmms_studio, pmms_category, pmms_series and their _exclude forms."
               },
+              "administration_condition_groups": {
+                "type": "boolean",
+                "const": true,
+                "description": "#810: smart tab and library conditions take group (rule groups), media_type_exclude, library_property and none, up to 256 conditions; a definition the native editors stored reads back whole."
+              },
               "prefetch": {
                 "type": "boolean",
                 "description": "Preloads are currently allowed: site setting prefetch_enabled is not false. When false, every preload returns 403 prefetch_disabled; skip preloading (#175)."
@@ -37187,7 +39600,8 @@
                 "type": "boolean",
                 "description": "G7 (#290): subtitle inventory lists every common external format (see SubtitleInventory format) with kind, language and flags; files are passed through unchanged. False only in Nimbus private mode without subtitle passthrough (#765): the inventory then holds srt, vtt, ass and ssa up to 2 MiB. Before #765 it was always true."
               }
-            }
+            },
+            "description": "Every flag is true or false. Details of a flag stand beside features under the same name (password_policy, subtitle_search), never in here: clients may read this object as a map of booleans. A server that does not know a flag leaves it out."
           },
           "limits": {
             "type": "object",
@@ -37622,6 +40036,136 @@
           },
           "password_policy": {
             "$ref": "#/components/schemas/ServicePasswordPolicy"
+          },
+          "subtitle_search": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "reason",
+              "languages_max",
+              "upload",
+              "providers"
+            ],
+            "description": "#547. What subtitle search and uploads can do on this server now; present when features.subtitle_search is true. Capabilities is public, so this describes the server; an account without permission learns it from 403 subtitle_permission_denied of the action. Search, download and the download job routes need enabled=true; uploads never do.",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "Site search is usable: at least one listed subtitle source plugin is enabled and not switched off, paused or missing settings. Sources are plugins the administrator installs and enables; none is enabled by default."
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "no_provider"
+                    ],
+                    "description": "Why enabled is false: no_provider while no site is configured or implemented."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "no_provider while no subtitle source plugin is usable; null when enabled is true. About the server, not about a title: a search can still answer 404 subtitle_search_unavailable for one title (see its reason)."
+              },
+              "languages_max": {
+                "type": "integer",
+                "const": 3,
+                "description": "Languages one search may ask for."
+              },
+              "upload": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "enabled",
+                  "max_bytes",
+                  "formats",
+                  "archive_formats"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "POST /media/{id}/subtitles/uploads is available; it does not depend on any site."
+                  },
+                  "max_bytes": {
+                    "type": "integer",
+                    "const": 2097152,
+                    "description": "Largest file, received and as stored UTF-8."
+                  },
+                  "formats": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "srt",
+                        "ass",
+                        "ssa",
+                        "vtt"
+                      ]
+                    }
+                  },
+                  "archive_formats": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "zip",
+                        "7z"
+                      ]
+                    },
+                    "description": "Archive formats an upload may be: zip and 7z. rar and others are refused with 415 subtitle_archive_unsupported."
+                  }
+                }
+              },
+              "captcha": {
+                "const": "human",
+                "description": "Reserved for a site that needs a person to type a captcha. Not sent yet: sources cannot declare it; a result that needs one has requires_human=true."
+              },
+              "providers": {
+                "type": "array",
+                "maxItems": 64,
+                "description": "The usable subtitle sources approved for ordinary titles, by id. This response is public, so it lists what everyone may know: a source is missing here when it is approved for nothing else, and a search answer names every source it covers. Take names and attribution for results from SubtitleSearch.providers.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name",
+                    "names",
+                    "attribution"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{1,47}$",
+                      "description": "Source plugin slug; results and errors name it as provider."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "English name, or the id when the plugin gives none."
+                    },
+                    "names": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The name by interface language (zh-CN, zh-TW, en, ja) as the plugin gives it, possibly not every language: show the entry of the interface language, else name."
+                    },
+                    "attribution": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Text the site asks clients to show next to its results, verbatim; null when none."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -39061,9 +41605,14 @@
                   "forbidden_characters",
                   "stopped_by_admin",
                   "stopped_by_owner",
-                  "replaced"
+                  "replaced",
+                  "no_provider",
+                  "no_provider_for_media",
+                  "media_unclassified",
+                  "attempts_exhausted",
+                  "expired"
                 ],
-                "description": "Which cause, where one code has several; absent otherwise. 400 display_name_invalid (#426): empty (nothing visible), too_long or forbidden_characters. 409 session_ended: stopped_by_admin or stopped_by_owner when the session was stopped remotely by an administrator or by the account itself. replaced: a newer play of the account took its place (concurrent stream limit with the kick-old policy), so do not prepare a new session by yourself: that would stop the other device. Absent when it ended otherwise. Treat an unknown value like an absent one."
+                "description": "Which cause, where one code has several; absent otherwise. 400 display_name_invalid (#426): empty (nothing visible), too_long or forbidden_characters. 409 session_ended: stopped_by_admin or stopped_by_owner when the session was stopped remotely by an administrator or by the account itself. replaced: a newer play of the account took its place (concurrent stream limit with the kick-old policy), so do not prepare a new session by yourself: that would stop the other device. Absent when it ended otherwise. Treat an unknown value like an absent one. #547: 404 subtitle_search_unavailable says why nobody was asked: no_provider, no_provider_for_media or media_unclassified; 410 subtitle_captcha_failed has attempts_exhausted or expired."
               },
               "details": {
                 "type": "object",
@@ -50345,6 +52894,357 @@
           }
         }
       },
+      "SubtitleChallengeAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "challenge_id",
+          "answer"
+        ],
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "What the person read; passed to the site as typed (trimmed)."
+          }
+        }
+      },
+      "SubtitleDownload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "download_id",
+          "status",
+          "media_id",
+          "episode_id",
+          "version_id",
+          "name",
+          "provider",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "download_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "needs_captcha",
+              "needs_browser",
+              "succeeded",
+              "failed"
+            ],
+            "description": "queued then running while the site is asked; needs_captcha waits for the person who asked (POST .../challenge); needs_browser: only a person can fetch this file, in a browser, and upload it; succeeded or failed at the end. A job past its deadline, or whose captcha expired, reads failed."
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "episode_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The result name (release name when the site gave one)."
+          },
+          "provider": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "challenge_id": {
+            "type": "string",
+            "description": "needs_captcha, and only to the login that asked: the current challenge."
+          },
+          "attempts_left": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "needs_captcha only."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "needs_captcha only: when the current challenge expires."
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "needs_captcha only."
+          },
+          "browser_handoff": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "hint"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              "hint": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "description": "needs_browser, and only to the account that asked: the https page to open."
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "format",
+                  "language",
+                  "label",
+                  "suffix_text",
+                  "match",
+                  "other_version",
+                  "delivery",
+                  "origin",
+                  "provider",
+                  "name",
+                  "hearing_impaired",
+                  "forced",
+                  "machine_translated",
+                  "added_by_me",
+                  "added_by",
+                  "created_at",
+                  "revision_changed",
+                  "deletable"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID. A stored subtitle id is bound to the media, episode, version and stored row."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "srt",
+                      "vtt",
+                      "ass",
+                      "ssa"
+                    ]
+                  },
+                  "language": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                        "description": "BCP 47 tag of a stored subtitle: given at upload, or worked out from file-name tags (chs, cht, zh-cn, 简, 繁, eng, jpn, kor ...) and then the text (kana, Hangul, Simplified or Traditional characters); null when unclear. Always null for drive sidecar files: no language is guessed from their names."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 128,
+                        "pattern": "^[a-z0-9_-]{1,32}(\\.[a-z0-9_-]{1,32})*$",
+                        "description": "Lowercase ASCII segments (letters, digits, _ and -, 1-32 bytes each, at most 128 bytes in all) of the labelled part of the subtitle stem joined by a dot, e.g. zh-cn or en.forced: after the video stem for match=name, after the season/episode token for match=episode, the whole stem for match=folder. Null when no segment is ASCII. A file-name tag handed over as is, never an inferred language."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "suffix_text": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Display-only original suffix: Unicode NFC, control (Cc) and format (Cf) characters including bidirectional overrides removed, empty segments dropped, cut to 64 UTF-8 bytes on a character boundary; null when nothing remains. Not a language and not an identifier."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "match": {
+                    "type": "string",
+                    "enum": [
+                      "name",
+                      "episode",
+                      "folder",
+                      "stored"
+                    ],
+                    "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches. stored: a subtitle this server stores for the version (#547, include_stored=true only); its label and suffix_text are null."
+                  },
+                  "other_version": {
+                    "type": "boolean",
+                    "description": "true when the file is named after another video of the same folder (that version own subtitle, listed here through the episode rule): it was timed for that version and may be out of sync. false for name matches and for episode or folder matches named after no other video (#172)."
+                  },
+                  "delivery": {
+                    "const": "external_original_utf8"
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "drive_sidecar",
+                      "online",
+                      "upload"
+                    ],
+                    "description": "Where the subtitle came from. online appears once site downloads exist."
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Subtitle site id; null for drive files and uploads."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": ""
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 255,
+                        "description": "Display name: the release name of a download, the file name of an upload (path, control and bidirectional format characters removed). Null for drive files, which keep suffix_text."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": ""
+                  },
+                  "hearing_impaired": {
+                    "type": "boolean",
+                    "description": ""
+                  },
+                  "forced": {
+                    "type": "boolean",
+                    "description": ""
+                  },
+                  "machine_translated": {
+                    "type": "boolean",
+                    "description": "False for drive files and uploads."
+                  },
+                  "added_by_me": {
+                    "type": "boolean",
+                    "description": "Stored by the current account."
+                  },
+                  "added_by": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Username of the account that stored it, for administrators only: null for every other account, for drive files, and once the account is gone. Other accounts only learn added_by_me."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": ""
+                  },
+                  "created_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it was stored; null for drive files."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": ""
+                  },
+                  "revision_changed": {
+                    "type": "boolean",
+                    "description": "The video file changed after the subtitle was stored, so it may be out of sync. The subtitle stays listed. False for drive files."
+                  },
+                  "deletable": {
+                    "type": "boolean",
+                    "description": "The current account may delete it: its own stored subtitles, or any for an administrator. False for drive files."
+                  }
+                },
+                "description": "One stored subtitle as GET /media/{id}/subtitles?include_stored=true lists it (origin online for a download)."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "succeeded only: the stored subtitle; null once it was deleted or is no longer visible."
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "description": "failed only: the error object the request would have answered (see the download operation)."
+          }
+        }
+      },
+      "SubtitleDownloadRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result_id"
+        ],
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}\\.[0-9]{1,2}$",
+            "description": "Opaque. Send it to POST /media/{id}/subtitles/downloads within 30 minutes, from the same account; only the five latest searches of an account are kept."
+          }
+        }
+      },
       "SubtitleInventory": {
         "type": "object",
         "required": [
@@ -50378,14 +53278,14 @@
           "revision": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$",
-            "description": "Keyed inventory revision, changes with exact video/text metadata binding."
+            "description": "Keyed inventory revision, changes with exact video/text metadata binding. With include_stored=true it also covers the stored subtitles (id, language, revision_changed)."
           },
           "embedded_status": {
             "const": "unknown"
           },
           "data": {
             "type": "array",
-            "maxItems": 128,
+            "maxItems": 148,
             "items": {
               "type": "object",
               "required": [
@@ -50407,7 +53307,7 @@
                 "id": {
                   "type": "string",
                   "pattern": "^[0-9a-f]{64}$",
-                  "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID."
+                  "description": "Opaque keyed identity bound to exact parent/episode/version/video path/revision and subtitle path/revision; not a source path UUID. A stored subtitle id is bound to the media, episode, version and stored row."
                 },
                 "format": {
                   "type": "string",
@@ -50475,9 +53375,10 @@
                   "enum": [
                     "name",
                     "episode",
-                    "folder"
+                    "folder",
+                    "stored"
                   ],
-                  "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches."
+                  "description": "How the file was associated (#172): name = the subtitle stem starts with the video stem; episode = same season and episode in a folder of several videos, whatever the release group (several versions of that episode all list it); folder = the only video of its folder. Clients can prefer name matches. stored: a subtitle this server stores for the version (#547, include_stored=true only); its label and suffix_text are null."
                 },
                 "other_version": {
                   "type": "boolean",
@@ -50491,6 +53392,89 @@
                   ],
                   "description": "external_original_binary for kind=graphic and ebu_stl, external_original_utf8 otherwise."
                 },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "drive_sidecar",
+                    "online",
+                    "upload"
+                  ],
+                  "description": "Where the subtitle came from. online appears once site downloads exist. Present on every item with include_stored=true, absent without it."
+                },
+                "provider": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Subtitle site id; null for drive files and uploads."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Present on every item with include_stored=true, absent without it."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 255,
+                      "description": "Display name: the release name of a download, the file name of an upload (path, control and bidirectional format characters removed). Null for drive files, which keep suffix_text."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Present on every item with include_stored=true, absent without it."
+                },
+                "hearing_impaired": {
+                  "type": "boolean",
+                  "description": "A label segment is sdh or cc."
+                },
+                "forced": {
+                  "type": "boolean",
+                  "description": "A label segment is forced, force or foreign."
+                },
+                "machine_translated": {
+                  "type": "boolean",
+                  "description": "False for drive files and uploads. Present on every item with include_stored=true, absent without it."
+                },
+                "added_by_me": {
+                  "type": "boolean",
+                  "description": "Stored by the current account. Present on every item with include_stored=true, absent without it."
+                },
+                "added_by": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Username of the account that stored it, for administrators only: null for every other account, for drive files, and once the account is gone. Other accounts only learn added_by_me."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Present on every item with include_stored=true, absent without it."
+                },
+                "created_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When it was stored; null for drive files."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Present on every item with include_stored=true, absent without it."
+                },
+                "revision_changed": {
+                  "type": "boolean",
+                  "description": "The video file changed after the subtitle was stored, so it may be out of sync. The subtitle stays listed. False for drive files. Present on every item with include_stored=true, absent without it."
+                },
+                "deletable": {
+                  "type": "boolean",
+                  "description": "The current account may delete it: its own stored subtitles, or any for an administrator. False for drive files. Present on every item with include_stored=true, absent without it."
+                },
                 "kind": {
                   "type": "string",
                   "enum": [
@@ -50498,14 +53482,6 @@
                     "graphic"
                   ],
                   "description": "graphic for pgs and vobsub: bitmap subtitles the client renders itself; the server never decodes, renders or burns them in. text for every other format, ebu_stl included."
-                },
-                "forced": {
-                  "type": "boolean",
-                  "description": "A label segment is forced, force or foreign."
-                },
-                "hearing_impaired": {
-                  "type": "boolean",
-                  "description": "A label segment is sdh or cc."
                 },
                 "default": {
                   "type": "boolean",
@@ -50528,7 +53504,343 @@
                   "description": "vobsub only: [\"idx\",\"sub\"], the two files of the subtitle; read the data file with ?part=sub on the session route, or with a file name ending in .sub on the external route. Null for single-file formats."
                 }
               }
-            }
+            },
+            "description": "At most 128 drive sidecar files, and with include_stored=true up to 20 stored subtitles after them, oldest first."
+          }
+        }
+      },
+      "SubtitleSearch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "media_id",
+          "episode_id",
+          "version_id",
+          "languages",
+          "data",
+          "providers"
+        ],
+        "properties": {
+          "media_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "episode_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "languages": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$"
+            },
+            "description": "The languages searched for, best first: the request languages, else the administrator's default search languages; empty means any."
+          },
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/SubtitleSearchResult"
+            },
+            "description": "Best first: match, then wanted language, then sync_hint, then the administrator's source order, then most downloads. Results that are not the work (another id of a movie, a title that does not fit, a movie two or more years off, another season or episode) are left out, and so are rar archives."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "names",
+                "attribution",
+                "status",
+                "queries_tried"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "English name, or the id when the plugin gives none."
+                },
+                "names": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "The name by interface language (zh-CN, zh-TW, en, ja) as the plugin gives it, possibly not every language: show the entry of the interface language, else name."
+                },
+                "attribution": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Text the site asks clients to show next to its results, verbatim; null when none."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "not_configured",
+                    "login_required",
+                    "rate_limited",
+                    "quota_exhausted",
+                    "unavailable",
+                    "skipped"
+                  ],
+                  "description": "skipped: not asked this time: left out by the providers filter, or not approved for this kind of title (ordinary or adult). unavailable also covers a source that did not answer within the 8 seconds."
+                },
+                "queries_tried": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "retry_in": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "rate_limited only."
+                },
+                "resets_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "quota_exhausted only; null when the site does not say."
+                },
+                "resets_in": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "quota_exhausted only."
+                }
+              }
+            },
+            "description": "Every usable source in the administrator's order, with the name and attribution to show next to its results. A source approved for adult titles only is left out for an account that cannot open any."
+          }
+        }
+      },
+      "SubtitleSearchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result_id",
+          "provider",
+          "name",
+          "release",
+          "uploader",
+          "language",
+          "hearing_impaired",
+          "forced",
+          "machine_translated",
+          "format",
+          "download_count",
+          "rating",
+          "uploaded_at",
+          "match",
+          "match_reasons",
+          "sync_hint",
+          "requires_human",
+          "requires_browser",
+          "browser_url",
+          "already_downloaded"
+        ],
+        "properties": {
+          "result_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}\\.[0-9]{1,2}$",
+            "description": "Opaque. Send it to POST /media/{id}/subtitles/downloads within 30 minutes, from the same account; only the five latest searches of an account are kept."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Source id (providers[].id of this answer, which also has its name and attribution)."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "File name the site gives (control and bidirectional characters removed)."
+          },
+          "release": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "description": "Release name the subtitle was made for."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uploader": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+                "description": "BCP 47 as the site gives it; the server reviews it against the text when it stores the file."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hearing_impaired": {
+            "type": "boolean"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "machine_translated": {
+            "type": "boolean",
+            "description": "Listed only when the administrator allows machine translations and the request sets include_machine_translated."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "srt",
+              "ass",
+              "ssa",
+              "vtt",
+              "unknown"
+            ],
+            "description": "unknown when the site does not say or serves an archive. What is stored is always srt, ass, ssa or vtt."
+          },
+          "download_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "0-10, one decimal."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "id",
+              "title_year",
+              "title",
+              "weak"
+            ],
+            "description": "How sure the server is that this is the work: a TMDB or IMDb id of the work; the title with the same or a one-off year; the title only; or neither ids nor a title from the site."
+          },
+          "match_reasons": {
+            "type": "array",
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "enum": [
+                "id",
+                "title",
+                "title_partial",
+                "year",
+                "year_close",
+                "year_missing",
+                "season_episode",
+                "season_only",
+                "season_episode_missing"
+              ]
+            },
+            "description": "Codes in this order, each at most once: id, title, title_partial, year, year_close, year_missing, season_episode, season_only, season_episode_missing. title and title_partial exclude each other, so do year, year_close and year_missing, and the three season codes; a movie has no season code. New codes may be added; ignore unknown ones."
+          },
+          "sync_hint": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "possible",
+              "unknown"
+            ],
+            "description": "From the release names: likely for the release group of the chosen video file; possible for the same source (and resolution when both say); unknown otherwise, and for another cut or part."
+          },
+          "requires_human": {
+            "type": "boolean",
+            "description": "Downloading it needs a person to type a captcha (the job goes to needs_captcha). Never true together with requires_browser."
+          },
+          "requires_browser": {
+            "type": "boolean",
+            "description": "The server cannot fetch it: a person opens browser_url, downloads the file there and uploads it with POST /media/{id}/subtitles/uploads. A download of it only answers with a needs_browser job (use it when browser_url is null)."
+          },
+          "browser_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048,
+                "description": "https page of the result on the site, for fetching it in a browser and uploading it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "already_downloaded": {
+            "type": "boolean",
+            "description": "This version already stores this site file."
           }
         }
       },
@@ -51615,7 +54927,8 @@
                     "type": "integer",
                     "format": "int64",
                     "minimum": 0,
-                    "description": "Bytes left in the usable packs."
+                    "description": "Bytes left in the usable packs, at most 9007199254740991 (2^53-1) even when their sum is larger.",
+                    "maximum": 9007199254740991
                   },
                   "active_packs": {
                     "type": "integer",

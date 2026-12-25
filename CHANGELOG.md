@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0-rc.21 — 2026-12-25
+
+- Build 20261225.003 把播放器子集改绑到服务器 master 提交 `029f59c467270ffd4bc2fdc859fc35d534a89255`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `bf6da300fa92f602182c98ed1927600dca09a470`（Build 20261225.002），播放器子集从 170 个操作增加到 178 个，没有删除操作、结构或字段，原有的默认值不变：
+  - 服务器自己存的字幕（`features.subtitle_search`）：`GET /media/{id}/subtitles` 带 `include_stored=true` 时，在网盘字幕后面列出这个版本存的字幕，最多 20 份；取票和读取的办法不变。
+  - 上传：`POST /media/{id}/subtitles/uploads`，`srt`、`ass`、`ssa`、`vtt` 或 zip、7z 压缩包，最多 2 MiB。
+  - 在线搜索和下载：`GET /media/{id}/subtitles/search`、`POST /media/{id}/subtitles/downloads`；没有马上下完时用 `GET /subtitle-downloads/{id}` 查进度，要人填验证码时用 `GET`、`POST /subtitle-downloads/{id}/challenge`。现在有没有字幕站可用，看顶层的 `subtitle_search.enabled`。
+  - 删除：`DELETE /media/{id}/subtitles/{subtitle_id}`，以及给不放行 DELETE 的网络用的 POST 写法。
+  - `error.reason` 新增 `no_provider`、`no_provider_for_media`、`media_unclassified`、`attempts_exhausted`、`expired`。
+  - 流量包的 `remaining_bytes` 写明最多显示 2^53 − 1；收窄条件的筛选计数同时要算的太多时，会回 503 并带 `Retry-After`。
+- 新增的必有能力项：`features.subtitle_search` 和顶层的 `subtitle_search` 对象，以及和播放器无关的 `features.administration_condition_groups`。规范写明 `features` 里只放布尔值。
+- SDK 版本 0.1.0-rc.20 → 0.1.0-rc.21：只换版本号，并在一项测试核对的 `error.reason` 清单里加上新的五个值；公开的类型和 Cargo 依赖声明不变，SDK 还不调用新的字幕接口。
+- 文档：`docs/subtitles.md` 新增一节，写列表、上传、搜索、下载、验证码、删除和限制；另改 `docs/browsing.md`、`docs/playback.md`、`docs/errors.md`、`docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入。`tools/contract.py` 允许的播放器路径加了 `subtitle-downloads`，对应的检查测试也加了一条。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.21`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.20 — 2026-12-25
 
 - Build 20261225.002 把播放器子集改绑到服务器 master 提交 `bf6da300fa92f602182c98ed1927600dca09a470`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `38299529035448dcb384a0d343b7093a63ff5ee4`（Build 20261225.001），播放器子集从 169 个操作增加到 170 个，没有删除操作、结构或字段。原有的默认值和已发出的游标不变，新能力都有能力标志：

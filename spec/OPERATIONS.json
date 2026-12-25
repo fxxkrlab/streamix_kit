@@ -891,6 +891,11 @@
       "method": "POST",
       "path": "/users/me/viewing-stats/delete",
       "operation_id": "sxapi_clear_post_post"
+    },
+    {
+      "method": "GET",
+      "path": "/users/me/viewing-stats/months",
+      "operation_id": "sxapi_viewing_months_get"
     }
   ],
   "typed_sdk_schema_sha256": {

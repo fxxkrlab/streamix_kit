@@ -381,7 +381,7 @@
       "get": {
         "operationId": "sxapi_current_user_get",
         "summary": "Current account",
-        "description": "Returns current account identity and selected library IDs after a fresh permission read. #432: with an all_libraries policy the selected libraries are every active public library that exists at the time of the request. #426: the object carries display_name and avatar ({tag, updated_at} or null); show display_name instead of username when it is not null. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Returns current account identity and selected library IDs after a fresh permission read. #432: with an all_libraries policy the selected libraries are every active public library that exists at the time of the request. #828: libraries the policy blocks (blocked_libraries, set on the native policy API) are left out, also when the policy grants every library or an allowed_libraries override names them. #426: the object carries display_name and avatar ({tag, updated_at} or null); show display_name instead of username when it is not null. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -31411,7 +31411,7 @@
       "get": {
         "operationId": "sxapi_stats_get",
         "summary": "Read own viewing statistics",
-        "description": "streamix_server#408. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Totals over the account's plays that started on the local dates of the range, and the same totals per group when group_by is given. The range is month=YYYY-MM, or from and to together (YYYY-MM-DD, both included, at most 400 days, years 2000 to 2100); one of the two forms is required. tz is UTC (the default) or a Region/City IANA name the database knows; an abbreviation such as CET or EST (PostgreSQL reads CET as a fixed offset, without daylight saving time) or an offset such as +08:00 is 400. It decides which date a play belongs to: the date it started on. Any other parameter, a repeated parameter or a malformed value is 400. What is counted: one play per playback session of both protocols (SXAPI and the Emby-compatible one) and per accepted offline record, written a few minutes after the play ended by a background task, never during playback; a play running now is not in the numbers yet. Not counted: prefetch sessions, pre-rolls and extras of both protocols, SXAPI sessions without a progress report, imported history, and plays shorter than rules.min_counted_ms that were not completed. An Emby-protocol session without progress reports counts from its start to its last activity; one still open after 7 days is counted once with its activity so far. The statistics do not follow the account setting recommend.enabled and are not deleted with the taste profile. Rows are kept for the site setting viewing_records_retention_days (400); older plays are folded into monthly totals that this operation does not return yet. One snapshot. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "streamix_server#408. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Totals over the account's plays that started on the local dates of the range, and the same totals per group when group_by is given. The range is month=YYYY-MM, or from and to together (YYYY-MM-DD, both included, at most 400 days, years 2000 to 2100); one of the two forms is required. tz is UTC (the default) or a Region/City IANA name the database knows; an abbreviation such as CET or EST (PostgreSQL reads CET as a fixed offset, without daylight saving time) or an offset such as +08:00 is 400. It decides which date a play belongs to: the date it started on. Any other parameter, a repeated parameter or a malformed value is 400. What is counted: one play per playback session of both protocols (SXAPI and the Emby-compatible one) and per accepted offline record, written a few minutes after the play ended by a background task, never during playback; a play running now is not in the numbers yet. Not counted: prefetch sessions, pre-rolls and extras of both protocols, SXAPI sessions without a progress report, imported history, and plays shorter than rules.min_counted_ms that were not completed. An Emby-protocol session without progress reports counts from its start to its last activity; one still open after 7 days is counted once with its activity so far. The statistics do not follow the account setting recommend.enabled and are not deleted with the taste profile. Rows are kept for the site setting viewing_records_retention_days (400); older plays are folded into monthly totals, which GET /users/me/viewing-stats/months returns. One snapshot. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -31732,6 +31732,205 @@
         }
       ]
     },
+    "/users/me/viewing-stats/months": {
+      "get": {
+        "operationId": "sxapi_viewing_months_get",
+        "summary": "Read own viewing statistics by month",
+        "description": "streamix_server#789. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Available when features.viewing_stats_months is true. The account's plays month by month, for as long as it has any: the plays that still have a row, and the monthly totals kept of the plays older than viewing_records_retention_days. A play is in one of the two, so nothing is counted twice; what counts as a play is the same as in GET /users/me/viewing-stats. from and to (YYYY-MM, both included, years 2000 to 2100) limit the range; each may be left out, and without both every month is returned. from after to, any other parameter, a repeated parameter or a malformed value is 400. tz is as in GET /users/me/viewing-stats and decides the month of the plays that still have a row; archived plays keep the UTC month they were folded into, so at the edge of the retention a month can hold both kinds. The archived sums have no works, episodes, days, classes or devices. Clearing the statistics deletes them too. One snapshot. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/viewing_stats/months.rs",
+          "handler": "viewing_months"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewingMonths"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            },
+            "description": "First month, YYYY-MM. Without it: from the first month that has a play."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            },
+            "description": "Last month, included. Without it: to the last month that has a play."
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "UTC"
+            },
+            "description": "As in GET /users/me/viewing-stats."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/users/me/viewing-stats/delete": {
       "post": {
         "operationId": "sxapi_clear_post_post",
@@ -31864,7 +32063,7 @@
       "post": {
         "operationId": "sxapi_report_post",
         "summary": "Report plays made offline",
-        "description": "streamix_server#408. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Takes 1 to 100 plays of downloaded versions that were played without the server (features.viewing_stats_reports). This version: offline reports only feed the statistics; the resume position and the played state follow in a later version. A malformed record, or the same client_record_id twice, refuses the whole report (400); of a well-formed report every record is settled and the answer counts them, so the client drops all of them after a 200 and never sends an ignored one again. The work must be in a library the account is granted now (a library it only hides in its display preferences counts). The records feed GET /users/me/viewing-stats only, with the client and device labels of this request: in this version they change neither the resume position nor the played state of the work, they are no history entry and no watch event. Files that are not on the server cannot be reported. Body at most 64 KiB. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "streamix_server#408. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Takes 1 to 100 plays of downloaded versions that were played without the server (features.viewing_stats_reports). A malformed record, or the same client_record_id twice, refuses the whole report (400); of a well-formed report every record is settled and the answer counts them, so the client drops all of them after a 200 and never sends an ignored one again. The work must be in a library the account is granted now (a library it only hides in its display preferences counts). The records feed GET /users/me/viewing-stats with the client and device labels of this request; they are no history entry and no watch event. streamix_server#789 (features.play_records_progress): they also set the resume position and the played state, ordered by when each play ended (ended_at), never by when it is reported, so records sent together, one by one, in any order or again give the same position and watched mark. The position is that of the play that ended last: it moves only when the play ended after the last change of the item's position, played state, play count, last played time or hiding from resume, from any client; a favorite or a rating is no such change. A completed play clears the position and marks the item as watched, also when it ended before that last change, because it was watched; not when the account marked the item unwatched after the play ended. An item that is watched already keeps its play count and time. A play that ended later with a position above 0 brings an item hidden from resume back; an earlier one does not. GET /users/me/resume orders the item by when the play ended, or by a later write to it. A playback session running now keeps the progress: its next report is applied as usual. An application that also writes PUT /users/me/media/{id}/state for the same play sends the play record first, or leaves position_ms, played_count and played_at out there: that write counts as made at the moment it arrives. Files that are not on the server cannot be reported. Body at most 64 KiB. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -38724,6 +38923,8 @@
               "episode_external_ids",
               "viewing_stats",
               "viewing_stats_reports",
+              "viewing_stats_months",
+              "play_records_progress",
               "device_links",
               "profile_editing",
               "external_links",
@@ -39395,6 +39596,16 @@
                 "type": "boolean",
                 "const": true,
                 "description": "PUT /playback/sessions/{id}/progress takes played_ms and rate, and POST /users/me/play-records takes plays made offline (streamix_server#408)."
+              },
+              "viewing_stats_months": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /users/me/viewing-stats/months: the account's plays by month, also those older than the retention (streamix_server#789)."
+              },
+              "play_records_progress": {
+                "type": "boolean",
+                "const": true,
+                "description": "POST /users/me/play-records also sets the resume position and the played state, ordered by when each play ended, and answers states_updated (streamix_server#789). Without it the records only feed the statistics."
               },
               "device_links": {
                 "type": "boolean",
@@ -47578,14 +47789,14 @@
           "media_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The work: a movie, or the series of episode_id."
+            "description": "The work: a movie, or the series of episode_id. An administrator intro is ignored."
           },
           "episode_id": {
             "anyOf": [
               {
                 "type": "string",
                 "format": "uuid",
-                "description": "Required for a series, prohibited otherwise. With a version_id that holds several episodes (#705) the play counts as the first of them, whichever is named."
+                "description": "Required for a series, prohibited otherwise. With a version_id that holds several episodes (#705) the play counts as the first of them, whichever is named; the position is kept on that first episode, and a completed play marks every episode of the file as watched, as a play with the server does."
               },
               {
                 "type": "null"
@@ -47597,7 +47808,7 @@
               {
                 "type": "string",
                 "format": "uuid",
-                "description": "The version that was played. When it no longer is a version of the work the record is still counted, without a version and a duration."
+                "description": "The version that was played. When it no longer is a version of the work the record is still counted, without a version and a duration. A local extra or trailer is ignored. Send it: without it the server cannot tell the other episodes of a file, and keeps the position on the episode that stands for the named one now."
               },
               {
                 "type": "null"
@@ -47612,7 +47823,7 @@
           "ended_at": {
             "type": "string",
             "format": "date-time",
-            "description": "When the play ended: not before started_at, at most 5 minutes ahead of the server clock, at most 30 days ago."
+            "description": "When the play ended: not before started_at, at most 5 minutes ahead of the server clock, at most 30 days ago. It decides which change of the position is the latest, so it has to be the real end of the play and not the time of the report. A time ahead of the server clock counts as the time of the report."
           },
           "played_ms": {
             "type": "integer",
@@ -47626,12 +47837,12 @@
             "format": "int64",
             "minimum": 0,
             "maximum": 31536000000,
-            "description": "Last position."
+            "description": "Last position: where playback resumes, unless something changed the item after ended_at."
           },
           "completed": {
             "type": "boolean",
             "default": false,
-            "description": "The player considers the play completed."
+            "description": "The player considers the play completed. Only this marks the item as watched and clears its position; a position near the end does not. The statistics also count a play as completed from 90 % of the known duration."
           }
         },
         "description": "streamix_server#408: one play made offline (a downloaded version played without the server)."
@@ -47659,7 +47870,8 @@
         "required": [
           "accepted",
           "duplicates",
-          "ignored"
+          "ignored",
+          "states_updated"
         ],
         "properties": {
           "accepted": {
@@ -47678,7 +47890,13 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0,
-            "description": "Records that are not counted: the work is not visible to the account now, the episode does not fit the work, the play started before the statistics were cleared or before the retention window (site setting viewing_records_retention_days), the account purged the work or episode from its history after the play started (#487 S5), or it is shorter than the counted minimum and not completed."
+            "description": "Records that are not counted: the work is not visible to the account now, the episode does not fit the work, the play started before the statistics were cleared or before the retention window (site setting viewing_records_retention_days), the account purged the work or episode from its history after the play started (#487 S5), it is a local extra, a trailer or an administrator intro, or it is shorter than the counted minimum and not completed."
+          },
+          "states_updated": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "#789: movies and episodes whose position, played state or hiding from resume changed with this report. Independent of the three counts above, which are about the statistics and add up to the number of records: a play too short to count still moves the position, and a duplicate or an older play usually changes nothing. Always present when features.play_records_progress is true; a server without it does not send the member."
           }
         }
       },
@@ -52647,7 +52865,7 @@
             "format": "int64",
             "minimum": 0,
             "maximum": 31536000000,
-            "description": "#290 G4 (ECAL PlaybackPositionTicks): set the saved position without a playback session, e.g. after an offline download was watched. Above 0 the item enters continue watching (and comes back if it was hidden from resume); 0 equals clear_progress, which may not be sent with it (400). A movie's legacy progress mirror follows. Movies and episodes only: a show root returns 400 invalid_request. Written under the same expected_revision, after the boolean flags in the same transaction, and fences older playback reports like a played edit. "
+            "description": "#290 G4 (ECAL PlaybackPositionTicks): set the saved position without a playback session, e.g. after an offline download was watched. Above 0 the item enters continue watching (and comes back if it was hidden from resume); 0 equals clear_progress, which may not be sent with it (400). A movie's legacy progress mirror follows. The write counts as made now. A play made offline is better reported with POST /users/me/play-records when features.play_records_progress is true (#789): the server then orders it by when it was watched. Movies and episodes only: a show root returns 400 invalid_request. Written under the same expected_revision, after the boolean flags in the same transaction, and fences older playback reports like a played edit. "
           },
           "played_count": {
             "type": "integer",
@@ -55839,6 +56057,185 @@
           }
         },
         "description": "One group of GET /users/me/viewing-stats: the totals of the plays with this key. Only keys with at least one play are listed; a day without plays is absent, not zero."
+      },
+      "ViewingMonth": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "plays",
+          "completed",
+          "watched_ms",
+          "measured_share",
+          "archived"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "description": "YYYY-MM."
+          },
+          "plays": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Counted plays that started in the range."
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Of those, the plays that were completed: the player reported completed, or the last position is at 90 % of the known duration or later."
+          },
+          "watched_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Counted time. For a play whose player reported played_ms: that time. For any other play: the wall time of its session, at most the duration of the version when it is known; pauses are in it, so it is an upper estimate."
+          },
+          "measured_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "The part of watched_ms that players reported as actually played, 0 to 1 with four decimals; null when watched_ms is 0. Below 1 the time is partly estimated: show it as approximate."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "The month holds plays older than the retention, of which only these sums are left. Those plays are in the UTC month they started in, whatever tz says; every other play is in the month of its local start date."
+          }
+        },
+        "description": "streamix_server#789: the plays of one month. Works, episodes, days and devices cannot be told for the archived ones, so no month has them."
+      },
+      "ViewingMonths": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "tz",
+          "coverage_from",
+          "rules",
+          "total",
+          "months"
+        ],
+        "properties": {
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}$",
+                "description": "The from of the request, null without one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}$",
+                "description": "The to of the request, null without one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tz": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The time zone of the request."
+          },
+          "coverage_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "As in ViewingStats: the local date of the earliest play the account still has a row for, whatever the range; null when it has none. An earlier month in months is archived; an earlier month that is not in months has no record: show it as unknown, never as zero."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "min_counted_ms"
+            ],
+            "properties": {
+              "min_counted_ms": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "As in ViewingStats."
+              }
+            }
+          },
+          "total": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "plays",
+              "completed",
+              "watched_ms",
+              "measured_share"
+            ],
+            "properties": {
+              "plays": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Counted plays that started in the range."
+              },
+              "completed": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Of those, the plays that were completed: the player reported completed, or the last position is at 90 % of the known duration or later."
+              },
+              "watched_ms": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Counted time. For a play whose player reported played_ms: that time. For any other play: the wall time of its session, at most the duration of the version when it is known; pauses are in it, so it is an upper estimate."
+              },
+              "measured_share": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "The part of watched_ms that players reported as actually played, 0 to 1 with four decimals; null when watched_ms is 0. Below 1 the time is partly estimated: show it as approximate."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "description": "The sums over months."
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewingMonth"
+            },
+            "description": "Oldest first. Only months with at least one play; at most 1212 (years 2000 to 2100)."
+          }
+        },
+        "description": "streamix_server#789: the account's own plays, one entry per month."
       },
       "ViewingStats": {
         "type": "object",

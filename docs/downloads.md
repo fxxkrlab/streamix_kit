@@ -99,6 +99,6 @@ Send exactly one value, never repeated or comma-combined. The grant belongs to t
 
 ## 5. Report offline plays
 
-On server 0.9.0-rc.33 and later with `features.viewing_stats_reports`, report plays of downloaded copies with `POST /users/me/play-records` when the device is online again, so that they count in the account's viewing statistics; see [viewing statistics](playback.md#viewing-statistics-and-offline-plays-server-090-rc33-and-later).
+On server 0.9.0-rc.33 and later with `features.viewing_stats_reports`, report plays of downloaded copies with `POST /users/me/play-records` when the device is online again, so that they count in the account's viewing statistics. With `features.play_records_progress` (servers after 0.9.0-rc.33) the same report also sets the resume position and the played state, ordered by when each play ended. See [viewing statistics](playback.md#viewing-statistics-and-offline-plays-server-090-rc33-and-later).
 
 The Rust SDK does not wrap these operations and never sends `STREAMIX-Grant`; its range helper also rejects a 206 that stops before both the requested end and the end of the file. Make grant-bound reads over HTTP with the ticket and Range rules of the [playback guide](playback.md).

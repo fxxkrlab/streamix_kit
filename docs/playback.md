@@ -62,7 +62,7 @@ The account settings `preroll.enabled` (a JSON boolean, default false), `preroll
 
 ## Writing watch state without a session (server 0.9.0-rc.32 and later)
 
-With `features.state_history_write`, `PUT /users/me/media/{id}/state` also takes `position_ms`, `played_count` and `played_at` for a movie or an episode (a series root is 400). Use them to record a finished offline playback; do not use them instead of progress reports while playing. Send the current `revision` as `expected_revision`. `position_ms` above 0 puts the item in continue watching, 0 equals `clear_progress` (never send both). `played_at` is at most 5 minutes in the future and not before 1970; it does not change `user_state.last_played_at` in lists, which stays the time of the latest write.
+With `features.state_history_write`, `PUT /users/me/media/{id}/state` also takes `position_ms`, `played_count` and `played_at` for a movie or an episode (a series root is 400). Use them to record a finished offline playback on a server without `features.play_records_progress`; with it, report the play as described in [offline plays](#viewing-statistics-and-offline-plays-server-090-rc33-and-later) instead. Do not use them instead of progress reports while playing. Send the current `revision` as `expected_revision`. `position_ms` above 0 puts the item in continue watching, 0 equals `clear_progress` (never send both). `played_at` is at most 5 minutes in the future and not before 1970; it does not change `user_state.last_played_at` in lists, which stays the time of the latest write.
 
 ## Viewing statistics and offline plays (server 0.9.0-rc.33 and later)
 
@@ -72,6 +72,8 @@ With `features.viewing_stats`, `GET /users/me/viewing-stats` returns the account
 - Dates before `coverage_from` are unknown, not zero. A day without plays is absent from the groups.
 - A play appears a few minutes after it ended, and counts when it reached `rules.min_counted_ms` or was completed.
 
+With `features.viewing_stats_months` (servers after 0.9.0-rc.33), `GET /users/me/viewing-stats/months` returns the same account's plays by month (`ViewingMonths`), oldest first, also those too old for the request above. `from` and `to` are `YYYY-MM`, both included, and each can be left out; without both every month comes back. `tz` is as above. Only months with plays are listed, each with `plays`, `completed`, `watched_ms` and `measured_share`. `archived` true means that older plays of the month are left only as these sums, so the month cannot be split by day, class, client or device. A month before `coverage_from` that is not listed is unknown, not zero.
+
 `DELETE /users/me/viewing-stats` (or `POST /users/me/viewing-stats/delete`) clears them for good with 204; earlier plays never come back, offline records included. Ask before sending it. Played state, positions, history and favorites stay.
 
 With `features.viewing_stats_reports` the player can report the time really played:
@@ -79,7 +81,18 @@ With `features.viewing_stats_reports` the player can report the time really play
 - **Online**, send `played_ms` with every progress report of a session once it has sent it: real time without pauses, buffering and time in the background, so 10 minutes of film at double speed are 5 minutes. It only grows. `rate` is the current speed. Neither is part of the comparison of a repeated `sequence`. During a server upgrade a session can still get a 400 for them: send that report again without them.
 - **Offline**, send the plays of downloaded versions afterwards with `POST /users/me/play-records`, 1 to 100 `records` and at most 64 KiB. Give each play its own random `client_record_id` and store it with the record, so that a repeated report counts once. `episode_id` is required for a series; `ended_at` is at most 30 days ago. A 200 settles every record (`accepted`, `duplicates`, `ignored`): drop them all, the ignored ones too. A malformed record refuses the whole report with 400.
 
-Offline records feed the statistics only. To save the position or the played state of an offline play, write it as described in the section above.
+Report only plays that were offline from the start. One that began online has its session on the server already, and a record for it would count twice.
+
+With `features.play_records_progress` (servers after 0.9.0-rc.33) the same report also sets the position and the played state, and the server decides what is newer:
+
+- Plays are ordered by `ended_at`, never by when they are reported, so send the time when playback really stopped. The order and the number of reports do not matter.
+- The position moves only when the play ended after the last change of the item's position, played state, play count, last played time or hiding from continue watching, whichever client made it.
+- Only `completed` true marks the item as watched and clears its position; a `position_ms` near the end does not. It marks the item also when something changed later, unless the person marked it unwatched after the play ended.
+- Always send `version_id`. In a file with several episodes the position is kept on the first of them, and a completed play marks them all; without the version the server knows only the episode you name.
+- `states_updated` in the answer counts the movies and episodes that changed. It is not part of the other three numbers: a play too short for the statistics is `ignored` there and still moves the position.
+- Do not write the same play with `PUT /users/me/media/{id}/state` as well. If the player does, send the record first, or leave out `position_ms`, `played_count` and `played_at`: that write counts as made when it arrives and would hide the offline play. A mark as watched or unwatched that the person sets while offline has the same limit, because it also counts from the moment it arrives.
+
+Without that feature offline records feed the statistics only: write the position or the played state as described in the section above.
 
 ## When playback is cut off
 

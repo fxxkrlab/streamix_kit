@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "bf6da300fa92f602182c98ed1927600dca09a470",
+  "upstream_commit": "029f59c467270ffd4bc2fdc859fc35d534a89255",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-24T23:32:38.181160+00:00",
+  "synchronized_at": "2026-12-25T08:56:47.354297+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "c093ddc90bca041fc34e2e267696f782b89c2222fca535839bf03f56c601d233",
-      "bytes": 2301904
+      "sha256": "c0a72ba5d4ae4fde9bd0224f97972498b7db890ad5d2d9b620720d7554d8deb3",
+      "bytes": 2440850
     }
   },
   "upstream_full_export": {
-    "sha256": "f87ae6631b238010d6bb298f1ac791dc9672e4b65ef90c0c59424218a1bfa118",
-    "bytes": 5880301,
+    "sha256": "a7df7c08090d09d6599c2201ada39f73b68c3d170b737393ec7fa0c5a62404a8",
+    "bytes": 6084512,
     "published": false
   },
-  "kit_build": "20261225.002",
+  "kit_build": "20261225.003",
   "upstream_api_review": {
-    "actual_validation_source": "bf6da300fa92f602182c98ed1927600dca09a470",
-    "actual_validation_tree": "71ebf6f1be04bfceead1b09183b56c5009d3a560",
-    "final_metadata_source": "bf6da300fa92f602182c98ed1927600dca09a470",
-    "final_metadata_tree": "71ebf6f1be04bfceead1b09183b56c5009d3a560",
+    "actual_validation_source": "029f59c467270ffd4bc2fdc859fc35d534a89255",
+    "actual_validation_tree": "7962bea2c93838df4ccf42bfd1078f0e74bbaf67",
+    "final_metadata_source": "029f59c467270ffd4bc2fdc859fc35d534a89255",
+    "final_metadata_tree": "7962bea2c93838df4ccf42bfd1078f0e74bbaf67",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 38299529035448dcb384a0d343b7093a63ff5ee4 (after the 0.9.0-rc.33 tag, Build 20261225.001) the player subset grows from 169 to 170 operations (GET /media/with-collections) and removes no operation, schema or field. Capabilities gain the required constant flags media_with_collections, media_sort_multi, media_sort_favorited, media_person_ids, media_name_range, media_facet_filters, collection_filters, person_browse and administration_pmms_conditions, and limits gain media_sort_keys_max (4) and media_person_ids_max (20). GET /media, /media/initials and /media/counts gain sort_then and the sorts favorited_desc and favorited_asc; these and GET /media/ids gain person_ids, name_from and name_before, GET /episodes gains person_ids, GET /media/facets/{kind} five narrowing filters, GET /collections nine filters, and GET /persons sort and media_type. GET /media/counts and GET /media/ids now state the network and company filters they already took. The cursor of a facet page can be 8192 characters long. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK now leaves out features that are not booleans; its public types do not change.",
+    "spec_delta_from_previous_binding": "Over the previous binding bf6da300fa92f602182c98ed1927600dca09a470 (after the 0.9.0-rc.33 tag, Build 20261225.002) the player subset grows from 170 to 178 operations and removes no operation, schema or field: GET /media/{id}/subtitles/search, POST /media/{id}/subtitles/downloads, POST /media/{id}/subtitles/uploads, DELETE /media/{id}/subtitles/{subtitle_id} with its POST form, GET /subtitle-downloads/{id}, and GET and POST /subtitle-downloads/{id}/challenge. Capabilities gain the required constant flags subtitle_search and administration_condition_groups and the required top-level object subtitle_search; every member of features is stated to be a boolean. GET /media/{id}/subtitles gains include_stored, its items optional fields for stored subtitles, match the value stored, and the list can hold 148 items instead of 128. error.reason gains no_provider, no_provider_for_media, media_unclassified, attempts_exhausted and expired. extra_traffic.remaining_bytes states its maximum, 2^53 - 1. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK changes its version number only.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_41_HOSTED_CI_RUN_51687631409",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51687631409",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51687631409 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 15292aee8b4ac2b74ad4a848eb3a64ebd41fa268 passed cargo check, strict Clippy (-D warnings) and 41 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PENDING_HOSTED_CI",
+    "local_strict_clippy": "PENDING_HOSTED_CI",
+    "rust_validation_source": "PENDING_HOSTED_CI",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,

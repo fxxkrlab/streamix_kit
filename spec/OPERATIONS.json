@@ -253,6 +253,31 @@
       "operation_id": "sxapi_inventory_get"
     },
     {
+      "method": "POST",
+      "path": "/media/{id}/subtitles/downloads",
+      "operation_id": "sxapi_download_post"
+    },
+    {
+      "method": "GET",
+      "path": "/media/{id}/subtitles/search",
+      "operation_id": "sxapi_search_get"
+    },
+    {
+      "method": "POST",
+      "path": "/media/{id}/subtitles/uploads",
+      "operation_id": "sxapi_upload_post"
+    },
+    {
+      "method": "DELETE",
+      "path": "/media/{id}/subtitles/{subtitle_id}",
+      "operation_id": "sxapi_remove_delete"
+    },
+    {
+      "method": "POST",
+      "path": "/media/{id}/subtitles/{subtitle_id}/delete",
+      "operation_id": "sxapi_remove_delete_post"
+    },
+    {
       "method": "GET",
       "path": "/media/{id}/tracks",
       "operation_id": "sxapi_list_media_tracks_get"
@@ -471,6 +496,21 @@
       "method": "POST",
       "path": "/sessions/refresh",
       "operation_id": "sxapi_own_refresh_credential_post"
+    },
+    {
+      "method": "GET",
+      "path": "/subtitle-downloads/{id}",
+      "operation_id": "sxapi_download_status_get"
+    },
+    {
+      "method": "GET",
+      "path": "/subtitle-downloads/{id}/challenge",
+      "operation_id": "sxapi_challenge_image_get"
+    },
+    {
+      "method": "POST",
+      "path": "/subtitle-downloads/{id}/challenge",
+      "operation_id": "sxapi_answer_challenge_post"
     },
     {
       "method": "GET",
@@ -871,7 +911,7 @@
     "StreamTicket": "ebb48e8ac11cf9099e113f7b96beeb7ae882493f7d369c6fc1e23d68813df0cf",
     "PlaybackProgress": "23f63fcdc429efba056ef5ee9abfa87b6530b6e5d95de52019d7804127544c88",
     "ProgressAck": "358e8267b9f6e85f9b0952028f990cb254f96335876916d5926396acaff2f2d4",
-    "SubtitleInventory": "7d8a3e555fe0d81681f4dcc8bdbfd24685aad4c272879d17d2dcc45587661f47",
+    "SubtitleInventory": "991b7a4e665aeaebc5a0892d6cb65da2e75a22afa5a932a49d3cfa3755abb19b",
     "SubtitleTicket": "fec05e5556fe959566781ea8e4630b88a4e39b0010cc0592e294c3798056d7f8",
     "SessionRefreshed": "2251b636cff1a0b7958c8089ea538e02cc153d90e10c2296b616f6a2cd2be150",
     "MediaRemoval": "ed01ee06554b07c3c1981c6eb5d9446705af6641f118cd5a663f50b1480c80af",

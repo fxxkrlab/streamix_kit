@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-rc.23 — 2026-12-26
+
+- Build 20261226.001 把播放器子集改绑到服务器 master 提交 `75cddeabff13526f9238e4490cc1d4afb167964b`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `82d1773421f824e8cbee6e37d9baf6d99c8ff096`（Build 20261225.004），播放器子集从 179 个操作增加到 198 个，没有删除操作、结构或字段，原有的默认值不变：
+  - 电视直播，19 个操作：频道、分组、收藏频道、首选线路，以及开始播放、取流、换线路、心跳、结束。**服务器还不会读取频道列表，现在没有频道可看**，节目单、台标和回看也还没有，能力项里没有直播。
+  - 只改说明的两处：`community_rating_count` 什么时候是 0、什么时候是 null；离线补报和 `PUT /users/me/media/{id}/state` 都要写时，必须先补报。
+- 能力项没有变化。
+- 改正 `docs/playback.md`：上一版说同一次播放还要写 `PUT …/state` 时，不带 `position_ms`、`played_count`、`played_at` 就行，这是错的。现在写明要先补报。
+- SDK 版本 0.1.0-rc.22 → 0.1.0-rc.23：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 不调用直播接口。
+- 文档：新增 `docs/television.md`，`docs/playback.md`、`docs/errors.md`、`docs/browsing.md` 各改一处或两处；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 检查：`tools/contract.py` 允许的播放器路径加上 `/iptv`，检查测试加一条。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；同步工具没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.23`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.22 — 2026-12-25
 
 - Build 20261225.004 把播放器子集改绑到服务器 master 提交 `82d1773421f824e8cbee6e37d9baf6d99c8ff096`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `029f59c467270ffd4bc2fdc859fc35d534a89255`（Build 20261225.003），播放器子集从 178 个操作增加到 179 个，没有删除操作、结构或字段，原有的默认值不变：

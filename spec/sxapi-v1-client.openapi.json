@@ -30676,6 +30676,2701 @@
         }
       ]
     },
+    "/iptv": {
+      "get": {
+        "operationId": "sxapi_iptv_overview_get",
+        "summary": "Tell whether this account may watch television",
+        "description": "Answers every account, also those that may not watch: access says so. Current stx_sx_ account and login, checked again before the answer. The server does not read lists yet, so there are no channels, and capabilities names no television. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "overview"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvOverview"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/channels": {
+      "get": {
+        "operationId": "sxapi_iptv_channels_get",
+        "summary": "List the television channels this account may watch",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. A channel is found when it and one of its groups are not hidden and one of its lines can be played. Channels for adults are found only by accounts that see a library with adult content, and only they are told of a group for adults. Channels that come or go between pages neither repeat nor skip others. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "channels"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvChannelPage"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Nothing is found for a hidden group, nor for one for adults when the account sees no adult content."
+          },
+          {
+            "name": "ungrouped",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true: only channels whose groups is empty; 400 together with group_id."
+          },
+          {
+            "name": "favorite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true: only favorites."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Part of the name, or the whole number. At most 200 bytes."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "list",
+                "number",
+                "name",
+                "favorite"
+              ]
+            },
+            "description": "list: as the administrator arranged them; the default. number: what an administrator put first, then by number, 5.2 before 5.10 before 6, those without one last. favorite: as this account arranged them; only with favorite=true, and the default there."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "next_cursor of the page before, with the same filter and order; otherwise 400."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/channels/{id}": {
+      "get": {
+        "operationId": "sxapi_iptv_channel_get",
+        "summary": "Read one television channel with its lines",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. 404 for a channel that does not exist or that this account does not find. A channel is found when it and one of its groups are not hidden and one of its lines can be played. Channels for adults are found only by accounts that see a library with adult content, and only they are told of a group for adults. Addresses, headers and keys are never returned here.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "channel"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvChannelDetail"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/groups": {
+      "get": {
+        "operationId": "sxapi_iptv_groups_get",
+        "summary": "List the television groups",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. Those that are not hidden and hold a channel this account finds. A channel is found when it and one of its groups are not hidden and one of its lines can be played. Channels for adults are found only by accounts that see a library with adult content, and only they are told of a group for adults.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "groups"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvGroups"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/users/me/favorites/channels": {
+      "get": {
+        "operationId": "sxapi_iptv_favorites_get",
+        "summary": "List the favorite television channels",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. Favorites belong to the account and are the same on every device. One whose channel this account does not find at the moment stays stored and is left out. The same as GET /iptv/channels with favorite=true. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "favorites"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvChannelPage"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "next_cursor of the page before, with the same filter and order; otherwise 400."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/users/me/favorites/channels/{id}": {
+      "put": {
+        "operationId": "sxapi_iptv_put_favorite_put",
+        "summary": "Add a television channel to the favorites",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. 404 for a channel that does not exist or that this account does not find. Favorites belong to the account and are the same on every device. One whose channel this account does not find at the moment stays stored and is left out. No request body. It comes after the others; one that is a favorite stays where it is. 409 favorite_channel_limit at 1000. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "put_favorite"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvFavoriteState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "sxapi_iptv_delete_favorite_delete",
+        "summary": "Remove a television channel from the favorites",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. No request body. Answers the same when it was none, and for a channel this account does not find. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "delete_favorite"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvFavoriteState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/users/me/favorites/channels/order": {
+      "put": {
+        "operationId": "sxapi_iptv_order_favorites_put",
+        "summary": "Put the favorite television channels in order",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. Favorites belong to the account and are the same on every device. One whose channel this account does not find at the moment stays stored and is left out. Favorites left out this way come after those named. 409 favorite_channels_changed when the channels named are not exactly those of GET /users/me/favorites/channels: read them again. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "order_favorites"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content."
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IptvFavoritesOrder"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/users/me/iptv/channels/{id}/line": {
+      "put": {
+        "operationId": "sxapi_iptv_put_line_put",
+        "summary": "Choose the line a television channel is played from first",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. 404 for a channel that does not exist or that this account does not find. Also 404 for a line that is not one of GET /iptv/channels/{id}. Holds for the account on every device. While the line cannot be played, the server chooses. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "put_line"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPreferredLineState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IptvPreferredLine"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "sxapi_iptv_delete_line_delete",
+        "summary": "Let the server choose the line of a television channel",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. No request body. Answers the same when none was chosen, and for a channel this account does not find. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "delete_line"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPreferredLineState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/sessions": {
+      "post": {
+        "operationId": "sxapi_iptv_start_post",
+        "summary": "Start to watch a television channel",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. 404 for a channel that does not exist or that this account does not find. Answers without waiting for the source; relay begins to look for a line at once. Counts against the streams of the account like a film: 429 stream_limit, or the oldest stream ends when its policy says so. What the server passes on counts against the monthly traffic, too (403 monthly_traffic_exhausted); direct does not. 503 iptv_capacity_exhausted with Retry-After: the server passes on as much as it can or may; another line changes nothing. 429 session_limit at 32 sessions. 409 delivery_unavailable: no line can be played that way. Also 404 for a line that is not one of the channel. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/play.rs",
+          "handler": "start"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlay"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Login, prepared-session or stream concurrency limit exceeded. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "With iptv_capacity_exhausted."
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IptvStart"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/sessions/{id}": {
+      "get": {
+        "operationId": "sxapi_iptv_show_get",
+        "summary": "Read how far a television session has come",
+        "description": "Current stx_sx_ account and login. For showing it while the first byte is waited for, and what is played. Renews nothing. 404 for a session of another login. One that is over answers with state ended. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/play.rs",
+          "handler": "show"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvSessionStatus"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "sxapi_iptv_end_delete",
+        "summary": "End a television session",
+        "description": "Current stx_sx_ account and login. No request body. Ends the stream and frees its place. Answers the same for a session that is over. 404 for a session of another login. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/play.rs",
+          "handler": "end"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvSessionEnded"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/sessions/{id}/switch": {
+      "post": {
+        "operationId": "sxapi_iptv_switch_post",
+        "summary": "Turn a television session to another line",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. 404 for a session of another login. 409 session_ended with error.details.reason. To the line named, or to the next that was not tried. The stream that is open ends; open the one of the answer. 503 all_lines_failed when none is left; the session goes on, and a line can still be named. Counts against the streams of the account like a film: 429 stream_limit, or the oldest stream ends when its policy says so. What the server passes on counts against the monthly traffic, too (403 monthly_traffic_exhausted); direct does not. 503 iptv_capacity_exhausted with Retry-After: the server passes on as much as it can or may; another line changes nothing.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/play.rs",
+          "handler": "switch"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlay"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Login, prepared-session or stream concurrency limit exceeded. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "With iptv_capacity_exhausted."
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IptvSwitch"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/sessions/{id}/heartbeat": {
+      "put": {
+        "operationId": "sxapi_iptv_heartbeat_put",
+        "summary": "Keep a television session alive",
+        "description": "Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. 404 for a session of another login. 409 session_ended with error.details.reason. Renews the session for 60 seconds, brings another ticket in time and says why a stream was cut: read notice after every break of the stream, for the status of an answer that has begun cannot change. Also needed with direct. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/play.rs",
+          "handler": "heartbeat"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvHeartbeatAck"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IptvHeartbeat"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/streams/{id}/open": {
+      "get": {
+        "operationId": "sxapi_iptv_open_get",
+        "summary": "Read the stream of a television session",
+        "description": "Only for relay. Let in by exactly one X-SXAPI-Stream-Ticket header; Authorization does not participate, and a ticket in the address is refused with 401. Waits for the first byte, at most max_wait_seconds from the start, then passes the transport stream on as it is, beginning where a picture can. It has no end and no ranges. Opening it again takes over from the request before; 409 delivery_unavailable for the one that waited. What let the session start is asked again while it plays: a change of the account, of its policy, or of what the administrator allows cuts it at once. A cut is an error of the connection, not an end; the reason is in the notice of the next heartbeat. 409 session_ended with error.details.reason. 503 all_lines_failed with error.details.attempts. Counts against the streams of the account like a film: 429 stream_limit, or the oldest stream ends when its policy says so. What the server passes on counts against the monthly traffic, too (403 monthly_traffic_exhausted); direct does not. 503 iptv_capacity_exhausted with Retry-After: the server passes on as much as it can or may; another line changes nothing.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/stream.rs",
+          "handler": "open"
+        },
+        "security": [
+          {
+            "streamTicketHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transport stream, without end.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "const": "none"
+                }
+              },
+              "X-SXAPI-IPTV-Line": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "The line that plays."
+              },
+              "X-SXAPI-IPTV-Program": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "description": "The programme to play; only when the stream carries several."
+              }
+            },
+            "content": {
+              "video/mp2t": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Login, prepared-session or stream concurrency limit exceeded. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "With iptv_capacity_exhausted."
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/media/{id}/prerolls": {
       "get": {
         "operationId": "sxapi_catalog_list_prerolls_get",
@@ -32063,7 +34758,7 @@
       "post": {
         "operationId": "sxapi_report_post",
         "summary": "Report plays made offline",
-        "description": "streamix_server#408. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Takes 1 to 100 plays of downloaded versions that were played without the server (features.viewing_stats_reports). A malformed record, or the same client_record_id twice, refuses the whole report (400); of a well-formed report every record is settled and the answer counts them, so the client drops all of them after a 200 and never sends an ignored one again. The work must be in a library the account is granted now (a library it only hides in its display preferences counts). The records feed GET /users/me/viewing-stats with the client and device labels of this request; they are no history entry and no watch event. streamix_server#789 (features.play_records_progress): they also set the resume position and the played state, ordered by when each play ended (ended_at), never by when it is reported, so records sent together, one by one, in any order or again give the same position and watched mark. The position is that of the play that ended last: it moves only when the play ended after the last change of the item's position, played state, play count, last played time or hiding from resume, from any client; a favorite or a rating is no such change. A completed play clears the position and marks the item as watched, also when it ended before that last change, because it was watched; not when the account marked the item unwatched after the play ended. An item that is watched already keeps its play count and time. A play that ended later with a position above 0 brings an item hidden from resume back; an earlier one does not. GET /users/me/resume orders the item by when the play ended, or by a later write to it. A playback session running now keeps the progress: its next report is applied as usual. An application that also writes PUT /users/me/media/{id}/state for the same play sends the play record first, or leaves position_ms, played_count and played_at out there: that write counts as made at the moment it arrives. Files that are not on the server cannot be reported. Body at most 64 KiB. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "streamix_server#408. Current stx_sx_ client login only, the account's own data; no user can be named. Original login, account and grants are rechecked before the answer; private/no-store. Takes 1 to 100 plays of downloaded versions that were played without the server (features.viewing_stats_reports). A malformed record, or the same client_record_id twice, refuses the whole report (400); of a well-formed report every record is settled and the answer counts them, so the client drops all of them after a 200 and never sends an ignored one again. The work must be in a library the account is granted now (a library it only hides in its display preferences counts). The records feed GET /users/me/viewing-stats with the client and device labels of this request; they are no history entry and no watch event. streamix_server#789 (features.play_records_progress): they also set the resume position and the played state, ordered by when each play ended (ended_at), never by when it is reported, so records sent together, one by one, in any order or again give the same position and watched mark. The position is that of the play that ended last: it moves only when the play ended after the last change of the item's position, played state, play count, last played time or hiding from resume, from any client; a favorite or a rating is no such change. A completed play clears the position and marks the item as watched, also when it ended before that last change, because it was watched; not when the account marked the item unwatched after the play ended. An item that is watched already keeps its play count and time. A play that ended later with a position above 0 brings an item hidden from resume back; an earlier one does not. GET /users/me/resume orders the item by when the play ended, or by a later write to it. A playback session running now keeps the progress: its next report is applied as usual. An application that also writes PUT /users/me/media/{id}/state for the same play sends the play record first: whatever that write changes of the position, the played state, the play count, the last played time or hiding from resume counts as changed at the moment it arrives, and an earlier play no longer moves the position. Files that are not on the server cannot be reported. Body at most 64 KiB. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -38208,6 +40903,462 @@
         ]
       }
     },
+    "/users/me/favorites/channels/{id}/delete": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ],
+      "post": {
+        "operationId": "sxapi_iptv_delete_favorite_delete_post",
+        "summary": "Remove a television channel from the favorites (POST form)",
+        "description": "Equivalent POST form of DELETE /users/me/favorites/channels/{id} for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. No request body. Answers the same when it was none, and for a channel this account does not find. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "delete_favorite"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvFavoriteState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/users/me/iptv/channels/{id}/line/delete": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ],
+      "post": {
+        "operationId": "sxapi_iptv_delete_line_delete_post",
+        "summary": "Let the server choose the line of a television channel (POST form)",
+        "description": "Equivalent POST form of DELETE /users/me/iptv/channels/{id}/line for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. Current stx_sx_ account and login, checked again before the answer; 409 authorization_changed when its rights changed meanwhile. 403 iptv_disabled: television is off on this server. 403 iptv_forbidden: this account may not watch, see IptvDecision. No request body. Answers the same when none was chosen, and for a channel this account does not find. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv.rs",
+          "handler": "delete_line"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPreferredLineState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/iptv/sessions/{id}/end": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ],
+      "post": {
+        "operationId": "sxapi_iptv_end_end_post",
+        "summary": "End a television session (POST form)",
+        "description": "Equivalent POST form of DELETE /iptv/sessions/{id} for clients whose proxy or CDN blocks DELETE. Authentication, path parameters, request body, idempotency, responses and errors are identical to the DELETE operation; use DELETE where it reaches the server. Current stx_sx_ account and login. No request body. Ends the stream and frees its place. Answers the same for a session that is over. 404 for a session of another login. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/play.rs",
+          "handler": "end"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvSessionEnded"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/media/{id}/subtitles/{subtitle_id}/delete": {
       "parameters": [
         {
@@ -43268,6 +46419,1595 @@
           }
         }
       },
+      "IptvAttempt": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IptvFailure"
+          },
+          {
+            "type": "object",
+            "required": [
+              "line_id"
+            ],
+            "properties": {
+              "line_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "engine_code": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "What the player called it when it gave the line up."
+              }
+            }
+          }
+        ],
+        "description": "A line that did not play. code is that of the server, or the one the player gave with switch (client_switched when it gave none)."
+      },
+      "IptvChannel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "number",
+          "name",
+          "is_radio",
+          "adult",
+          "groups",
+          "logo",
+          "favorite",
+          "line_count",
+          "best_quality",
+          "catchup_days"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stays when the name, number, logo, group or address of the channel changes and when its sources are read again. docs/api/sxapi/IPTV.md lists what gives a channel another id: channels made one, taken apart, or renamed by a source so that nothing tells them, and 30 days without a source. The old one is 404 then."
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "description": "Text: 5.1 is a number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "is_radio": {
+            "type": "boolean"
+          },
+          "adult": {
+            "type": "boolean"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Those of GET /iptv/groups that hold it; may be empty."
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "version"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "Changes with the picture."
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Lines that can be played."
+          },
+          "best_quality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd",
+                  "hd",
+                  "fhd",
+                  "uhd",
+                  "8k"
+                ],
+                "description": "The best the names of its lines state; null when none does."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "catchup_days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "The most days back any of its lines states."
+          }
+        }
+      },
+      "IptvChannelDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "number",
+          "name",
+          "is_radio",
+          "adult",
+          "groups",
+          "logo",
+          "favorite",
+          "line_count",
+          "best_quality",
+          "catchup_days",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stays when the name, number, logo, group or address of the channel changes and when its sources are read again. docs/api/sxapi/IPTV.md lists what gives a channel another id: channels made one, taken apart, or renamed by a source so that nothing tells them, and 30 days without a source. The old one is 404 then."
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "description": "Text: 5.1 is a number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "is_radio": {
+            "type": "boolean"
+          },
+          "adult": {
+            "type": "boolean"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Those of GET /iptv/groups that hold it; may be empty."
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "version"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string",
+                    "description": "Changes with the picture."
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Lines that can be played."
+          },
+          "best_quality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd",
+                  "hd",
+                  "fhd",
+                  "uhd",
+                  "8k"
+                ],
+                "description": "The best the names of its lines state; null when none does."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "catchup_days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "The most days back any of its lines states."
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/IptvLine"
+            },
+            "description": "In the order they are tried."
+          }
+        }
+      },
+      "IptvChannelPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total",
+          "next_cursor",
+          "revision"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/IptvChannel"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "All that were found, on every page."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Opaque: compare whether it is the same, nothing else. Changes when the channels, their lines or the groups change, not with favorites, and never takes a value it had before. Accounts that see different channels have different ones."
+          }
+        }
+      },
+      "IptvDirectDelivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "container_hint",
+          "program",
+          "clear_keys",
+          "url",
+          "headers",
+          "allow_plain"
+        ],
+        "properties": {
+          "mode": {
+            "const": "direct"
+          },
+          "container_hint": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mpegts",
+                  "hls",
+                  "dash"
+                ],
+                "description": "What to expect; null when the server cannot tell."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "maximum": 65535,
+                "description": "The programme to play when the stream carries several."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clear_keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kid",
+                "key"
+              ],
+              "properties": {
+                "kid": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "ClearKey keys in hexadecimal digits, of every line the server may go on to. Secrets: never store or log them."
+          },
+          "url": {
+            "type": "string",
+            "description": "The address of the source, account included. A secret: never store, log or show it."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Send them along to the source."
+          },
+          "allow_plain": {
+            "type": "boolean",
+            "description": "false: do not follow a redirect from https to http that takes the account or headers along."
+          }
+        }
+      },
+      "IptvFailure": {
+        "type": "object",
+        "required": [
+          "code",
+          "certain"
+        ],
+        "additionalProperties": true,
+        "description": "Never an address, and never the words of a source.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "source_unreachable, source_auth_failed, source_region_blocked, source_limit (no stream of the source is free), source_forbidden, source_gone, source_error, source_no_data, source_interrupted, source_protocol_unsupported, source_format_unsupported, source_drm_unsupported, source_key_missing, source_address_blocked, source_insecure_redirect, source_too_large. Show an unknown one as a general failure."
+          },
+          "certain": {
+            "type": "boolean",
+            "description": "false: the answer of the source allows more than one reading; say \"possibly\"."
+          },
+          "http_status": {
+            "type": "integer",
+            "description": "What the source answered with, when it answered."
+          },
+          "stage": {
+            "enum": [
+              "dns",
+              "connect",
+              "certificate",
+              "tls",
+              "timeout"
+            ],
+            "description": "With source_unreachable."
+          },
+          "reason": {
+            "enum": [
+              "rejected",
+              "expired",
+              "disabled"
+            ],
+            "description": "With source_auth_failed."
+          },
+          "possible": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "region",
+                "concurrency",
+                "expired_address"
+              ]
+            },
+            "description": "What an answer that is not certain may mean."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it happened; only where it is kept with a line."
+          }
+        }
+      },
+      "IptvFavoriteState": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel_id",
+          "favorite"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "favorite": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IptvFavoritesOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channels"
+        ],
+        "properties": {
+          "channels": {
+            "type": "array",
+            "maxItems": 1000,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Every channel of GET /users/me/favorites/channels, once, in the new order."
+          }
+        }
+      },
+      "IptvGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "channel_count",
+          "position",
+          "adult"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "channel_count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Channels this account finds in it."
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "From 0, in the order the administrator arranged."
+          },
+          "adult": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IptvGroups": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total",
+          "next_cursor",
+          "revision"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "$ref": "#/components/schemas/IptvGroup"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "next_cursor": {
+            "type": "null",
+            "description": "All of them come at once."
+          },
+          "revision": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Opaque: compare whether it is the same, nothing else. Changes when the channels, their lines or the groups change, not with favorites, and never takes a value it had before. Accounts that see different channels have different ones."
+          }
+        }
+      },
+      "IptvHeartbeat": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "playing",
+              "buffering",
+              "paused"
+            ]
+          }
+        }
+      },
+      "IptvHeartbeatAck": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session",
+          "ticket",
+          "notice"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/IptvSession"
+          },
+          "ticket": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ticket",
+                  "ticket_expires_at"
+                ],
+                "properties": {
+                  "ticket": {
+                    "type": "string",
+                    "description": "stx_sxiptv_…; a secret, for this session only. Send it as X-SXAPI-Stream-Ticket."
+                  },
+                  "ticket_expires_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "A heartbeat brings another in time. A stream that is open goes on."
+                  }
+                },
+                "description": "Another ticket; null while the last one is good for long enough, and with direct."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IptvNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IptvLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "source_name",
+          "transport",
+          "modes",
+          "default_mode",
+          "quality",
+          "fps",
+          "hdr",
+          "codec_hint",
+          "catchup_days",
+          "max_connections",
+          "preferred",
+          "health",
+          "stream_info"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "transport": {
+            "enum": [
+              "http",
+              "hls",
+              "dash",
+              "udp",
+              "rtp",
+              "rtsp",
+              "rtmp",
+              "srt",
+              "other"
+            ]
+          },
+          "modes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "relay",
+                "direct"
+              ]
+            },
+            "description": "relay: the server passes the stream on. direct: the player opens the source itself."
+          },
+          "default_mode": {
+            "enum": [
+              "relay",
+              "direct"
+            ],
+            "description": "One of modes."
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sd",
+                  "hd",
+                  "fhd",
+                  "uhd",
+                  "8k"
+                ],
+                "description": "What the name states, like fps, hdr and codec_hint; stream_info has what the stream is."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hdr": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hdr",
+                  "hlg",
+                  "dolby_vision"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "codec_hint": {
+            "anyOf": [
+              {
+                "enum": [
+                  "h264",
+                  "hevc",
+                  "av1"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "catchup_days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "max_connections": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "description": "How many may play from its source at once; null when not known."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preferred": {
+            "type": "boolean",
+            "description": "Chosen by this account for this channel."
+          },
+          "health": {
+            "enum": [
+              "ok",
+              "failing",
+              "unknown"
+            ],
+            "description": "failing: failed several times in a row and comes last for a while, unless preferred. unknown: not played yet."
+          },
+          "stream_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IptvStreamInfo",
+                "description": "Read while the server passed it on; null before."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IptvNotice": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IptvFailure"
+          },
+          {
+            "type": "object",
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "enum": [
+                  "switch_line",
+                  "wait",
+                  "stop"
+                ],
+                "description": "switch_line: POST .../switch. wait: open the same stream again, after a moment. stop: it cannot go on, so end the session."
+              }
+            }
+          }
+        ],
+        "description": "Why the stream was cut. Besides the codes of a source: stream_interrupted and server_restarting (wait), client_too_slow (wait), monthly_traffic_exhausted (stop). null again once the stream goes on."
+      },
+      "IptvOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "access",
+          "channel_count",
+          "group_count",
+          "guide",
+          "channels_revision",
+          "guide_revision"
+        ],
+        "properties": {
+          "access": {
+            "enum": [
+              "allowed",
+              "denied",
+              "disabled"
+            ],
+            "description": "disabled: television is off on this server. denied: this account may not watch. All else is null then."
+          },
+          "channel_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Channels this account finds."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guide": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "description": "What time the programme guide covers. null: there is none; this release reads none yet."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channels_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "description": "Opaque: compare whether it is the same, nothing else. Changes when the channels, their lines or the groups change, not with favorites, and never takes a value it had before. Accounts that see different channels have different ones."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guide_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "description": "Opaque. Changes with the guide; null like it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IptvPlay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session",
+          "delivery"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/IptvSession"
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IptvRelayDelivery"
+              },
+              {
+                "$ref": "#/components/schemas/IptvDirectDelivery"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "mode",
+              "mapping": {
+                "relay": "#/components/schemas/IptvRelayDelivery",
+                "direct": "#/components/schemas/IptvDirectDelivery"
+              }
+            }
+          }
+        }
+      },
+      "IptvPlayError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "ended",
+                      "expired",
+                      "kicked",
+                      "access_removed",
+                      "replaced"
+                    ],
+                    "description": "With 409 session_ended. ended: by the player. expired: no heartbeat. kicked: by an administrator, or by another stream of the account. access_removed: the account, channel or source is not allowed any more. replaced: see replace_session_id."
+                  },
+                  "attempts": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/IptvAttempt"
+                    },
+                    "description": "With 503 all_lines_failed, oldest first."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "IptvPreferredLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "line_id"
+        ],
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "IptvPreferredLineState": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel_id",
+          "line_id"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IptvRelayDelivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "container_hint",
+          "program",
+          "clear_keys",
+          "stream_path",
+          "header_name",
+          "ticket",
+          "ticket_expires_at"
+        ],
+        "properties": {
+          "mode": {
+            "const": "relay"
+          },
+          "container_hint": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mpegts",
+                  "hls",
+                  "dash"
+                ],
+                "description": "What to expect; null when the server cannot tell."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "maximum": 65535,
+                "description": "The programme to play when the stream carries several."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clear_keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kid",
+                "key"
+              ],
+              "properties": {
+                "kid": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "ClearKey keys in hexadecimal digits, of every line the server may go on to. Secrets: never store or log them."
+          },
+          "stream_path": {
+            "type": "string",
+            "description": "GET it on this server."
+          },
+          "header_name": {
+            "const": "X-SXAPI-Stream-Ticket"
+          },
+          "ticket": {
+            "type": "string",
+            "description": "stx_sxiptv_…; a secret, for this session only. Send it as X-SXAPI-Stream-Ticket."
+          },
+          "ticket_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A heartbeat brings another in time. A stream that is open goes on."
+          }
+        }
+      },
+      "IptvSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "is_live",
+          "channel_id",
+          "line_id",
+          "state",
+          "lease_expires_at",
+          "heartbeat_seconds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_live": {
+            "const": true
+          },
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "description": "The line that is tried or plays; another than the one asked for once the server went on to it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "connecting",
+              "active",
+              "interrupted",
+              "ended"
+            ]
+          },
+          "lease_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The session is over then, unless a heartbeat or the open stream renews it."
+          },
+          "heartbeat_seconds": {
+            "type": "integer",
+            "description": "Send a heartbeat this often."
+          }
+        }
+      },
+      "IptvSessionEnded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ended"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ended": {
+            "const": true
+          }
+        }
+      },
+      "IptvSessionStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "session",
+          "attempt",
+          "stream_info",
+          "notice"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/IptvSession"
+          },
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "position",
+                  "count",
+                  "line_id",
+                  "failed",
+                  "retrying"
+                ],
+                "properties": {
+                  "position": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0,
+                    "description": "From 1."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0,
+                    "description": "Lines the server will try."
+                  },
+                  "line_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "failed": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/IptvAttempt"
+                    }
+                  },
+                  "retrying": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "source_limit"
+                        ],
+                        "description": "All streams of the source are taken; it is asked again."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "description": "How far the server has come; null when it looks for no line, or when another process does."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stream_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IptvStreamInfo",
+                "description": "While it plays."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IptvNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IptvStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel_id"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "description": "The line to begin with. Left out: the first of GET /iptv/channels/{id}."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failover": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "default": true,
+                "description": "Whether the server goes on to other lines by itself (relay only)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "enum": [
+              "auto",
+              "relay",
+              "direct"
+            ],
+            "default": "auto",
+            "description": "auto: as the source says."
+          },
+          "catchup": {
+            "description": "Reserved: anything but null answers 409 catchup_unavailable."
+          },
+          "max_wait_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "default": 12,
+                "description": "How long the first byte is waited for at most, all lines together; more than 12 counts as 12."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replace_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "description": "The session of the channel one comes from. It ends in the same step, so its stream does not count against the account. One that is over already is no error."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "IptvStreamInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "container",
+          "bitrate_bps",
+          "video",
+          "audio",
+          "subtitles",
+          "observed_at"
+        ],
+        "properties": {
+          "container": {
+            "const": "mpegts"
+          },
+          "bitrate_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Measured over the last seconds; null until it is known."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "video": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "codec",
+                  "profile",
+                  "width",
+                  "height",
+                  "frame_rate",
+                  "interlaced",
+                  "bit_depth",
+                  "hdr"
+                ],
+                "properties": {
+                  "codec": {
+                    "type": "string",
+                    "description": "mpeg2, mpeg4, h264, hevc, vvc, av1, vc1, avs, avs2 or avs3; more may follow."
+                  },
+                  "profile": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  },
+                  "width": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  },
+                  "height": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  },
+                  "frame_rate": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  },
+                  "interlaced": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  },
+                  "bit_depth": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  },
+                  "hdr": {
+                    "type": "null",
+                    "description": "Only a decoder can tell; the server does not decode."
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audio": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "codec",
+                "channels",
+                "sample_rate",
+                "language"
+              ],
+              "properties": {
+                "codec": {
+                  "type": "string",
+                  "description": "mpeg_audio, aac, aac_latm, ac3, eac3, ac4, dts or opus; more may follow."
+                },
+                "channels": {
+                  "type": "null",
+                  "description": "Only a decoder can tell; the server does not decode."
+                },
+                "sample_rate": {
+                  "type": "null",
+                  "description": "Only a decoder can tell; the server does not decode."
+                },
+                "language": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Three letters, as the stream states it."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "subtitles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "language"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "dvb",
+                    "teletext"
+                  ]
+                },
+                "language": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "What the server read in the stream while it passed it on."
+      },
+      "IptvSwitch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "description": "Left out: the next line that was not tried in this session."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "relay",
+                  "direct"
+                ],
+                "default": "auto",
+                "description": "auto: as it plays now when the line can be played so, otherwise as the source says."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_wait_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1,
+                "default": 12,
+                "description": "How long the first byte is waited for at most, all lines together; more than 12 counts as 12."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,64}$",
+                    "description": "The code of the notice, or what the player calls it."
+                  },
+                  "engine_code": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "Printable ASCII, for diagnosis."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "description": "Why the line is left. Send it when the line did not play; leave it out when the viewer chose another."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "IssuedExternalLink": {
         "type": "object",
         "additionalProperties": false,
@@ -43856,7 +48596,8 @@
               {
                 "type": "integer",
                 "format": "int64",
-                "minimum": 0
+                "minimum": 0,
+                "description": "How many TMDB votes community_rating is of. 0 only when TMDB said nobody voted yet; null when the count is not known (#863), including a work that has a rating but no stored count. PMMS null."
               },
               {
                 "type": "null"

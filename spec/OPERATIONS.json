@@ -84,6 +84,61 @@
     },
     {
       "method": "GET",
+      "path": "/iptv",
+      "operation_id": "sxapi_iptv_overview_get"
+    },
+    {
+      "method": "GET",
+      "path": "/iptv/channels",
+      "operation_id": "sxapi_iptv_channels_get"
+    },
+    {
+      "method": "GET",
+      "path": "/iptv/channels/{id}",
+      "operation_id": "sxapi_iptv_channel_get"
+    },
+    {
+      "method": "GET",
+      "path": "/iptv/groups",
+      "operation_id": "sxapi_iptv_groups_get"
+    },
+    {
+      "method": "POST",
+      "path": "/iptv/sessions",
+      "operation_id": "sxapi_iptv_start_post"
+    },
+    {
+      "method": "DELETE",
+      "path": "/iptv/sessions/{id}",
+      "operation_id": "sxapi_iptv_end_delete"
+    },
+    {
+      "method": "GET",
+      "path": "/iptv/sessions/{id}",
+      "operation_id": "sxapi_iptv_show_get"
+    },
+    {
+      "method": "POST",
+      "path": "/iptv/sessions/{id}/end",
+      "operation_id": "sxapi_iptv_end_end_post"
+    },
+    {
+      "method": "PUT",
+      "path": "/iptv/sessions/{id}/heartbeat",
+      "operation_id": "sxapi_iptv_heartbeat_put"
+    },
+    {
+      "method": "POST",
+      "path": "/iptv/sessions/{id}/switch",
+      "operation_id": "sxapi_iptv_switch_post"
+    },
+    {
+      "method": "GET",
+      "path": "/iptv/streams/{id}/open",
+      "operation_id": "sxapi_iptv_open_get"
+    },
+    {
+      "method": "GET",
       "path": "/libraries",
       "operation_id": "sxapi_list_libraries_get"
     },
@@ -554,6 +609,31 @@
     },
     {
       "method": "GET",
+      "path": "/users/me/favorites/channels",
+      "operation_id": "sxapi_iptv_favorites_get"
+    },
+    {
+      "method": "PUT",
+      "path": "/users/me/favorites/channels/order",
+      "operation_id": "sxapi_iptv_order_favorites_put"
+    },
+    {
+      "method": "DELETE",
+      "path": "/users/me/favorites/channels/{id}",
+      "operation_id": "sxapi_iptv_delete_favorite_delete"
+    },
+    {
+      "method": "PUT",
+      "path": "/users/me/favorites/channels/{id}",
+      "operation_id": "sxapi_iptv_put_favorite_put"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/favorites/channels/{id}/delete",
+      "operation_id": "sxapi_iptv_delete_favorite_delete_post"
+    },
+    {
+      "method": "GET",
       "path": "/users/me/favorites/collections",
       "operation_id": "sxapi_favorite_collections_get"
     },
@@ -646,6 +726,21 @@
       "method": "POST",
       "path": "/users/me/history/{session_id}/restore",
       "operation_id": "sxapi_restore_history_post"
+    },
+    {
+      "method": "DELETE",
+      "path": "/users/me/iptv/channels/{id}/line",
+      "operation_id": "sxapi_iptv_delete_line_delete"
+    },
+    {
+      "method": "PUT",
+      "path": "/users/me/iptv/channels/{id}/line",
+      "operation_id": "sxapi_iptv_put_line_put"
+    },
+    {
+      "method": "POST",
+      "path": "/users/me/iptv/channels/{id}/line/delete",
+      "operation_id": "sxapi_iptv_delete_line_delete_post"
     },
     {
       "method": "PUT",
@@ -905,7 +1000,7 @@
     "OwnCredentialRefreshed": "fd6c2bb22774089768cdaefa0a108f1d883e139e3c69d9f1061ccc070c710837",
     "User": "3d047027b793b280e8233fb4c51fd25f69397415df3450e308ab10300227c499",
     "Library": "ac606588e1b7b78faee259be1107ec8f9978fc7ce520c329dd5eedc125f706e8",
-    "Media": "7f15a7c9f5fd4909366efe1d1a0e5b8d83bfa5a980b2ffadb2eff2f5b5dbfa72",
+    "Media": "17ba6c159b39e1eb6fabfbac5073d4575731b7acaea9bc88f23e96699ad4e7c9",
     "MediaPage": "864e9ff6fb97e26bac17a7233d89fcae00f57d185e1dee996e2066ad26d957ab",
     "Version": "8cc9aaa6005319b1c7c9f7acff6d073212c991d44f73ddd8fa52777ad6832470",
     "VersionPage": "a94650eb8cd7203670ec62ea8398a21b13204ce2b4ebd913b2258f1f4829fc9f",

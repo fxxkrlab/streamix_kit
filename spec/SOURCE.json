@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "75cddeabff13526f9238e4490cc1d4afb167964b",
+  "upstream_commit": "f4e76758be95efe7efb5c85c54347a8c42c014fc",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-26T00:16:44.431860+00:00",
+  "synchronized_at": "2026-12-26T21:55:06.440994+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "dee56ddf70e7101ce1be76266bbfc772b393642b1480a4ddca2eaec2d2b2d7e9",
-      "bytes": 2625245
+      "sha256": "ad2d0131eab9e3a238a10ded79edb0cefae8136de1e07896f735890770bf5600",
+      "bytes": 2670169
     }
   },
   "upstream_full_export": {
-    "sha256": "813a38c9252471a7423cd3b5d0d961840838a60992c2690862aa69ae41759e96",
-    "bytes": 6523148,
+    "sha256": "f8249c859d308c570760361c71cc5596d77d5826c258c67ac4b7e636a965d816",
+    "bytes": 6580812,
     "published": false
   },
-  "kit_build": "20261226.001",
+  "kit_build": "20261227.001",
   "upstream_api_review": {
-    "actual_validation_source": "75cddeabff13526f9238e4490cc1d4afb167964b",
-    "actual_validation_tree": "8b4154ae8cebcf8ea201a38efa737c2eff14329b",
-    "final_metadata_source": "75cddeabff13526f9238e4490cc1d4afb167964b",
-    "final_metadata_tree": "8b4154ae8cebcf8ea201a38efa737c2eff14329b",
+    "actual_validation_source": "f4e76758be95efe7efb5c85c54347a8c42c014fc",
+    "actual_validation_tree": "da309e09c251bac6edf520cedf6524414a091822",
+    "final_metadata_source": "f4e76758be95efe7efb5c85c54347a8c42c014fc",
+    "final_metadata_tree": "da309e09c251bac6edf520cedf6524414a091822",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 82d1773421f824e8cbee6e37d9baf6d99c8ff096 (after the 0.9.0-rc.33 tag, Build 20261225.004) the player subset grows from 179 to 198 operations and from 254 to 280 schemas and removes no operation, schema or field. All new operations are for television: the paths below /iptv, /users/me/favorites/channels and /users/me/iptv, with the schemas Iptv*. The server does not read channel lists yet, so there are no channels, and Capabilities does not change. Otherwise only descriptions change: community_rating_count, and the order of a play record and a state write for the same offline play. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK changes only its version number.",
+    "spec_delta_from_previous_binding": "Over the previous binding 75cddeabff13526f9238e4490cc1d4afb167964b (after the 0.9.0-rc.33 tag, Build 20261226.001) the player subset grows from 198 to 199 operations and from 280 to 282 schemas and removes no operation, schema or field. Image tags: the required capability features.image_tags, the schemas ImageTag and ImageTags, optional image_tags and tag fields, the query parameter v on five image routes, and Cache-Control values that let a client keep an image. Television: GET /iptv/streams/{id}/open can answer an HLS playlist, the new GET /iptv/streams/{id}/r/{name} reads what it names, and in error.details.reason of a television session stopped_by_admin and stopped_by_owner take the place of kicked. The server still does not read channel lists, so there are no channels. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK changes only its version number.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {

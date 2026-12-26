@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.24 — 2026-12-27
+
+- Build 20261227.001 把播放器子集改绑到服务器 master 提交 `f4e76758be95efe7efb5c85c54347a8c42c014fc`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `75cddeabff13526f9238e4490cc1d4afb167964b`（Build 20261226.001），播放器子集从 198 个操作增加到 199 个，没有删除操作、结构或字段，原有的默认值不变：
+  - 图片版本标签（`features.image_tags`）：作品、季、单集、人物和个人列表多了 `image_tags`，图集和 `Media.logos` 的每一项多了 `tag`。取图时用 `v` 带回标签，来自 TMDB 的图可以存 30 天不用再问；其他的图可以存，每次用之前用 `If-None-Match` 核对。以前所有图片都是 `no-store`，媒体库的封面和背景图现在还是。没有这个标志的服务器对 `v` 回 400。
+  - 电视直播能转发 HLS：`GET /iptv/streams/{id}/open` 可能返回播放列表，里面的内容用新接口 `GET /iptv/streams/{id}/r/{name}` 读。
+  - 电视直播的结束原因：`kicked` 去掉，换成 `stopped_by_admin`、`stopped_by_owner`；被账号新开的一路顶掉时是 `replaced`。收到这三种都不要自己重新开始。服务器仍然不会读取频道列表，现在没有频道可看。
+- 新增的必有能力项：`features.image_tags`。
+- SDK 版本 0.1.0-rc.23 → 0.1.0-rc.24：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 取图时不带标签，只返回图片内容，也不调用直播接口。
+- 文档：`docs/images.md` 新增一节讲怎么存图片，`docs/television.md` 补上 HLS 和新的结束原因，`docs/credentials-in-headers.md` 改一行；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；同步工具没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.24`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.23 — 2026-12-26
 
 - Build 20261226.001 把播放器子集改绑到服务器 master 提交 `75cddeabff13526f9238e4490cc1d4afb167964b`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `82d1773421f824e8cbee6e37d9baf6d99c8ff096`（Build 20261225.004），播放器子集从 179 个操作增加到 198 个，没有删除操作、结构或字段，原有的默认值不变：

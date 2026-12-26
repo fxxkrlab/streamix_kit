@@ -5,7 +5,7 @@
 | Password login | JSON body over the approved transport (HTTPS by default) |
 | Personal credential exchange | JSON body over the approved transport (HTTPS by default) |
 | Authenticated SXAPI JSON and images | `Authorization: Bearer …` |
-| Video GET / HEAD | `X-SXAPI-Stream-Ticket: …` |
+| Video GET / HEAD, and [television](television.md) streams with everything their playlists name | `X-SXAPI-Stream-Ticket: …` |
 | External subtitle GET / HEAD | `X-SXAPI-Subtitle-Ticket: …` **and** original Bearer |
 
 The video grant contains `stream_path`, `ticket`, `header_name` and `expires_at`. The only accepted video header name is `X-SXAPI-Stream-Ticket`. The deprecated `stream_url` is a credential-free alias of `stream_path`; the SDK does not use it as a fallback. The subtitle grant contains `read_path` with the fixed subtitle header name. Missing or inconsistent fields are a contract error.

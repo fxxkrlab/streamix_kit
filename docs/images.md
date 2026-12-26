@@ -14,6 +14,43 @@ Server 0.9.0-rc.32 adds two sources. With `features.collection_details`, `GET /c
 
 On server 0.9.0-rc.33 and later an image whose remote source answers that it no longer exists is 404 `not_found`; before, it was 502. `has_poster` and the like still describe the stored reference, so a 404 can follow a `true`. Remember the 404 for a while instead of asking again on every scroll. For an adult work the server first tries the other addresses it stored.
 
+## Keeping images (servers after 0.9.0-rc.33)
+
+Older servers answer every image with `no-store`. Check `features.image_tags` first: a server without it answers 400 to `v`, so do not send it there.
+
+An object that shows images has `image_tags`, with one key per kind of image. An entry of `GET /media/{id}/images` or of `Media.logos` is an image itself and has `tag`.
+
+| What the server sends | Meaning | What to do |
+| --- | --- | --- |
+| A string | The image exists | Read it with `v=<tag>` |
+| null | There is no such image | Do not ask for it |
+| No such key, no `image_tags` or no `tag` | The server does not say | Read the image as before, without `v` |
+
+A language that cannot tell null from a missing key treats both as missing; that costs a 404 at most. More keys may be added.
+
+- Works have `poster` and `backdrop`. `Media` and the rows of resume and next-up also have `logo` and `logo_language`. A season has `poster`, an episode `still`, a person `profile`. Favorites, history and playlist entries have the images of the work, and `still` for an episode; a season favorite has `season_poster`.
+- Recommendations, the calendar, the list of series, collections, sample images, studios and library covers have no tags yet.
+- A tag is opaque. Never parse it, and never compare tags of different servers. All sizes of an image share one tag. A tag grants nothing: every read needs the Bearer and is authorized as before.
+- A tag is no promise that the image can be read: 404 and 502 are still possible.
+
+The answer says in `Cache-Control` how long to keep it. Follow that header, not the tag. When several values arrive, because a proxy added one, the strictest counts.
+
+| `Cache-Control` | When | What to do |
+| --- | --- | --- |
+| `private, max-age=2592000, immutable` | `v` is the current tag and the image comes from TMDB | Keep it for 30 days without asking |
+| `private, no-cache` | Every other image of these routes: without `v`, with an old tag, or from elsewhere | Keep it, but ask with `If-None-Match` before every use; 304 means unchanged |
+| `no-store` | Errors, and the cover and backdrop of a library, which take no `v` | Do not keep it |
+
+- An old tag is no error: the server sends the current image with 200. `X-Streamix-Image-Tag` is the current tag.
+- Keep an image per account and full address, including the size and `v`, and respect `Vary`. Remove the kept images of an account when it is signed out or replaced. The server cannot take back an image that a client keeps: an account that loses a library can hold its TMDB images for up to 30 days.
+- **Logos:** send `logo_language` unchanged as `language`, together with `v`. When it is null, send only `v`. For an entry of `Media.logos`, send its `lang` and its `tag`.
+- **Gallery:** send `tag` as `v` together with `index`.
+- An image can change without a new `updated_at` of the work. An application that reads only what changed (`updated_since`) should read the whole list now and then.
+
+The SDK's `image` and `logo` helpers do not send `v` and return only the bytes, without the headers. An application that keeps images reads them itself.
+
+## Missing images and accounts
+
 A missing image can return 404. Show a placeholder; it does not mean that the media record or video file is missing. On temporary 429/503 apply a bounded, jittered retry policy in the UI and respect Retry-After when supplied. Do not create a retry storm, loosen authentication or cache one user's protected bytes for another user.
 
 The application owns its authenticated image cache and invalidation when accounts change or access is revoked. No anonymous image compatibility path is added by StreamixKit.

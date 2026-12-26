@@ -22,7 +22,11 @@ Ask `GET /iptv` first. It answers 200 to every account: `access` is `allowed`, `
 ## Playing a channel
 
 1. `POST /iptv/sessions` with `channel_id`. When the viewer changes the channel, put the old session in `replace_session_id`: it ends in the same step and does not count against the streams of the account. The answer has the `session` and the `delivery` and does not wait for the source.
-2. With `delivery.mode` `relay`, `GET` the `stream_path` on the trusted origin with the ticket in `X-SXAPI-Stream-Ticket`, never in the address (401). The server tries the lines in turn for at most 12 seconds, then passes the MPEG transport stream on as it is. It has no end and no ranges. Meanwhile `GET /iptv/sessions/{id}` says in `attempt` which line is tried and why the ones before it failed.
+2. With `delivery.mode` `relay`, `GET` the `stream_path` on the trusted origin with the ticket in `X-SXAPI-Stream-Ticket`, never in the address (401). The server tries the lines in turn for at most 12 seconds, then passes on what the source sends, as it is. Look at `Content-Type` then, because the server may have gone on to a line of another kind than `container_hint` said:
+   - `video/mp2t`: an MPEG transport stream, without an end and without ranges.
+   - `application/vnd.apple.mpegurl`: an HLS playlist. What it names is relative to that address and is read with `GET /iptv/streams/{id}/r/{name}`, with the same ticket header or a newer ticket of the session, and without ranges. After a 404 read the playlist again; after a 503 try again in a moment.
+
+   Meanwhile `GET /iptv/sessions/{id}` says in `attempt` which line is tried and why the ones before it failed.
 3. With `direct`, open `delivery.url` yourself and send `delivery.headers` along. Both can hold the account of the source: never store, log or show them. Never send Streamix credentials to that address. When it does not play, ask for another line as in step 6.
 4. `program`, or the response header `X-SXAPI-IPTV-Program`, names the programme to play when the stream carries several. `clear_keys` are secrets as well.
 5. Send `PUT /iptv/sessions/{id}/heartbeat` every `heartbeat_seconds`, in both modes and also while paused. Without a heartbeat and an open stream the session is over after 60 seconds. The answer brings a new ticket before the old one ends; a stream that is open goes on.
@@ -37,7 +41,7 @@ A live stream has no regular end, so every end of the connection is a break. Sen
 
 | Answer | Meaning |
 | --- | --- |
-| 409 `session_ended` | The session is over. The reason is in `error.details.reason`, not in `error.reason` as for a film: `ended`, `expired` (no heartbeat), `kicked` (by an administrator, or by another stream of the account), `access_removed` or `replaced`. With `direct` the server cannot cut the stream, so the player has to stop by itself |
+| 409 `session_ended` | The session is over. The reason is in `error.details.reason`, not in `error.reason` as for a film: `ended`, `expired` (no heartbeat), `stopped_by_admin`, `stopped_by_owner` (the account itself, from another login), `access_removed` or `replaced` (a newer stream of the account took its place). After `stopped_by_admin`, `stopped_by_owner` and `replaced` do not start again by yourself, or two devices stop each other in turn: say why and wait for the viewer. With `direct` the server cannot cut the stream, so the player has to stop by itself |
 | 503 `all_lines_failed` | No line played; `error.details.attempts` says why for each. The session goes on, and a line can still be named |
 | 503 `iptv_capacity_exhausted` | The server passes on as much as it can or may. Respect `Retry-After`; another line changes nothing |
 | 409 `delivery_unavailable` | The line cannot be played that way, or another request took over the stream |

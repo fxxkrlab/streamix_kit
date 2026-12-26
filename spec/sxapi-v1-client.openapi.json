@@ -4708,7 +4708,7 @@
       "get": {
         "operationId": "sxapi_get_image_get",
         "summary": "Read artwork (original or scaled)",
-        "description": "Current SXAPI Bearer only. poster/backdrop/logo omit episode_id; still requires an exact file-backed episode of the path media. No source URL, upstream headers or poster fallback for backdrop. Reads actual metadata, validates public HTTP(S) URLs and every DNS answer/redirect destination through the shared pooled public-image client without ambient proxy, accepts only fully decoded JPEG/PNG/WebP sources. Maximum 8 MiB, 8192 per dimension and 16777216 pixels, 96 MiB decoder allocation. Queue 5s, network total 30s and decode wait 5s. RC11 #162 sizes: max_width/max_height (fit inside the box) and fill_width/fill_height (cover the box, a missing side counts as 1 pixel) are integers 1..4096; quality 1..100 is the JPEG quality of a scaled variant (default 90; ignored for PNG/WebP). Covering applies first, then the max box and the 4096 output edge; nothing is enlarged or cropped and the source format is kept. Without any size field the original bytes are returned. A size that leaves the image unchanged returns the original bytes unless JPEG quality asks for a new encoding. A sized TMDB request fetches the smallest TMDB size tier that is wide enough and falls back to the original. Server-side artwork cache (RC11 #162): delivered variants are kept on local disk under a configured size limit with least-recently-used eviction, keyed by the normalized source URL and the size; concurrent misses for one key share one fetch. Authorization (current identity, grants, item, metadata) runs once before the cache and before any image work, so a cached entry never bypasses it. The strong ETag \"sxi1-<32 hex>\" follows the source URL and the size, not the bytes, so If-None-Match is answered with 304 before any download or decode. Only bytes this request waited for (download, decode, or a concurrent production of the same key) are followed by one more identity/grant/item/metadata check before 200 (source changes 409 image_changed, grant changes 409 authorization_changed). Work slots scale with CPU cores (4..16), cover download and decode only and are not held by the response body; a timed-out decoder keeps its slot until it finishes. Range is ignored. Cache-Control stays private, no-store, max-age=0; the player keeps its own cache and revalidates with the ETag. Images neither reserve video leases nor charge the video byte ledger. #191: poster reads the first non-empty of the TMDB poster path, the PMMS cover and the PMMS poster; a reference outside the shared poster rule is 404, the same rule as Media.has_poster and the GET /media has_poster filter. The poster reference of a work is the first non-empty of its TMDB poster path, its PMMS cover and its PMMS poster, the source GET /media/{id}/images/poster reads. It counts as a poster when it is a TMDB file name (one leading slash and a single segment, not . or ..), a local file under the PMMS asset root (/pmms-assets/ or its stored form) or the image directory of the server (#522: every segment non-empty and not . or ..; #525: under the PMMS asset root only the work's own file, in its own PMMS image cache or registered by PMMS for a video file of the work), both with no ?, # or backslash, or an absolute http/https URL whose host is an ASCII domain name with a dot (last label starting with a letter, no xn-- label, not .local or .localhost), with no user info, no port other than 80/443, at most 8156 bytes, and no whitespace or control characters. Anything else, including IP-literal or internationalized hosts, is no poster: a later PMMS image does not stand in for an unusable earlier reference.  #210: index reads an entry of the poster/backdrop gallery (GET /media/{id}/images); the ETag follows the entry's source URL. #210: poster?season=N reads the season's own TMDB poster (Season.has_poster); The reference is the season's TMDB poster path under the same rule as Media.has_poster (#191): a TMDB relative path or a public http/https URL, at most 8156 bytes, no whitespace or control characters. No fallback to the series poster. Original artwork output has an absolute30s active deadline and independent<=64KiB frames; a slow body may truncate after200. Shared artwork source guards use the existing mainline943 HostTransaction BEGIN cancellation owner and borrowed PgConnection authorization/source leaves; old Access Transaction APIs and original LOGIN/UHD/grants/item rechecks remain. Lock5s/SQL15s and existing fetch/decode/output budgets are unchanged; caller cancellation discards an unacknowledged BEGIN backend without introducing a whole-handler HTTP deadline. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. A work's own PMMS cover, poster or backdrop with a remote URL (no TMDB path, no index) is read from the PMMS image cache when that file is stored there; when the cached file cannot be read or decoded, and when it is absent, the URL is fetched. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. streamix_server#265: logo picks among the stored TMDB logos of every language and the work's single logo by ?language= / Accept-Language; the response carries Vary: Accept-Language and, when the language is stored, Content-Language (zxx for a logo without text). A TMDB original over the 8 MiB / 16 Mi-pixel source budget is served from the largest TMDB size tier of the same image (logo w500, poster w780, backdrop w1280, still w300) instead of 502, also when no size is requested. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "Current SXAPI Bearer only. poster/backdrop/logo omit episode_id; still requires an exact file-backed episode of the path media. No source URL, upstream headers or poster fallback for backdrop. Reads actual metadata, validates public HTTP(S) URLs and every DNS answer/redirect destination through the shared pooled public-image client without ambient proxy, accepts only fully decoded JPEG/PNG/WebP sources. Maximum 8 MiB, 8192 per dimension and 16777216 pixels, 96 MiB decoder allocation. Queue 5s, network total 30s and decode wait 5s. RC11 #162 sizes: max_width/max_height (fit inside the box) and fill_width/fill_height (cover the box, a missing side counts as 1 pixel) are integers 1..4096; quality 1..100 is the JPEG quality of a scaled variant (default 90; ignored for PNG/WebP). Covering applies first, then the max box and the 4096 output edge; nothing is enlarged or cropped and the source format is kept. Without any size field the original bytes are returned. A size that leaves the image unchanged returns the original bytes unless JPEG quality asks for a new encoding. A sized TMDB request fetches the smallest TMDB size tier that is wide enough and falls back to the original. Server-side artwork cache (RC11 #162): delivered variants are kept on local disk under a configured size limit with least-recently-used eviction, keyed by the normalized source URL and the size; concurrent misses for one key share one fetch. Authorization (current identity, grants, item, metadata) runs once before the cache and before any image work, so a cached entry never bypasses it. The strong ETag \"sxi1-<32 hex>\" follows the source URL and the size, not the bytes, so If-None-Match is answered with 304 before any download or decode. Only bytes this request waited for (download, decode, or a concurrent production of the same key) are followed by one more identity/grant/item/metadata check before 200 (source changes 409 image_changed, grant changes 409 authorization_changed). Work slots scale with CPU cores (4..16), cover download and decode only and are not held by the response body; a timed-out decoder keeps its slot until it finishes. Range is ignored. Images neither reserve video leases nor charge the video byte ledger. #191: poster reads the first non-empty of the TMDB poster path, the PMMS cover and the PMMS poster; a reference outside the shared poster rule is 404, the same rule as Media.has_poster and the GET /media has_poster filter. The poster reference of a work is the first non-empty of its TMDB poster path, its PMMS cover and its PMMS poster, the source GET /media/{id}/images/poster reads. It counts as a poster when it is a TMDB file name (one leading slash and a single segment, not . or ..), a local file under the PMMS asset root (/pmms-assets/ or its stored form) or the image directory of the server (#522: every segment non-empty and not . or ..; #525: under the PMMS asset root only the work's own file, in its own PMMS image cache or registered by PMMS for a video file of the work), both with no ?, # or backslash, or an absolute http/https URL whose host is an ASCII domain name with a dot (last label starting with a letter, no xn-- label, not .local or .localhost), with no user info, no port other than 80/443, at most 8156 bytes, and no whitespace or control characters. Anything else, including IP-literal or internationalized hosts, is no poster: a later PMMS image does not stand in for an unusable earlier reference.  #210: index reads an entry of the poster/backdrop gallery (GET /media/{id}/images); the ETag follows the entry's source URL. #210: poster?season=N reads the season's own TMDB poster (Season.has_poster); The reference is the season's TMDB poster path under the same rule as Media.has_poster (#191): a TMDB relative path or a public http/https URL, at most 8156 bytes, no whitespace or control characters. No fallback to the series poster. Original artwork output has an absolute30s active deadline and independent<=64KiB frames; a slow body may truncate after200. Shared artwork source guards use the existing mainline943 HostTransaction BEGIN cancellation owner and borrowed PgConnection authorization/source leaves; old Access Transaction APIs and original LOGIN/UHD/grants/item rechecks remain. Lock5s/SQL15s and existing fetch/decode/output budgets are unchanged; caller cancellation discards an unacknowledged BEGIN backend without introducing a whole-handler HTTP deadline. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. A work's own PMMS cover, poster or backdrop with a remote URL (no TMDB path, no index) is read from the PMMS image cache when that file is stored there; when the cached file cannot be read or decoded, and when it is absent, the URL is fetched. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. streamix_server#265: logo picks among the stored TMDB logos of every language and the work's single logo by ?language= / Accept-Language; the response carries Vary: Accept-Language and, when the language is stored, Content-Language (zxx for a logo without text). A TMDB original over the 8 MiB / 16 Mi-pixel source budget is served from the largest TMDB size tier of the same image (logo w500, poster w780, backdrop w1280, still w300) instead of 502, also when no size is requested. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days. #883: when the bytes of a PMMS image come from another address than the reference (a stored alternate, or the network instead of an unreadable cached file), the answer has the ETag of that substitute, so the real image replaces it once it can be read; for 10 minutes the substitute is served without asking the reference first. X-Streamix-Image-Tag still names the reference. #883: the logo answer names Accept-Language in Vary only when Accept-Language chose the logo, that is without language and without a v that names a stored logo.",
         "tags": [
           "SXAPI v1"
         ],
@@ -4753,19 +4753,25 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
               },
               "Vary": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "kind=logo only (#265): Accept-Language."
+                "description": "Authorization. kind=logo (#265, #883): Accept-Language as well when it chose the logo."
               },
               "Content-Language": {
                 "schema": {
                   "type": "string"
                 },
                 "description": "kind=logo only (#265): the served logo language (zh-TW, en, zxx ...) when stored; absent for the single logo of unknown language."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
               }
             },
             "content": {
@@ -4878,19 +4884,25 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
               },
               "Vary": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "kind=logo only (#265): Accept-Language."
+                "description": "Authorization. kind=logo (#265, #883): Accept-Language as well when it chose the logo."
               },
               "Content-Language": {
                 "schema": {
                   "type": "string"
                 },
                 "description": "kind=logo only (#265): the served logo language (zh-TW, en, zxx ...) when stored; absent for the single logo of unknown language."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
               }
             }
           },
@@ -5053,13 +5065,22 @@
               "maxLength": 35
             },
             "description": "streamix_server#265, kind=logo only (400 elsewhere): a BCP 47 language such as zh-Hans, zh-Hant, zh-CN, zh-TW, en, ja or zxx (no text). Without it the first usable Accept-Language ranges decide, then the server metadata language (simplified Chinese). The logo of the first language met is served (for Chinese: the same script, then zh without a region, then the other script); then a logo without text, English, the single logo of unknown language, other Chinese, Japanese, Korean and the rest. A malformed value is 400."
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true. kind=logo: the logo with this tag is served, whichever language it has; when there is none, language or Accept-Language decide as before."
           }
         ]
       },
       "head": {
         "operationId": "sxapi_get_image_head",
         "summary": "Read artwork (original or scaled)",
-        "description": "Current SXAPI Bearer only. poster/backdrop/logo omit episode_id; still requires an exact file-backed episode of the path media. No source URL, upstream headers or poster fallback for backdrop. Reads actual metadata, validates public HTTP(S) URLs and every DNS answer/redirect destination through the shared pooled public-image client without ambient proxy, accepts only fully decoded JPEG/PNG/WebP sources. Maximum 8 MiB, 8192 per dimension and 16777216 pixels, 96 MiB decoder allocation. Queue 5s, network total 30s and decode wait 5s. RC11 #162 sizes: max_width/max_height (fit inside the box) and fill_width/fill_height (cover the box, a missing side counts as 1 pixel) are integers 1..4096; quality 1..100 is the JPEG quality of a scaled variant (default 90; ignored for PNG/WebP). Covering applies first, then the max box and the 4096 output edge; nothing is enlarged or cropped and the source format is kept. Without any size field the original bytes are returned. A size that leaves the image unchanged returns the original bytes unless JPEG quality asks for a new encoding. A sized TMDB request fetches the smallest TMDB size tier that is wide enough and falls back to the original. Server-side artwork cache (RC11 #162): delivered variants are kept on local disk under a configured size limit with least-recently-used eviction, keyed by the normalized source URL and the size; concurrent misses for one key share one fetch. Authorization (current identity, grants, item, metadata) runs once before the cache and before any image work, so a cached entry never bypasses it. The strong ETag \"sxi1-<32 hex>\" follows the source URL and the size, not the bytes, so If-None-Match is answered with 304 before any download or decode. Only bytes this request waited for (download, decode, or a concurrent production of the same key) are followed by one more identity/grant/item/metadata check before 200 (source changes 409 image_changed, grant changes 409 authorization_changed). Work slots scale with CPU cores (4..16), cover download and decode only and are not held by the response body; a timed-out decoder keeps its slot until it finishes. Range is ignored. Cache-Control stays private, no-store, max-age=0; the player keeps its own cache and revalidates with the ETag. Images neither reserve video leases nor charge the video byte ledger. #191: poster reads the first non-empty of the TMDB poster path, the PMMS cover and the PMMS poster; a reference outside the shared poster rule is 404, the same rule as Media.has_poster and the GET /media has_poster filter. The poster reference of a work is the first non-empty of its TMDB poster path, its PMMS cover and its PMMS poster, the source GET /media/{id}/images/poster reads. It counts as a poster when it is a TMDB file name (one leading slash and a single segment, not . or ..), a local file under the PMMS asset root (/pmms-assets/ or its stored form) or the image directory of the server (#522: every segment non-empty and not . or ..; #525: under the PMMS asset root only the work's own file, in its own PMMS image cache or registered by PMMS for a video file of the work), both with no ?, # or backslash, or an absolute http/https URL whose host is an ASCII domain name with a dot (last label starting with a letter, no xn-- label, not .local or .localhost), with no user info, no port other than 80/443, at most 8156 bytes, and no whitespace or control characters. Anything else, including IP-literal or internationalized hosts, is no poster: a later PMMS image does not stand in for an unusable earlier reference.  #210: index reads an entry of the poster/backdrop gallery (GET /media/{id}/images); the ETag follows the entry's source URL. #210: poster?season=N reads the season's own TMDB poster (Season.has_poster); The reference is the season's TMDB poster path under the same rule as Media.has_poster (#191): a TMDB relative path or a public http/https URL, at most 8156 bytes, no whitespace or control characters. No fallback to the series poster. Original artwork output has an absolute30s active deadline and independent<=64KiB frames; a slow body may truncate after200. Shared artwork source guards use the existing mainline943 HostTransaction BEGIN cancellation owner and borrowed PgConnection authorization/source leaves; old Access Transaction APIs and original LOGIN/UHD/grants/item rechecks remain. Lock5s/SQL15s and existing fetch/decode/output budgets are unchanged; caller cancellation discards an unacknowledged BEGIN backend without introducing a whole-handler HTTP deadline. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. A work's own PMMS cover, poster or backdrop with a remote URL (no TMDB path, no index) is read from the PMMS image cache when that file is stored there; when the cached file cannot be read or decoded, and when it is absent, the URL is fetched. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. streamix_server#265: logo picks among the stored TMDB logos of every language and the work's single logo by ?language= / Accept-Language; the response carries Vary: Accept-Language and, when the language is stored, Content-Language (zxx for a logo without text). A TMDB original over the 8 MiB / 16 Mi-pixel source budget is served from the largest TMDB size tier of the same image (logo w500, poster w780, backdrop w1280, still w300) instead of 502, also when no size is requested. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "Current SXAPI Bearer only. poster/backdrop/logo omit episode_id; still requires an exact file-backed episode of the path media. No source URL, upstream headers or poster fallback for backdrop. Reads actual metadata, validates public HTTP(S) URLs and every DNS answer/redirect destination through the shared pooled public-image client without ambient proxy, accepts only fully decoded JPEG/PNG/WebP sources. Maximum 8 MiB, 8192 per dimension and 16777216 pixels, 96 MiB decoder allocation. Queue 5s, network total 30s and decode wait 5s. RC11 #162 sizes: max_width/max_height (fit inside the box) and fill_width/fill_height (cover the box, a missing side counts as 1 pixel) are integers 1..4096; quality 1..100 is the JPEG quality of a scaled variant (default 90; ignored for PNG/WebP). Covering applies first, then the max box and the 4096 output edge; nothing is enlarged or cropped and the source format is kept. Without any size field the original bytes are returned. A size that leaves the image unchanged returns the original bytes unless JPEG quality asks for a new encoding. A sized TMDB request fetches the smallest TMDB size tier that is wide enough and falls back to the original. Server-side artwork cache (RC11 #162): delivered variants are kept on local disk under a configured size limit with least-recently-used eviction, keyed by the normalized source URL and the size; concurrent misses for one key share one fetch. Authorization (current identity, grants, item, metadata) runs once before the cache and before any image work, so a cached entry never bypasses it. The strong ETag \"sxi1-<32 hex>\" follows the source URL and the size, not the bytes, so If-None-Match is answered with 304 before any download or decode. Only bytes this request waited for (download, decode, or a concurrent production of the same key) are followed by one more identity/grant/item/metadata check before 200 (source changes 409 image_changed, grant changes 409 authorization_changed). Work slots scale with CPU cores (4..16), cover download and decode only and are not held by the response body; a timed-out decoder keeps its slot until it finishes. Range is ignored. Images neither reserve video leases nor charge the video byte ledger. #191: poster reads the first non-empty of the TMDB poster path, the PMMS cover and the PMMS poster; a reference outside the shared poster rule is 404, the same rule as Media.has_poster and the GET /media has_poster filter. The poster reference of a work is the first non-empty of its TMDB poster path, its PMMS cover and its PMMS poster, the source GET /media/{id}/images/poster reads. It counts as a poster when it is a TMDB file name (one leading slash and a single segment, not . or ..), a local file under the PMMS asset root (/pmms-assets/ or its stored form) or the image directory of the server (#522: every segment non-empty and not . or ..; #525: under the PMMS asset root only the work's own file, in its own PMMS image cache or registered by PMMS for a video file of the work), both with no ?, # or backslash, or an absolute http/https URL whose host is an ASCII domain name with a dot (last label starting with a letter, no xn-- label, not .local or .localhost), with no user info, no port other than 80/443, at most 8156 bytes, and no whitespace or control characters. Anything else, including IP-literal or internationalized hosts, is no poster: a later PMMS image does not stand in for an unusable earlier reference.  #210: index reads an entry of the poster/backdrop gallery (GET /media/{id}/images); the ETag follows the entry's source URL. #210: poster?season=N reads the season's own TMDB poster (Season.has_poster); The reference is the season's TMDB poster path under the same rule as Media.has_poster (#191): a TMDB relative path or a public http/https URL, at most 8156 bytes, no whitespace or control characters. No fallback to the series poster. Original artwork output has an absolute30s active deadline and independent<=64KiB frames; a slow body may truncate after200. Shared artwork source guards use the existing mainline943 HostTransaction BEGIN cancellation owner and borrowed PgConnection authorization/source leaves; old Access Transaction APIs and original LOGIN/UHD/grants/item rechecks remain. Lock5s/SQL15s and existing fetch/decode/output budgets are unchanged; caller cancellation discards an unacknowledged BEGIN backend without introducing a whole-handler HTTP deadline. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. A work's own PMMS cover, poster or backdrop with a remote URL (no TMDB path, no index) is read from the PMMS image cache when that file is stored there; when the cached file cannot be read or decoded, and when it is absent, the URL is fetched. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. streamix_server#265: logo picks among the stored TMDB logos of every language and the work's single logo by ?language= / Accept-Language; the response carries Vary: Accept-Language and, when the language is stored, Content-Language (zxx for a logo without text). A TMDB original over the 8 MiB / 16 Mi-pixel source budget is served from the largest TMDB size tier of the same image (logo w500, poster w780, backdrop w1280, still w300) instead of 502, also when no size is requested. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days. #883: when the bytes of a PMMS image come from another address than the reference (a stored alternate, or the network instead of an unreadable cached file), the answer has the ETag of that substitute, so the real image replaces it once it can be read; for 10 minutes the substitute is served without asking the reference first. X-Streamix-Image-Tag still names the reference. #883: the logo answer names Accept-Language in Vary only when Accept-Language chose the logo, that is without language and without a v that names a stored logo.",
         "tags": [
           "SXAPI v1"
         ],
@@ -5104,19 +5125,25 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
               },
               "Vary": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "kind=logo only (#265): Accept-Language."
+                "description": "Authorization. kind=logo (#265, #883): Accept-Language as well when it chose the logo."
               },
               "Content-Language": {
                 "schema": {
                   "type": "string"
                 },
                 "description": "kind=logo only (#265): the served logo language (zh-TW, en, zxx ...) when stored; absent for the single logo of unknown language."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
               }
             }
           },
@@ -5160,19 +5187,25 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
               },
               "Vary": {
                 "schema": {
                   "type": "string"
                 },
-                "description": "kind=logo only (#265): Accept-Language."
+                "description": "Authorization. kind=logo (#265, #883): Accept-Language as well when it chose the logo."
               },
               "Content-Language": {
                 "schema": {
                   "type": "string"
                 },
                 "description": "kind=logo only (#265): the served logo language (zh-TW, en, zxx ...) when stored; absent for the single logo of unknown language."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
               }
             }
           },
@@ -5321,6 +5354,15 @@
               "maxLength": 35
             },
             "description": "streamix_server#265, kind=logo only (400 elsewhere): a BCP 47 language such as zh-Hans, zh-Hant, zh-CN, zh-TW, en, ja or zxx (no text). Without it the first usable Accept-Language ranges decide, then the server metadata language (simplified Chinese). The logo of the first language met is served (for Chinese: the same script, then zh without a region, then the other script); then a logo without text, English, the single logo of unknown language, other Chinese, Japanese, Korean and the rest. A malformed value is 400."
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true. kind=logo: the logo with this tag is served, whichever language it has; when there is none, language or Accept-Language decide as before."
           }
         ]
       },
@@ -15989,7 +16031,7 @@
       "get": {
         "operationId": "sxapi_get_person_image_get",
         "summary": "Read a visible person profile image",
-        "description": "Current SXAPI Bearer required. Exact person must have a typed cast/crew relationship to a current authorized file-backed item; hidden or adult-only inaccessible person returns404. Only the RC11 #162 size query fields (max_width, max_height, fill_width, fill_height, quality) are accepted; anything else is 400. Reuses media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag: conditional304 after current identity/grant/relationship/profile checks and before any download or decode. No upstream URL, redirects to clients or query credentials. Missing profile404. Ordinary MVDB Basic and Premium allow only validated TMDB person profile paths; PMMS image policy is unchanged. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a person is no work, so a reference under the PMMS asset root is no profile image (404; the person image field is null). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "Current SXAPI Bearer required. Exact person must have a typed cast/crew relationship to a current authorized file-backed item; hidden or adult-only inaccessible person returns404. Only the RC11 #162 size query fields (max_width, max_height, fill_width, fill_height, quality) and v (#883) are accepted; anything else is 400. Reuses media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag: conditional304 after current identity/grant/relationship/profile checks and before any download or decode. No upstream URL, redirects to clients or query credentials. Missing profile404. Ordinary MVDB Basic and Premium allow only validated TMDB person profile paths; PMMS image policy is unchanged. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a person is no work, so a reference under the PMMS asset root is no profile image (404; the person image field is null). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -16034,7 +16076,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             },
             "content": {
@@ -16147,7 +16201,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -16252,13 +16318,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
       "head": {
         "operationId": "sxapi_get_person_image_head",
         "summary": "Read a visible person profile image",
-        "description": "Current SXAPI Bearer required. Exact person must have a typed cast/crew relationship to a current authorized file-backed item; hidden or adult-only inaccessible person returns404. Only the RC11 #162 size query fields (max_width, max_height, fill_width, fill_height, quality) are accepted; anything else is 400. Reuses media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag: conditional304 after current identity/grant/relationship/profile checks and before any download or decode. No upstream URL, redirects to clients or query credentials. Missing profile404. Ordinary MVDB Basic and Premium allow only validated TMDB person profile paths; PMMS image policy is unchanged. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a person is no work, so a reference under the PMMS asset root is no profile image (404; the person image field is null). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "Current SXAPI Bearer required. Exact person must have a typed cast/crew relationship to a current authorized file-backed item; hidden or adult-only inaccessible person returns404. Only the RC11 #162 size query fields (max_width, max_height, fill_width, fill_height, quality) and v (#883) are accepted; anything else is 400. Reuses media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag: conditional304 after current identity/grant/relationship/profile checks and before any download or decode. No upstream URL, redirects to clients or query credentials. Missing profile404. Ordinary MVDB Basic and Premium allow only validated TMDB person profile paths; PMMS image policy is unchanged. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a person is no work, so a reference under the PMMS asset root is no profile image (404; the person image field is null). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -16303,7 +16378,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -16347,7 +16434,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -16438,6 +16537,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
@@ -19924,7 +20032,7 @@
       "get": {
         "operationId": "sxapi_get_studio_logo_get",
         "summary": "Read a visible adult studio logo",
-        "description": "G16 (#290): the stored logo of an adult (PMMS) studio, the same asset ECAL serves at /Studios/{name}/Images/Primary and /Logo. Current SXAPI Bearer required. The studio must be linked to at least one work the caller can currently see in the adult catalogue with a current file (same grants and adult domain rule as GET /media/pmms/facets/studios); otherwise, and for an unknown UUID, 404. No poster or member-cover fallback: a studio without a usable logo (see has_logo) returns 404. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) are accepted; anything else is 400. Reuses the media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag (conditional 304 after the access checks). No upstream URL, redirect or query credential is exposed. #525: a studio is no work, so a reference under the PMMS asset root is no image of it (404; has_logo false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "G16 (#290): the stored logo of an adult (PMMS) studio, the same asset ECAL serves at /Studios/{name}/Images/Primary and /Logo. Current SXAPI Bearer required. The studio must be linked to at least one work the caller can currently see in the adult catalogue with a current file (same grants and adult domain rule as GET /media/pmms/facets/studios); otherwise, and for an unknown UUID, 404. No poster or member-cover fallback: a studio without a usable logo (see has_logo) returns 404. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) and v (#883) are accepted; anything else is 400. Reuses the media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag (conditional 304 after the access checks). No upstream URL, redirect or query credential is exposed. #525: a studio is no work, so a reference under the PMMS asset root is no image of it (404; has_logo false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -19969,7 +20077,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             },
             "content": {
@@ -20082,7 +20202,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -20188,13 +20320,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
       "head": {
         "operationId": "sxapi_get_studio_logo_head",
         "summary": "Read a visible adult studio logo",
-        "description": "G16 (#290): the stored logo of an adult (PMMS) studio, the same asset ECAL serves at /Studios/{name}/Images/Primary and /Logo. Current SXAPI Bearer required. The studio must be linked to at least one work the caller can currently see in the adult catalogue with a current file (same grants and adult domain rule as GET /media/pmms/facets/studios); otherwise, and for an unknown UUID, 404. No poster or member-cover fallback: a studio without a usable logo (see has_logo) returns 404. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) are accepted; anything else is 400. Reuses the media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag (conditional 304 after the access checks). No upstream URL, redirect or query credential is exposed. #525: a studio is no work, so a reference under the PMMS asset root is no image of it (404; has_logo false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "G16 (#290): the stored logo of an adult (PMMS) studio, the same asset ECAL serves at /Studios/{name}/Images/Primary and /Logo. Current SXAPI Bearer required. The studio must be linked to at least one work the caller can currently see in the adult catalogue with a current file (same grants and adult domain rule as GET /media/pmms/facets/studios); otherwise, and for an unknown UUID, 404. No poster or member-cover fallback: a studio without a usable logo (see has_logo) returns 404. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) and v (#883) are accepted; anything else is 400. Reuses the media artwork byte/pixel/network/decode/output budgets, the server-side artwork cache and the source-and-size ETag (conditional 304 after the access checks). No upstream URL, redirect or query credential is exposed. #525: a studio is no work, so a reference under the PMMS asset root is no image of it (404; has_logo false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -20239,7 +20380,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -20283,7 +20436,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -20375,6 +20540,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
@@ -20409,7 +20583,7 @@
       "get": {
         "operationId": "sxapi_get_collection_image_get",
         "summary": "Read a visible collection poster or backdrop",
-        "description": "G11 (#290): the collection's own stored TMDB poster or backdrop, the images ECAL shows for a BoxSet. Current SXAPI Bearer required. The collection must have at least one member the caller can currently see with a current file (the rule of GET /collections); otherwise, and for an unknown UUID, 404. No member-cover fallback: a collection without that image returns 404 (see has_poster / has_backdrop). kind other than poster or backdrop is 400. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) are accepted; anything else is 400. Same artwork budgets, cache and ETag as the media images. #525: a collection is no work, so a reference under the PMMS asset root is no image of it (404; has_poster and has_backdrop false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "G11 (#290): the collection's own stored TMDB poster or backdrop, the images ECAL shows for a BoxSet. Current SXAPI Bearer required. The collection must have at least one member the caller can currently see with a current file (the rule of GET /collections); otherwise, and for an unknown UUID, 404. No member-cover fallback: a collection without that image returns 404 (see has_poster / has_backdrop). kind other than poster or backdrop is 400. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) and v (#883) are accepted; anything else is 400. Same artwork budgets, cache and ETag as the media images. #525: a collection is no work, so a reference under the PMMS asset root is no image of it (404; has_poster and has_backdrop false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -20454,7 +20628,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             },
             "content": {
@@ -20567,7 +20753,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -20685,13 +20883,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
       "head": {
         "operationId": "sxapi_get_collection_image_head",
         "summary": "Read a visible collection poster or backdrop",
-        "description": "G11 (#290): the collection's own stored TMDB poster or backdrop, the images ECAL shows for a BoxSet. Current SXAPI Bearer required. The collection must have at least one member the caller can currently see with a current file (the rule of GET /collections); otherwise, and for an unknown UUID, 404. No member-cover fallback: a collection without that image returns 404 (see has_poster / has_backdrop). kind other than poster or backdrop is 400. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) are accepted; anything else is 400. Same artwork budgets, cache and ETag as the media images. #525: a collection is no work, so a reference under the PMMS asset root is no image of it (404; has_poster and has_backdrop false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "G11 (#290): the collection's own stored TMDB poster or backdrop, the images ECAL shows for a BoxSet. Current SXAPI Bearer required. The collection must have at least one member the caller can currently see with a current file (the rule of GET /collections); otherwise, and for an unknown UUID, 404. No member-cover fallback: a collection without that image returns 404 (see has_poster / has_backdrop). kind other than poster or backdrop is 400. Only the size query fields (max_width, max_height, fill_width, fill_height, quality) and v (#883) are accepted; anything else is 400. Same artwork budgets, cache and ETag as the media images. #525: a collection is no work, so a reference under the PMMS asset root is no image of it (404; has_poster and has_backdrop false). Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -20736,7 +20943,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -20780,7 +20999,19 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "private, no-store, max-age=0."
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -20884,6 +21115,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
@@ -28861,7 +29101,7 @@
       "get": {
         "operationId": "sxapi_get_sample_image_get",
         "summary": "Read an exact current authorized PMMS sample image",
-        "description": "Exact actual installed068 pmms_media_images UUID/source attached to current parent with actual PMMS details. Original client LOGIN/AV/UHD AND current library/domain/file authority, no administrator bypass; wrong/missing/foreign/type-non-sample UUID404. No query, nonnil UUIDs; old index contract is not forwarded. Stored raw URL SQL8KiB budget; sample/current-parent actual xmin detects same-value/ABA/delete-recreate and source changes around network work, parent/file/grants/login checked before any work; RC11 #162: If-None-Match304 is answered from the source ETag without fetching, and bytes fetched or decoded for this request are followed by one more parent/file/grants/login check before200/HEAD. Stored metadata invalid409, unsafe source404 with no provider call. Current source safe_image shared DNS pin/public IPv4/IPv6, no ambient proxy, bounded redirects; bytes8MiB, whole fetch30s; true JPEG/PNG/WebP decode8192/16MiPixels/96MiB/5s. Process work slots (CPU-scaled 4..16, RC11 #162) cover fetch and decode only and are retained by a decoder after timeout, wait5s. Full original bytes (no size query), served through the server-side artwork cache, no upstream URL/credentials/raw errors; strong \"sxi1-<32 hex>\" source ETag, MIME/nosniff/Content-Length/private-no-store. Authorized If-None-Match304 and implicit HEAD no body; Range ignored full200. Output absolute30s active watchdog independent of body polling, delivered bytes released by last chunk/drop/deadline and no work slot held by the body; each transport frame independent<=64KiB, no producer queue or slice retaining full original. After200 slow output may truncate with body timeout; no promise of socket close or global transport-buffer bound. Existing poster/backdrop/still use the same bounded delivery leaf. One existing text type guard/no migration. Three actual PG/HTTP tests plus two owner/deadline regular regressions (including a live response never polled before expiry) written only; new immutable .50 PG15+16/full/docs/real provider/client/scale gates remain. The disposable regression fixture uses the real PMMS details schema and a required parent-details seed; missing details GET/HEAD404 remains a zero-provider negative. Two additional actual GET/HEAD tests are source only: accepted-BEGIN ACK cancellation/caller timeout with one tracked pool slot and replacement backend, and natural original LOGIN expiry during a real sample-row lock wait. Current shared HostTransaction dependency943 owns the connection before BEGIN polling; borrowed same-connection Access/source leaves preserve old Transaction callers. Lock5s/SQL15s, final identity/grants/item checks and all natural deadlines remain; no new whole-handler HTTP deadline or promised timeout response. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "Exact actual installed068 pmms_media_images UUID/source attached to current parent with actual PMMS details. Original client LOGIN/AV/UHD AND current library/domain/file authority, no administrator bypass; wrong/missing/foreign/type-non-sample UUID404. No query but v (#883), nonnil UUIDs; old index contract is not forwarded. Stored raw URL SQL8KiB budget; sample/current-parent actual xmin detects same-value/ABA/delete-recreate and source changes around network work, parent/file/grants/login checked before any work; RC11 #162: If-None-Match304 is answered from the source ETag without fetching, and bytes fetched or decoded for this request are followed by one more parent/file/grants/login check before200/HEAD. Stored metadata invalid409, unsafe source404 with no provider call. Current source safe_image shared DNS pin/public IPv4/IPv6, no ambient proxy, bounded redirects; bytes8MiB, whole fetch30s; true JPEG/PNG/WebP decode8192/16MiPixels/96MiB/5s. Process work slots (CPU-scaled 4..16, RC11 #162) cover fetch and decode only and are retained by a decoder after timeout, wait5s. Full original bytes (no size query), served through the server-side artwork cache, no upstream URL/credentials/raw errors; strong \"sxi1-<32 hex>\" source ETag, MIME/nosniff/Content-Length. Authorized If-None-Match304 and implicit HEAD no body; Range ignored full200. Output absolute30s active watchdog independent of body polling, delivered bytes released by last chunk/drop/deadline and no work slot held by the body; each transport frame independent<=64KiB, no producer queue or slice retaining full original. After200 slow output may truncate with body timeout; no promise of socket close or global transport-buffer bound. Existing poster/backdrop/still use the same bounded delivery leaf. One existing text type guard/no migration. Three actual PG/HTTP tests plus two owner/deadline regular regressions (including a live response never polled before expiry) written only; new immutable .50 PG15+16/full/docs/real provider/client/scale gates remain. The disposable regression fixture uses the real PMMS details schema and a required parent-details seed; missing details GET/HEAD404 remains a zero-provider negative. Two additional actual GET/HEAD tests are source only: accepted-BEGIN ACK cancellation/caller timeout with one tracked pool slot and replacement backend, and natural original LOGIN expiry during a real sample-row lock wait. Current shared HostTransaction dependency943 owns the connection before BEGIN polling; borrowed same-connection Access/source leaves preserve old Transaction callers. Lock5s/SQL15s, final identity/grants/item checks and all natural deadlines remain; no new whole-handler HTTP deadline or promised timeout response. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -28895,6 +29135,26 @@
                   "type": "string",
                   "format": "binary"
                 }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
               }
             }
           },
@@ -28969,7 +29229,27 @@
             }
           },
           "304": {
-            "description": "Source ETag matched after current identity/parent/source checks and before any fetch; no body."
+            "description": "Source ETag matched after current identity/parent/source checks and before any fetch; no body.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
+              }
+            }
           },
           "429": {
             "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
@@ -29018,13 +29298,22 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
       "head": {
         "operationId": "sxapi_get_sample_image_head",
         "summary": "Read an exact current authorized PMMS sample image",
-        "description": "Exact actual installed068 pmms_media_images UUID/source attached to current parent with actual PMMS details. Original client LOGIN/AV/UHD AND current library/domain/file authority, no administrator bypass; wrong/missing/foreign/type-non-sample UUID404. No query, nonnil UUIDs; old index contract is not forwarded. Stored raw URL SQL8KiB budget; sample/current-parent actual xmin detects same-value/ABA/delete-recreate and source changes around network work, parent/file/grants/login checked before any work; RC11 #162: If-None-Match304 is answered from the source ETag without fetching, and bytes fetched or decoded for this request are followed by one more parent/file/grants/login check before200/HEAD. Stored metadata invalid409, unsafe source404 with no provider call. Current source safe_image shared DNS pin/public IPv4/IPv6, no ambient proxy, bounded redirects; bytes8MiB, whole fetch30s; true JPEG/PNG/WebP decode8192/16MiPixels/96MiB/5s. Process work slots (CPU-scaled 4..16, RC11 #162) cover fetch and decode only and are retained by a decoder after timeout, wait5s. Full original bytes (no size query), served through the server-side artwork cache, no upstream URL/credentials/raw errors; strong \"sxi1-<32 hex>\" source ETag, MIME/nosniff/Content-Length/private-no-store. Authorized If-None-Match304 and implicit HEAD no body; Range ignored full200. Output absolute30s active watchdog independent of body polling, delivered bytes released by last chunk/drop/deadline and no work slot held by the body; each transport frame independent<=64KiB, no producer queue or slice retaining full original. After200 slow output may truncate with body timeout; no promise of socket close or global transport-buffer bound. Existing poster/backdrop/still use the same bounded delivery leaf. One existing text type guard/no migration. Three actual PG/HTTP tests plus two owner/deadline regular regressions (including a live response never polled before expiry) written only; new immutable .50 PG15+16/full/docs/real provider/client/scale gates remain. The disposable regression fixture uses the real PMMS details schema and a required parent-details seed; missing details GET/HEAD404 remains a zero-provider negative. Two additional actual GET/HEAD tests are source only: accepted-BEGIN ACK cancellation/caller timeout with one tracked pool slot and replacement backend, and natural original LOGIN expiry during a real sample-row lock wait. Current shared HostTransaction dependency943 owns the connection before BEGIN polling; borrowed same-connection Access/source leaves preserve old Transaction callers. Lock5s/SQL15s, final identity/grants/item checks and all natural deadlines remain; no new whole-handler HTTP deadline or promised timeout response. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502.",
+        "description": "Exact actual installed068 pmms_media_images UUID/source attached to current parent with actual PMMS details. Original client LOGIN/AV/UHD AND current library/domain/file authority, no administrator bypass; wrong/missing/foreign/type-non-sample UUID404. No query but v (#883), nonnil UUIDs; old index contract is not forwarded. Stored raw URL SQL8KiB budget; sample/current-parent actual xmin detects same-value/ABA/delete-recreate and source changes around network work, parent/file/grants/login checked before any work; RC11 #162: If-None-Match304 is answered from the source ETag without fetching, and bytes fetched or decoded for this request are followed by one more parent/file/grants/login check before200/HEAD. Stored metadata invalid409, unsafe source404 with no provider call. Current source safe_image shared DNS pin/public IPv4/IPv6, no ambient proxy, bounded redirects; bytes8MiB, whole fetch30s; true JPEG/PNG/WebP decode8192/16MiPixels/96MiB/5s. Process work slots (CPU-scaled 4..16, RC11 #162) cover fetch and decode only and are retained by a decoder after timeout, wait5s. Full original bytes (no size query), served through the server-side artwork cache, no upstream URL/credentials/raw errors; strong \"sxi1-<32 hex>\" source ETag, MIME/nosniff/Content-Length. Authorized If-None-Match304 and implicit HEAD no body; Range ignored full200. Output absolute30s active watchdog independent of body polling, delivered bytes released by last chunk/drop/deadline and no work slot held by the body; each transport frame independent<=64KiB, no producer queue or slice retaining full original. After200 slow output may truncate with body timeout; no promise of socket close or global transport-buffer bound. Existing poster/backdrop/still use the same bounded delivery leaf. One existing text type guard/no migration. Three actual PG/HTTP tests plus two owner/deadline regular regressions (including a live response never polled before expiry) written only; new immutable .50 PG15+16/full/docs/real provider/client/scale gates remain. The disposable regression fixture uses the real PMMS details schema and a required parent-details seed; missing details GET/HEAD404 remains a zero-provider negative. Two additional actual GET/HEAD tests are source only: accepted-BEGIN ACK cancellation/caller timeout with one tracked pool slot and replacement backend, and natural original LOGIN expiry during a real sample-row lock wait. Current shared HostTransaction dependency943 owns the connection before BEGIN polling; borrowed same-connection Access/source leaves preserve old Transaction callers. Lock5s/SQL15s, final identity/grants/item checks and all natural deadlines remain; no new whole-handler HTTP deadline or promised timeout response. #522: a stored reference into the PMMS asset root (/pmms-assets/ or its stored form, where the artwork of a local NFO next to a file is kept) or into the image directory of the server is read from local disk. Every path segment must be non-empty and not . or .., with no ?, #, backslash, ASCII whitespace or control character, and the file must resolve, after symbolic links, to a regular file of 1 byte to 8 MiB inside the root of its own prefix; it is read through one handle that follows no symbolic link and must still be the located file. Any other reference with one leading slash is a TMDB file name only when it is a single segment; a deeper relative path is no image (404). A local reference without a readable file (missing, unmounted, not a regular file, empty, over 8 MiB, outside its root) is 502 image_upstream_failed, like an unreachable upstream, so has_poster and has_backdrop keep their meaning; an I/O error, locating for over 5 s or a file replaced or changed while read is 503. The ETag of a local file follows its modification time and length. Before #522 every leading-slash reference was fetched from TMDB, so PMMS local artwork answered 502. #525: a reference under the PMMS asset root is artwork of the work only when its path lies in the work's own PMMS image cache (cache/<first two characters of the work ID>/<work ID>/) or PMMS registered exactly that path for a video file of the work; any other PMMS path is no image (404; Media.has_poster/has_backdrop and Season.has_poster false, left out of GET /media/{id}/images), so a stored path cannot show the artwork of another work. References outside the PMMS asset root are unaffected; a logo never uses a PMMS path. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #524: when the upstream answers 404 or 410 for a remote image, the read is 404 not_found (before #524 it was 502 image_upstream_failed). For a PMMS work's cover, poster or backdrop with a remote reference and no TMDB path, the other remote addresses PMMS stored for the work (its own poster URL and the cover_url/poster_url, for a backdrop backdrop_url, of each raw source, deduplicated, at most 3 besides the reference) are tried one at a time after the reference fails, within 45 s of the start of the request; the first that delivers is served, and the read is a 404 only when every address tried was gone, otherwise 502 (or 503). Each process remembers, by exact URL, an address that was gone for 10 minutes and one that could not be reached (DNS, connect, TLS or the time budget) for 30 seconds, and answers those again without asking the upstream; other failures (5xx, wrong type, too large, undecodable) are asked again on the next read. A local reference without a readable file stays 502. #883 keeping an image: a 200 and a 304 carry one of two Cache-Control values. \"private, max-age=2592000, immutable\" (30 days, no need to ask): v is the current tag and the image comes from TMDB (the reference the server stores for the image names a TMDB file, MVDB's copies of TMDB images included). \"private, no-cache\" (may be kept, ask with If-None-Match before every use): every other answer, that is without v, with a tag that is not current, and for every image that does not come from TMDB (PMMS covers and backdrops, artwork next to a video file, samples, studio logos, images of other sites). Follow the header and do not guess from the tag; when several Cache-Control values arrive (a proxy may add no-store), the strictest one counts. Errors stay no-store. X-Streamix-Image-Tag is the current tag. The ETag does not depend on v. Keep an image per account and full address. An account that loses a library keeps the TMDB images it already holds for up to 30 days.",
         "tags": [
           "SXAPI v1"
         ],
@@ -29039,7 +29328,27 @@
         ],
         "responses": {
           "200": {
-            "description": "Actual current original JPEG/PNG/WebP bytes; HEAD headers and empty body."
+            "description": "Actual current original JPEG/PNG/WebP bytes; HEAD headers and empty body.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
+              }
+            }
           },
           "400": {
             "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol."
@@ -29105,7 +29414,27 @@
             }
           },
           "304": {
-            "description": "Source ETag matched after current identity/parent/source checks and before any fetch; no body."
+            "description": "Source ETag matched after current identity/parent/source checks and before any fetch; no body.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: \"private, max-age=2592000, immutable\" for a TMDB image read with its current tag as v, \"private, no-cache\" for every other image."
+              },
+              "X-Streamix-Image-Tag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "#883: the current tag of this image. Browsers can read it (Access-Control-Expose-Headers)."
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Authorization."
+              }
+            }
           },
           "429": {
             "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
@@ -29140,6 +29469,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ImageTag"
+            },
+            "description": "#883: the image tag a list gave for this image (image_tags.*, or tag of a gallery image or of a Media.logos entry). It decides how long the answer may be kept; it never refuses the current image. When it is not the current tag the current image is answered as 200 all the same. A malformed or repeated v is 400. Send it only when features.image_tags is true."
           }
         ]
       },
@@ -33181,7 +33519,7 @@
       "get": {
         "operationId": "sxapi_iptv_open_get",
         "summary": "Read the stream of a television session",
-        "description": "Only for relay. Let in by exactly one X-SXAPI-Stream-Ticket header; Authorization does not participate, and a ticket in the address is refused with 401. Waits for the first byte, at most max_wait_seconds from the start, then passes the transport stream on as it is, beginning where a picture can. It has no end and no ranges. Opening it again takes over from the request before; 409 delivery_unavailable for the one that waited. What let the session start is asked again while it plays: a change of the account, of its policy, or of what the administrator allows cuts it at once. A cut is an error of the connection, not an end; the reason is in the notice of the next heartbeat. 409 session_ended with error.details.reason. 503 all_lines_failed with error.details.attempts. Counts against the streams of the account like a film: 429 stream_limit, or the oldest stream ends when its policy says so. What the server passes on counts against the monthly traffic, too (403 monthly_traffic_exhausted); direct does not. 503 iptv_capacity_exhausted with Retry-After: the server passes on as much as it can or may; another line changes nothing.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Only for relay. Let in by exactly one X-SXAPI-Stream-Ticket header; Authorization does not participate, and a ticket in the address is refused with 401. Waits for the first byte, at most max_wait_seconds from the start. Look at Content-Type then, for the server may have gone on to a line of another kind than container_hint said. video/mp2t: the transport stream as it is, beginning where a picture can. It has no end and no ranges. Opening it again takes over from the request before; 409 delivery_unavailable for the one that waited. application/vnd.apple.mpegurl: a playlist that names others, always, also when the source has only one. What it names is relative to this address and read with GET /iptv/streams/{id}/r/{name}. Opening it again answers the same and cuts nothing. What let the session start is asked again while it plays: a change of the account, of its policy, or of what the administrator allows cuts it at once. A cut is an error of the connection, not an end; the reason is in the notice of the next heartbeat. 409 session_ended with error.details.reason. 503 all_lines_failed with error.details.attempts. Counts against the streams of the account like a film: 429 stream_limit, or the oldest stream ends when its policy says so. What the server passes on counts against the monthly traffic, too (403 monthly_traffic_exhausted); direct does not. 503 iptv_capacity_exhausted with Retry-After: the server passes on as much as it can or may; another line changes nothing.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
         "tags": [
           "SXAPI v1"
         ],
@@ -33196,7 +33534,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The transport stream, without end.",
+            "description": "The transport stream, without end, or the playlist to begin with.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -33228,6 +33566,201 @@
             },
             "content": {
               "video/mp2t": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.apple.mpegurl": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current playback policy denies access, including exhausted quota. Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, hidden or differently owned resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Login, prepared-session or stream concurrency limit exceeded. Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IptvPlayError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "With iptv_capacity_exhausted."
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
+    "/iptv/streams/{id}/r/{name}": {
+      "get": {
+        "operationId": "sxapi_iptv_part_get",
+        "summary": "Read a playlist, segment or key of a television session",
+        "description": "Only what GET /iptv/streams/{id}/open answered with a playlist names. Let in by the same X-SXAPI-Stream-Ticket header, or a newer one of the session. A playlist is what was read from the source last, at the pace the source sets; ask for it again as often as it says. A segment is passed on while it arrives. No ranges: what the source has as parts of one file comes as files. The name of a playlist stays good while the session lasts, also after a pause and after a restart of the server, which then opens the same line again; that of a segment as long as a playlist has it, and at least 30 seconds more. 404 for a name that is not known, or not any more, and for what the source does not have: read the playlist again. 409 delivery_unavailable when the stream was cut, 409 session_ended with error.details.reason when the session is over: ask for nothing more and read the notice of a heartbeat. 503 when the source does not send it now, or while eight files of the session are on their way: try again in a moment. Counts against the streams of the account like a film: 429 stream_limit, or the oldest stream ends when its policy says so. What the server passes on counts against the monthly traffic, too (403 monthly_traffic_exhausted); direct does not. 503 iptv_capacity_exhausted with Retry-After: the server passes on as much as it can or may; another line changes nothing.  Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/iptv/hls.rs",
+          "handler": "part"
+        },
+        "security": [
+          {
+            "streamTicketHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The playlist, or the bytes of the source as they are.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, no-store, max-age=0."
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "const": "none"
+                }
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "description": "When the source said it. Otherwise only the end of the answer tells that a segment is whole."
+              }
+            },
+            "content": {
+              "application/vnd.apple.mpegurl": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "*/*": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -33340,6 +33873,16 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "As a playlist has it. It says nothing about the source.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}\\.[a-z0-9]{1,8}$"
             }
           }
         ]
@@ -42115,6 +42658,7 @@
               "prefetch_user_agent_purpose",
               "prefetch_stream_limit_exempt",
               "delivery_hint",
+              "image_tags",
               "subtitle_match",
               "networks_companies",
               "graphic_subtitles"
@@ -42947,6 +43491,11 @@
               "delivery_hint": {
                 "type": "boolean",
                 "description": "StreamTicket.delivery and the X-Streamix-Delivery header of private stream reads may be present (#563): playback is available, the server is in Nimbus private mode and its composed private runtime gives delivery hints. true means the server tries; any single ticket or read may still have no hint. false (always outside private mode): no hint anywhere; measure the read yourself."
+              },
+              "image_tags": {
+                "type": "boolean",
+                "const": true,
+                "description": "#883: image reads other than the library cover and backdrop take v, answer with a Cache-Control that lets a client keep the image, and lists carry image_tags and tag. Absent on older servers, where v is 400 and every image is no-store: do not send v there."
               },
               "subtitle_match": {
                 "type": "boolean",
@@ -44740,6 +45289,10 @@
               "$ref": "#/components/schemas/MediaTag"
             },
             "description": "#749: the explicit tags of the episode itself (edited through ECAL /Items/{Id}/Tags/*), by name. The tags of its series are Media.tags and are not repeated here."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: still."
           }
         }
       },
@@ -45781,6 +46334,10 @@
                 "type": "null"
               }
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: profile."
           }
         },
         "required": [
@@ -46127,6 +46684,10 @@
                 "type": "null"
               }
             ]
+          },
+          "tag": {
+            "$ref": "#/components/schemas/ImageTag",
+            "description": "#883: the tag of this image; send it as v together with index. Entry 0 has the tag of the work's own poster or backdrop. After the gallery is reordered an index can be another image: the tag then no longer matches and the answer is only revalidated."
           }
         }
       },
@@ -46246,6 +46807,10 @@
               }
             ],
             "description": "#377: X-Streamix-Device-Id installation UUID recorded when this session was prepared; null when none. Self-reported, not an authenticated device."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work; still as well when episode_id is set."
           }
         }
       },
@@ -46356,6 +46921,96 @@
           "deleted": {
             "type": "boolean",
             "description": "#487 S5: true when the row was deleted (history.delete_mode \"purge\"); hidden is then true, hidden_at is when it was deleted, and restore answers 404."
+          }
+        }
+      },
+      "ImageTag": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{8,64}$",
+        "description": "#883: the opaque version tag of an image. Never parse it, and never compare tags of different servers. All sizes of an image share the tag; the image changing back brings the old tag back. It is no permission: every read is authorized as before, with any tag or none."
+      },
+      "ImageTags": {
+        "type": "object",
+        "description": "#883: the version tags of the images this object shows, one key per kind of image. Which keys an object has is said where it is used; more may be added. A string: the image exists, read it with v. null: there is no such image, do not ask for it. An absent key (or no image_tags at all): the server does not say, read the image as before without v. Treat null as absent when a language cannot tell them apart. poster, backdrop and logo are null exactly when has_poster, has_backdrop and has_logo of the same object are false. A tag is no promise that the bytes can be read: an image its site removed is 404, an unreachable one 502.",
+        "properties": {
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The poster of the work (kind=poster), or on a Season its own poster (poster?season=)."
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The backdrop of the work (kind=backdrop)."
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The logo GET /media/{id}/images/logo picks for the Accept-Language of this list request (simplified Chinese without one)."
+          },
+          "still": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The still of the episode (kind=still with episode_id). Always null for an episode without a file."
+          },
+          "season_poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A season favorite only: the poster of that season (poster?season=)."
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageTag"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The profile image of the person."
+          },
+          "logo_language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 35
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Comes with logo: the language of that logo, zxx for one without text. Send it unchanged as ?language= together with v. null when the language of the logo is not recorded: then send v without language. Also null when logo is null."
           }
         }
       },
@@ -46782,7 +47437,7 @@
                 }
               }
             },
-            "description": "ClearKey keys in hexadecimal digits, of every line the server may go on to. Secrets: never store or log them."
+            "description": "ClearKey keys in hexadecimal digits: those entered for the channel, and of every line the server may go on to those of its list whose number was not entered. Secrets: never store or log them."
           },
           "url": {
             "type": "string",
@@ -47380,11 +48035,12 @@
                     "enum": [
                       "ended",
                       "expired",
-                      "kicked",
+                      "stopped_by_admin",
+                      "stopped_by_owner",
                       "access_removed",
                       "replaced"
                     ],
-                    "description": "With 409 session_ended. ended: by the player. expired: no heartbeat. kicked: by an administrator, or by another stream of the account. access_removed: the account, channel or source is not allowed any more. replaced: see replace_session_id."
+                    "description": "With 409 session_ended. ended: by the player. expired: no heartbeat. stopped_by_admin: an administrator or another system with a key stopped it. stopped_by_owner: the account itself did, from another login. access_removed: the account, channel or source is not allowed any more. replaced: a newer stream of the account took its place, because it may have no more at once, or the player started that one with replace_session_id. The two stopped_by_ and replaced are the words of 409 session_ended of films. After stopped_by_admin, stopped_by_owner and replaced a player does not start again by itself, or two devices would stop each other in turn: it says why and waits for the viewer."
                   },
                   "attempts": {
                     "type": "array",
@@ -47501,7 +48157,7 @@
                 }
               }
             },
-            "description": "ClearKey keys in hexadecimal digits, of every line the server may go on to. Secrets: never store or log them."
+            "description": "ClearKey keys in hexadecimal digits: those entered for the channel, and of every line the server may go on to those of its list whose number was not entered. Secrets: never store or log them."
           },
           "stream_path": {
             "type": "string",
@@ -47780,7 +48436,10 @@
         ],
         "properties": {
           "container": {
-            "const": "mpegts"
+            "enum": [
+              "mpegts",
+              "hls"
+            ]
           },
           "bitrate_bps": {
             "anyOf": [
@@ -47788,7 +48447,7 @@
                 "type": "integer",
                 "format": "int64",
                 "minimum": 0,
-                "description": "Measured over the last seconds; null until it is known."
+                "description": "Measured over the last seconds, with hls over the last segments; null until it is known."
               },
               {
                 "type": "null"
@@ -48940,6 +49599,10 @@
                       "type": "null"
                     }
                   ]
+                },
+                "tag": {
+                  "$ref": "#/components/schemas/ImageTag",
+                  "description": "#883: the tag of this logo; send it as v together with lang as language."
                 }
               }
             }
@@ -48983,6 +49646,10 @@
                 "type": "null"
               }
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work, logo and logo_language."
           },
           "networks": {
             "anyOf": [
@@ -51481,6 +52148,10 @@
                 "type": "null"
               }
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: profile."
           }
         }
       },
@@ -51576,6 +52247,10 @@
               "type": "string"
             },
             "description": "The requested external_ids items that name this person, exactly as sent (between the commas, untrimmed), in request order, each once: a person named by both its TMDB and its IMDb ID lists both."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: profile."
           }
         },
         "required": [
@@ -51759,6 +52434,10 @@
                 "type": "null"
               }
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work; still as well on an episode favorite and season_poster on a season favorite."
           }
         }
       },
@@ -52030,6 +52709,10 @@
           "episode_external_ids": {
             "$ref": "#/components/schemas/EpisodeExternalIds",
             "description": "streamix_server#343: the next episode's own external IDs."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work, logo and logo_language, and still of the episode."
           }
         }
       },
@@ -52404,6 +53087,10 @@
               }
             ],
             "description": "streamix_server#343: the episode's own external IDs; null on a movie row."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work, logo and logo_language; still as well when episode_id is set."
           }
         }
       },
@@ -53634,6 +54321,10 @@
                 "type": "null"
               }
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work; still as well when episode_id is set. Absent when available is false."
           }
         },
         "required": [
@@ -55466,6 +56157,10 @@
               "poster",
               "backdrop"
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work."
           }
         },
         "required": [
@@ -55590,6 +56285,10 @@
               "tmdb",
               "imdb"
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: profile."
           }
         },
         "required": [
@@ -55741,6 +56440,10 @@
               "$ref": "#/components/schemas/PersonWorkCredit"
             },
             "description": "#290 G22 / N1: this person's credit rows on the work (both link forms of cast_credit_count and crew_credit_count), cast first by cast_order, then crew by department and job; at most 50, the counts give the full number. Read in the page statement."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work."
           }
         },
         "required": [
@@ -56395,6 +57098,10 @@
             "format": "int64",
             "minimum": 1,
             "description": "Distinct works the caller can currently see that credit this person (cast or crew)."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: profile."
           }
         },
         "required": [
@@ -56490,6 +57197,10 @@
           },
           "user_state": {
             "$ref": "#/components/schemas/SeasonUserState"
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster, the season's own poster."
           }
         }
       },
@@ -56858,6 +57569,10 @@
               "poster",
               "backdrop"
             ]
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work."
           }
         },
         "required": [
@@ -57020,6 +57735,10 @@
           },
           "external_ids": {
             "$ref": "#/components/schemas/EpisodeExternalIds"
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: still."
           }
         },
         "required": [

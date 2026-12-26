@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "82d1773421f824e8cbee6e37d9baf6d99c8ff096",
+  "upstream_commit": "75cddeabff13526f9238e4490cc1d4afb167964b",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-25T14:17:45.934877+00:00",
+  "synchronized_at": "2026-12-26T00:16:44.431860+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "708db3c5ceb27ff0b6402021a51110811940d727371a8d66152b037ff191e399",
-      "bytes": 2459729
+      "sha256": "dee56ddf70e7101ce1be76266bbfc772b393642b1480a4ddca2eaec2d2b2d7e9",
+      "bytes": 2625245
     }
   },
   "upstream_full_export": {
-    "sha256": "aca2cad3c2667f52418f5736a15d246c8b3fc92e55eb931d24e7fdca3b6394f7",
-    "bytes": 6134391,
+    "sha256": "813a38c9252471a7423cd3b5d0d961840838a60992c2690862aa69ae41759e96",
+    "bytes": 6523148,
     "published": false
   },
-  "kit_build": "20261225.004",
+  "kit_build": "20261226.001",
   "upstream_api_review": {
-    "actual_validation_source": "82d1773421f824e8cbee6e37d9baf6d99c8ff096",
-    "actual_validation_tree": "1a8e8a0ec59d40ac00389f42896e005c1f926c0a",
-    "final_metadata_source": "82d1773421f824e8cbee6e37d9baf6d99c8ff096",
-    "final_metadata_tree": "1a8e8a0ec59d40ac00389f42896e005c1f926c0a",
+    "actual_validation_source": "75cddeabff13526f9238e4490cc1d4afb167964b",
+    "actual_validation_tree": "8b4154ae8cebcf8ea201a38efa737c2eff14329b",
+    "final_metadata_source": "75cddeabff13526f9238e4490cc1d4afb167964b",
+    "final_metadata_tree": "8b4154ae8cebcf8ea201a38efa737c2eff14329b",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 029f59c467270ffd4bc2fdc859fc35d534a89255 (after the 0.9.0-rc.33 tag, Build 20261225.003) the player subset grows from 178 to 179 operations and removes no operation, schema or field: GET /users/me/viewing-stats/months with the schemas ViewingMonths and ViewingMonth. POST /users/me/play-records also sets the position and the played state, and PlayRecordsResult gains the required states_updated. Capabilities gain the required constant flags viewing_stats_months and play_records_progress. The other changes are descriptions, among them that library_ids of the current user leaves out libraries the policy blocks. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK changes only its version number.",
+    "spec_delta_from_previous_binding": "Over the previous binding 82d1773421f824e8cbee6e37d9baf6d99c8ff096 (after the 0.9.0-rc.33 tag, Build 20261225.004) the player subset grows from 179 to 198 operations and from 254 to 280 schemas and removes no operation, schema or field. All new operations are for television: the paths below /iptv, /users/me/favorites/channels and /users/me/iptv, with the schemas Iptv*. The server does not read channel lists yet, so there are no channels, and Capabilities does not change. Otherwise only descriptions change: community_rating_count, and the order of a play record and a state write for the same offline play. info.version stays 0.9.0-rc.33. The full specification (not published) also carries administration changes outside the player subset. The Rust SDK changes only its version number.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
@@ -41,9 +41,9 @@
   "current_build_validation": {
     "spec_sync": "COMPLETED",
     "local_static_checks": "PASSED_SPEC_SDK_CONTRACT_VERSION_CREDENTIALS_LINKS_OPENAPI31_WORKSTATION",
-    "local_rust_tests": "PASSED_41_HOSTED_CI_RUN_51800084032",
-    "local_strict_clippy": "PASSED_HOSTED_CI_RUN_51800084032",
-    "rust_validation_source": "local_rust_tests and local_strict_clippy come from this repository's GitHub-hosted CI, not a workstation: run 51800084032 (StreamixKit checks, ubuntu-24.04, Rust 1.98.0) on commit 4e321783cd14e89b4f0d2e6850b52a63f76f3ddd passed cargo check, strict Clippy (-D warnings) and 41 Rust tests (0 doc tests). The follow-up commit only records these results; no workstation Rust build is made.",
+    "local_rust_tests": "PENDING_HOSTED_CI",
+    "local_strict_clippy": "PENDING_HOSTED_CI",
+    "rust_validation_source": "PENDING_HOSTED_CI",
     "designated_server_static_checks": "NOT_RUN",
     "sdk_binary_compiled": "HOSTED_CI_TEST_BUILD_ONLY",
     "rust_sources_and_cargo_inputs_changed": true,

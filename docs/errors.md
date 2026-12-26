@@ -17,6 +17,8 @@ SXAPI errors use `{"error":{"code":"…","message":"…"}}`. The synchronized sp
 
 The routes for stored and online subtitles (servers after 0.9.0-rc.33, `features.subtitle_search`) have `error.code` values of their own, also with the statuses 300, 410, 415, 422, 502 and 507. [Subtitles](subtitles.md#subtitles-stored-on-the-server-uploads-and-online-search-servers-after-090-rc33) says what to do for each.
 
+The [television](television.md#when-the-stream-breaks) routes (servers after 0.9.0-rc.33) have `error.code` values of their own too, and give the reason of a 409 `session_ended` in `error.details.reason`.
+
 The SDK does not blindly retry login, preparation, progress, ticket issue or session termination. The player must decide bounded retries for safe reads. A ticket renewal request may fail after logout, expiry, source change or revocation; none permits a permissive fallback.
 
 For errors such as 429/503, `Error::retry_after` exposes a validated `RetryAfter::DelaySeconds` or normalized `RetryAfter::HttpDate`. The raw header is never retained or printed. Duplicate, oversized, malformed or numerically overflowing values produce no backoff metadata. The SDK neither shortens a valid delay nor automatically sleeps/replays a request; the caller applies its bounded cancellation-aware policy and respects the supplied minimum/deadline.

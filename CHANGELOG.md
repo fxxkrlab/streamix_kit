@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-rc.25 — 2026-12-27
+
+- Build 20261227.002 把播放器子集改绑到服务器 master 提交 `eab02c974409671cc4b9ca42d82331ed79d50ab7`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `f4e76758be95efe7efb5c85c54347a8c42c014fc`（Build 20261227.001），播放器子集仍是 199 个操作、282 个结构，没有删除操作、结构或字段，原有的默认值不变：
+  - 看到哪一集（`features.last_watched_episode`）：`GET /media/{id}` 的剧集，`user_state` 多了 `last_watched_episode`（看过的单集里季号、集号最大的）和 `episode_after_last_watched`（它后面第一集能播的）。列表里没有这两个键，没有键不等于 null。`next_episode` 的规则不变。
+  - `next_episode` 在各处都多了必有、可以为 null 的 `last_played_at`。
+  - 旧规范不允许这些对象带别的字段，按旧规范严格校验的客户端会拒绝以上三个新字段。
+  - 只改说明：`DolbyVisionFacts` 和 `Version.hdr_type_source` 写明，杜比视界结论也可能来自元数据服务，这时来源是 `provider`，`version_major` 和 `version_minor` 是 null。
+- 新增的必有能力项：`features.last_watched_episode`。
+- SDK 版本 0.1.0-rc.24 → 0.1.0-rc.25：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 不解析这几个字段。
+- 文档：`docs/browsing.md` 新增一段；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；同步工具没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.25`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.24 — 2026-12-27
 
 - Build 20261227.001 把播放器子集改绑到服务器 master 提交 `f4e76758be95efe7efb5c85c54347a8c42c014fc`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `75cddeabff13526f9238e4490cc1d4afb167964b`（Build 20261226.001），播放器子集从 198 个操作增加到 199 个，没有删除操作、结构或字段，原有的默认值不变：

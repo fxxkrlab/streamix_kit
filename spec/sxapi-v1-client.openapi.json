@@ -2093,7 +2093,7 @@
       "get": {
         "operationId": "sxapi_catalog_get_media_get",
         "summary": "Authorized observed media detail",
-        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Basic independent metadata DTO; original-file negotiation uses separate session/profile/ticket flow. Legacy string parent parsing retains hidden404 for malformed IDs. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. The item carries its work-level tags. streamix#1911: every Media carries best_version (the first entry of GET /media/{id}/versions, measured facts only) and version_count (its total), read for the whole page in one statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "description": "Separate stx_sx_ current account/login/UHD domain and actual selected library/file membership. Hidden/unknown/fileless404, all responses private/no-store. Unknown/duplicate typed query fields and invalid values400. Per-request count/page use one repeatable-read read-only snapshot with15s statement/5s lock budget; per-page snapshot/total can change across requests. Recheck current account/login/UHD and captured current account policies/overrides/preferences and actual library definitions after materialization; changed grant409 authorization_changed. No source paths, filenames, upstream URLs or credentials; 2MiB response cap409 catalog_response_limit. Inventory/facts describe observed records and do not prove remote readability or completed client playback. Basic independent metadata DTO; original-file negotiation uses separate session/profile/ticket flow. Legacy string parent parsing retains hidden404 for malformed IDs. Each item carries user_state: the requesting account's own stored favourite/played flags and progress, read in one statement per page after the authorized page selection (no per-item query). Other accounts' rows never participate; absent rows are false/0/null. The item carries its work-level tags. streamix#1911: every Media carries best_version (the first entry of GET /media/{id}/versions, measured facts only) and version_count (its total), read for the whole page in one statement. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting. #896: user_state of a series also has last_watched_episode and episode_after_last_watched. next_episode follows the episode in progress, however old it is; these two say how far the account is. They are read in the same statement as the rest of user_state.",
         "tags": [
           "SXAPI v1"
         ],
@@ -42659,6 +42659,7 @@
               "prefetch_stream_limit_exempt",
               "delivery_hint",
               "image_tags",
+              "last_watched_episode",
               "subtitle_match",
               "networks_companies",
               "graphic_subtitles"
@@ -43496,6 +43497,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "#883: image reads other than the library cover and backdrop take v, answer with a Cache-Control that lets a client keep the image, and lists carry image_tags and tag. Absent on older servers, where v is 400 and every image is no-store: do not send v there."
+              },
+              "last_watched_episode": {
+                "type": "boolean",
+                "const": true,
+                "description": "GET /media/{id} of a series has user_state.last_watched_episode and episode_after_last_watched, and user_state.next_episode has last_played_at wherever it is given (#896)."
               },
               "subtitle_match": {
                 "type": "boolean",
@@ -45094,7 +45100,7 @@
             ]
           }
         },
-        "description": "Dolby Vision facts Streamix read from the start of the current file (#170). Null on Version when the current file content was never scanned. Reads are bounded: playback probes only reuse their inventory bytes; the dolby_vision_backfill task reads at most 8 MiB per file, or only the MP4 moov box up to its max_moov_bytes setting (#259). Player ranking: when state is detected, profile is the Dolby Vision profile (5, 7, 8 ...) and base_layer_compatibility says whether an HDR10 (or SDR/HLG) base layer exists; otherwise fall back to Version.hdr_type. GET /media/{id}/versions returns the same object for every version."
+        "description": "Dolby Vision facts of the current file (#170): Streamix read them from its start, or MVDB gave them with the technical data it was asked for (#891; Version.hdr_type_source is then provider when detected, and version_major and version_minor are null). A decision Streamix read itself wins over one from MVDB. Null on Version when the current file content was never scanned and MVDB gave no decision. Reads are bounded: playback probes only reuse their inventory bytes; the dolby_vision_backfill task reads at most 8 MiB per file, or only the MP4 moov box up to its max_moov_bytes setting (#259). Player ranking: when state is detected, profile is the Dolby Vision profile (5, 7, 8 ...) and base_layer_compatibility says whether an HDR10 (or SDR/HLG) base layer exists; otherwise fall back to Version.hdr_type. GET /media/{id}/versions returns the same object for every version."
       },
       "Episode": {
         "type": "object",
@@ -50582,7 +50588,8 @@
                   "played_percentage",
                   "remaining_ms",
                   "episode_number_start",
-                  "episode_number_end"
+                  "episode_number_end",
+                  "last_played_at"
                 ],
                 "properties": {
                   "id": {
@@ -50651,6 +50658,18 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "last_played_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "#896: the updated_at of this episode's own row when it is played, has a positive position or a positive play count; else null. The value of EpisodeUserState.last_played_at."
                   }
                 },
                 "description": "Series only: the most recently updated in-progress episode (position>0, not played, not hidden from resume), otherwise the first unplayed, unhidden current episode after the highest played one in (season, episode, UUID) order; null when nothing has been played."
@@ -50677,6 +50696,180 @@
                 "type": "null"
               }
             ]
+          },
+          "last_watched_episode": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "season_number",
+                  "episode_number",
+                  "episode_number_start",
+                  "episode_number_end",
+                  "last_played_at"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "season_number": {
+                    "type": "integer"
+                  },
+                  "episode_number": {
+                    "type": "integer"
+                  },
+                  "episode_number_start": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "format": "int32",
+                        "minimum": 0,
+                        "description": "#705: the first episode number of the current file that holds this episode and at least one more (S01E03-E04). Null when every current file of the episode holds only this one. Set and null together with episode_number_end. Every covered episode carries the same pair, so the one where episode_number equals episode_number_start is the first of the file."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "episode_number_end": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "format": "int32",
+                        "minimum": 0,
+                        "description": "#700/#705: the last episode number of that file (Emby/Jellyfin IndexNumberEnd), for labels such as \"Episodes 3-4\". A file covers two to four consecutive episodes of one season. With several such files, the one that starts at this episode wins, then the better version. Clients show the single episode_number when it is null."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last_played_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "#896: the updated_at of this episode's own row when it is played, has a positive position or a positive play count; else null. The value of EpisodeUserState.last_played_at."
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#896: the watched episode with the highest season and episode number, whenever it was watched, among the episodes unplayed_episode_count is about: it has a current file or lies in a multi-episode file. Season 0 (specials) never counts. An episode inside a multi-episode file is named itself, with the numbers of the file beside it. null when no such episode is watched. Only GET /media/{id} of a series (media_type tv) has this key; without it (lists, other types, an older server) the answer does not say, which is not the same as null."
+          },
+          "episode_after_last_watched": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "season_number",
+                  "episode_number",
+                  "position_ms",
+                  "played_percentage",
+                  "remaining_ms",
+                  "episode_number_start",
+                  "episode_number_end",
+                  "last_played_at"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "season_number": {
+                    "type": "integer"
+                  },
+                  "episode_number": {
+                    "type": "integer"
+                  },
+                  "position_ms": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "played_percentage": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "Stored position over the longest current file duration, floored to 0.1 and capped at 100; null without a positive position or known positive duration."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "remaining_ms": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 0,
+                        "description": "Longest current file duration minus position; null when unknown."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "episode_number_start": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "format": "int32",
+                        "minimum": 0,
+                        "description": "#705: the first episode number of the current file that holds this episode and at least one more (S01E03-E04). Null when every current file of the episode holds only this one. Set and null together with episode_number_end. Every covered episode carries the same pair, so the one where episode_number equals episode_number_start is the first of the file."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "episode_number_end": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "format": "int32",
+                        "minimum": 0,
+                        "description": "#700/#705: the last episode number of that file (Emby/Jellyfin IndexNumberEnd), for labels such as \"Episodes 3-4\". A file covers two to four consecutive episodes of one season. With several such files, the one that starts at this episode wins, then the better version. Clients show the single episode_number when it is null."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last_played_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "#896: the updated_at of this episode's own row when it is played, has a positive position or a positive play count; else null. The value of EpisodeUserState.last_played_at."
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#896: the first episode behind last_watched_episode by season and episode number that can be started: it has a current file, and a multi-episode file counts once, as its first episode. The next season follows the last episode of a season. It is not filtered by its own state: a started episode is named with its position, also when it was removed from continue watching. hide_from_next_up of the series changes nothing. The same fields as next_episode, and the same values when both name one episode. null when last_watched_episode is null or nothing follows it. Only GET /media/{id} of a series (media_type tv) has this key; without it (lists, other types, an older server) the answer does not say, which is not the same as null."
           }
         }
       },
@@ -60962,7 +61155,7 @@
                   "provider",
                   "filename"
                 ],
-                "description": "Where hdr_type came from: probe (Streamix read the file: Dolby Vision observation or native inventory), provider (imported technical snapshot) or filename. Null exactly when hdr_type is null."
+                "description": "Where hdr_type came from: probe (Streamix read the file: Dolby Vision observation or native inventory), provider (imported technical snapshot, or the Dolby Vision decision MVDB gave with it) or filename. Null exactly when hdr_type is null."
               },
               {
                 "type": "null"

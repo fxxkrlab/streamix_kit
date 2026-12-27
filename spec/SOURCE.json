@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "eab02c974409671cc4b9ca42d82331ed79d50ab7",
+  "upstream_commit": "4877fc468c523b3a5c1084384a2dc505f82a95ef",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-27T04:02:44.777411+00:00",
+  "synchronized_at": "2026-12-27T06:06:49.270540+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "5f871b018594d7c0998041a088abea61d2c4d1a42c4f340bb4fd154a66befa62",
-      "bytes": 2680232
+      "sha256": "cabf14550eb477456cbf689daf30b40da85b1fbb06ae5e9d33bfd096a69f74f5",
+      "bytes": 2680715
     }
   },
   "upstream_full_export": {
-    "sha256": "4d61ae16263038bef0198d095191d0bc7876eb23e772c9c3c0208aa81b722631",
-    "bytes": 6590875,
+    "sha256": "c522d9a7119d9344a83bd427dc89e62d6e22920e6fb4f8bba87330758cc22007",
+    "bytes": 6591480,
     "published": false
   },
-  "kit_build": "20261227.002",
+  "kit_build": "20261227.003",
   "upstream_api_review": {
-    "actual_validation_source": "eab02c974409671cc4b9ca42d82331ed79d50ab7",
-    "actual_validation_tree": "6404b1aeb33bff6045a46ee85ac21fe3d89e97b5",
-    "final_metadata_source": "eab02c974409671cc4b9ca42d82331ed79d50ab7",
-    "final_metadata_tree": "6404b1aeb33bff6045a46ee85ac21fe3d89e97b5",
+    "actual_validation_source": "4877fc468c523b3a5c1084384a2dc505f82a95ef",
+    "actual_validation_tree": "49e4adb1fe48121d8f23f41ebd2d91bf89c35bc0",
+    "final_metadata_source": "4877fc468c523b3a5c1084384a2dc505f82a95ef",
+    "final_metadata_tree": "49e4adb1fe48121d8f23f41ebd2d91bf89c35bc0",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding f4e76758be95efe7efb5c85c54347a8c42c014fc (after the 0.9.0-rc.33 tag, Build 20261227.001) the player subset stays at 199 operations and 282 schemas and removes no operation, schema or field. It adds the required capability features.last_watched_episode, the optional members last_watched_episode and episode_after_last_watched of MediaUserState, which only GET /media/{id} of a series sends, and the required, nullable last_played_at of next_episode. The descriptions of DolbyVisionFacts and Version.hdr_type_source say that a Dolby Vision decision can also come from the metadata service. info.version stays 0.9.0-rc.33. The full specification (not published) changes in the same places only. The Rust SDK changes only its version number.",
+    "spec_delta_from_previous_binding": "Over the previous binding eab02c974409671cc4b9ca42d82331ed79d50ab7 (after the 0.9.0-rc.33 tag, Build 20261227.002) the player subset stays at 199 operations and 282 schemas and removes no operation, schema or field. It adds the optional member machine_translated_default of subtitle_search in the capabilities. One default changes: include_machine_translated of GET /media/{id}/subtitles/search was false when left out and now follows the administrator's default; true and false are both followed. The description of machine_translated in a search result changes with it. info.version stays 0.9.0-rc.33. The full specification (not published) changes in the same places and in one more description. The Rust SDK changes only its version number.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {

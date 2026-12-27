@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.26 — 2026-12-27
+
+- Build 20261227.003 把播放器子集改绑到服务器 master 提交 `4877fc468c523b3a5c1084384a2dc505f82a95ef`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `eab02c974409671cc4b9ca42d82331ed79d50ab7`（Build 20261227.002），播放器子集仍是 199 个操作、282 个结构，没有删除操作、结构或字段，有一个默认值变了：
+  - `GET /media/{id}/subtitles/search` 的 `include_machine_translated` 不再有固定的默认值。以前不带等于 false；现在不带就用管理员的默认值，所以结果里可能出现机器翻译。带 `true` 或 `false` 都照请求，`true` 不再需要管理员允许。
+  - 能力文档的 `subtitle_search` 多了可选的 `machine_translated_default`：管理员的默认值，播放器的开关从这个值开始。旧服务器没有这个字段，当作 false。
+  - 结果里的 `machine_translated` 只改了说明，机器翻译仍然都标出来。
+- 没有新增的必有能力项。
+- SDK 版本 0.1.0-rc.25 → 0.1.0-rc.26：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 不调用字幕搜索。
+- 文档：`docs/subtitles.md` 新增一段；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md`、README、README_en、SDK README 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；同步工具没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.26`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.25 — 2026-12-27
 
 - Build 20261227.002 把播放器子集改绑到服务器 master 提交 `eab02c974409671cc4b9ca42d82331ed79d50ab7`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `f4e76758be95efe7efb5c85c54347a8c42c014fc`（Build 20261227.001），播放器子集仍是 199 个操作、282 个结构，没有删除操作、结构或字段，原有的默认值不变：

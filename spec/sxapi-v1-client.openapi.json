@@ -11788,10 +11788,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "boolean",
-              "default": false
+              "type": "boolean"
             },
-            "description": "Also list machine translations, when the administrator allows them."
+            "description": "Whether to list machine translations too. Either value wins over the administrator default (capabilities.subtitle_search.machine_translated_default), which applies when it is left out."
           },
           {
             "name": "providers",
@@ -44081,6 +44080,10 @@
                     }
                   }
                 }
+              },
+              "machine_translated_default": {
+                "type": "boolean",
+                "description": "The administrator default of include_machine_translated: where a page starts its switch for machine translations. Not a permission: a search may ask for the other. Left out by servers before this field; read that as false."
               }
             }
           }
@@ -59602,7 +59605,7 @@
           },
           "machine_translated": {
             "type": "boolean",
-            "description": "Listed only when the administrator allows machine translations and the request sets include_machine_translated."
+            "description": "A machine translation, always marked. Listed when the request sets include_machine_translated=true, or leaves it out and the administrator default is true."
           },
           "format": {
             "type": "string",

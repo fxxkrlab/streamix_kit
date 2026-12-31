@@ -8,7 +8,7 @@ Changing the password with `PUT /users/me/password` needs `second_factor` (exact
 
 Every account, with or without two-step verification, may give 10 wrong current passwords in 15 minutes; then `PUT /users/me/password` answers 429 `second_factor_rate_limited` with `Retry-After: 900`, even with the right one. Tell the user that there were too many attempts and to try again in 15 minutes. The login stays valid: do not sign out and do not refresh. 503 `two_factor_unavailable` comes without `Retry-After`: the server cannot check codes until its configuration changes, so do not retry; a recovery code still works.
 
-A playback session belongs to the login that prepared it. Send its ticket renewals, progress, commands, subtitle requests and its end with that login's access token, even when the login was refreshed during playback: `POST /sessions/refresh` creates a new login, whose token is refused with 404 `not_found` (401 in Nimbus private mode up to server 0.9.0-rc.33). On servers after 0.9.0-rc.33 a 401 on these requests means only that the token sent, or its login, is no longer valid. When one of these requests answers 401, treat this playback as over: do not refresh and repeat the request, and open a new session on your own only when `session.expires_at` has passed; see [when playback is cut off](playback.md#when-playback-is-cut-off). The SDK's `Playback` always uses the `AuthenticatedClient` that prepared it, so keep that client until the playback has ended.
+A playback session belongs to the login that prepared it. Send its ticket renewals, progress, commands, subtitle requests and its end with that login's access token, even when the login was refreshed during playback: `POST /sessions/refresh` creates a new login, whose token is refused with 404 `not_found` (401 in Nimbus private mode up to server 0.9.0-rc.33). On servers from 0.9.0-rc.34 a 401 on these requests means only that the token sent, or its login, is no longer valid. When one of these requests answers 401, treat this playback as over: do not refresh and repeat the request, and open a new session on your own only when `session.expires_at` has passed; see [when playback is cut off](playback.md#when-playback-is-cut-off). The SDK's `Playback` always uses the `AuthenticatedClient` that prepared it, so keep that client until the playback has ended.
 
 `DELETE /sxapi/v1/sessions/current` revokes the token used on that request. Playback sessions must be ended separately as part of normal cleanup. Revoking the login also fences its children; it is not a substitute for reporting accurate progress.
 
@@ -25,7 +25,7 @@ On 401 stop using the failed credential and request sign-in. Do not repeatedly r
 
 Video tickets authorize only their bound video stream. Subtitle tickets require the original Bearer **and** the subtitle header. A video credential is never accepted as general API authentication. See [credential headers](credentials-in-headers.md).
 
-## Display name and avatar (servers after 0.9.0-rc.33)
+## Display name and avatar (servers from 0.9.0-rc.34)
 
 Check `features.profile_editing`; the specification still states 0.9.0-rc.33, so do not go by the version. The user in the login response, `GET /users/me` and the `account` of `GET /users/me/account` then carry two members that earlier servers leave out:
 

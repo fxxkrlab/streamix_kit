@@ -24,7 +24,7 @@ On server 0.9.0-rc.33 and later private mode delivers most of the other formats 
 - A `vobsub` needs two ticket requests, one without `part` and one with `?part=sub`. In private mode a ticket reads one file, so the two differ. `part=sub` for another format is 400. An earlier server knows no `part` here: add `part=sub` to the read request as described above.
 - 413 `subtitle_too_large` means that the file is over the limit of its class (16 MiB for text, 256 MiB for graphics), and 503 that the private runtime cannot take it at the moment. Keep playing without the subtitle in both cases.
 
-## Subtitles stored on the server, uploads and online search (servers after 0.9.0-rc.33)
+## Subtitles stored on the server, uploads and online search (servers from 0.9.0-rc.34)
 
 `features.subtitle_search` says that the server stores subtitles of its own next to the drive files and has the routes of this section. It does not say that a subtitle site can be searched now: read the object `subtitle_search` beside `features`. `enabled` is true when at least one site is ready, and otherwise `reason` is `no_provider`; uploads (`upload`) need no site. These facts describe the server. An account that may not add subtitles learns it from 403 `subtitle_permission_denied`. Without the feature send none of this, because an earlier server answers 400 to `include_stored`. The SDK does not call these routes yet; use HTTP with the original Bearer.
 

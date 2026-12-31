@@ -2,35 +2,35 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "b024b400728ff8e5af9a1c787645c71103ea2e68",
+  "upstream_commit": "9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3",
   "upstream_release": null,
-  "intended_server_version": "0.9.0-rc.33",
+  "intended_server_version": "0.9.0-rc.34",
   "candidate_status": "UNRELEASED",
   "compatibility_status": "NOT_VALIDATED",
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-31T13:10:56.108388+00:00",
+  "synchronized_at": "2026-12-31T19:05:24.077096+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "0885605bd7a4e3ab90e00775728cfb463eb5529cfe57b77bd30f9dc8953b4097",
+      "sha256": "0cb3bd084d12b2b59d9f6ab541050b7c50365c6b8c8e678f2f0de74546a7d6ce",
       "bytes": 2699546
     }
   },
   "upstream_full_export": {
-    "sha256": "8c7e02564dded667022d62f5d37464935e2c209a57f49e5f818e50a4a8da4118",
+    "sha256": "b63ca628e906f84558afad04fba6c8f9188a2e6f858e394db0d24491d8ebcf4c",
     "bytes": 6611856,
     "published": false
   },
-  "kit_build": "20261231.001",
+  "kit_build": "20270101.001",
   "upstream_api_review": {
-    "actual_validation_source": "b024b400728ff8e5af9a1c787645c71103ea2e68",
-    "actual_validation_tree": "ac9ff10f39d829f1c57e7e52b4071b82bd2428b6",
-    "final_metadata_source": "b024b400728ff8e5af9a1c787645c71103ea2e68",
-    "final_metadata_tree": "ac9ff10f39d829f1c57e7e52b4071b82bd2428b6",
+    "actual_validation_source": "9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3",
+    "actual_validation_tree": "7abf458dcce8f7a915863f88dd97abecfdd59e72",
+    "final_metadata_source": "9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3",
+    "final_metadata_tree": "7abf458dcce8f7a915863f88dd97abecfdd59e72",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding 4877fc468c523b3a5c1084384a2dc505f82a95ef (after the 0.9.0-rc.33 tag, Build 20261227.003) the player subset grows from 199 to 200 operations and from 282 to 284 schemas and removes no operation, schema or field. It adds GET /users/me/history/all, the schemas AllHistoryPage and AllHistoryItem, and the required capability features.history_all; nothing else in it changes. info.version stays 0.9.0-rc.33. The full specification (not published) has the same additions and also changes administration task types and descriptions. The Rust SDK changes only its version number.",
-    "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Over the previous binding b024b400728ff8e5af9a1c787645c71103ea2e68 (Build 20261231.001) the player subset changes only info.version and stays at 200 operations. info.version is 0.9.0-rc.34.",
+    "scope": "The bound commit is the server's 0.9.0-rc.34 release candidate, not a published release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",

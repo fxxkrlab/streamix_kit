@@ -14,7 +14,7 @@ Server 0.9.0-rc.32 adds two sources. With `features.collection_details`, `GET /c
 
 On server 0.9.0-rc.33 and later an image whose remote source answers that it no longer exists is 404 `not_found`; before, it was 502. `has_poster` and the like still describe the stored reference, so a 404 can follow a `true`. Remember the 404 for a while instead of asking again on every scroll. For an adult work the server first tries the other addresses it stored.
 
-## Keeping images (servers after 0.9.0-rc.33)
+## Keeping images (servers from 0.9.0-rc.34)
 
 Older servers answer every image with `no-store`. Check `features.image_tags` first: a server without it answers 400 to `v`, so do not send it there.
 

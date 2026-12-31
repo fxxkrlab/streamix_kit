@@ -1,4 +1,4 @@
-# Television (servers after 0.9.0-rc.33)
+# Television (servers from 0.9.0-rc.34)
 
 A server can offer the television channels that its administrator added. The Kit and the server bring no channel lists.
 

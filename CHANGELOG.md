@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-rc.27 — 2026-12-31
+
+- Build 20261231.001 把播放器子集改绑到服务器 master 提交 `b024b400728ff8e5af9a1c787645c71103ea2e68`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `4877fc468c523b3a5c1084384a2dc505f82a95ef`（Build 20261227.003），播放器子集从 199 个操作增加到 200 个，从 282 个结构增加到 284 个，没有删除操作、结构或字段，原有的默认值不变：
+  - 新增 `GET /users/me/history/all`（`features.history_all`）：把本账号在 Emby 兼容客户端里的播放和 `GET /users/me/history` 的记录排在一起，从新到旧，一起分页，`total` 一起计数；可以用 `media_id`、`episode_id` 筛选。原来的 `GET /users/me/history` 不变。旧服务器没有这个路径，回 404。
+  - 新增结构 `AllHistoryPage`、`AllHistoryItem`。`availability` 说明还能不能播，`watched_measured` 说明观看时间是实报还是估计，`removable` 说明能不能单条移除。
+- 新增的必有能力项：`features.history_all`。
+- SDK 版本 0.1.0-rc.26 → 0.1.0-rc.27：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变；SDK 没有封装观看记录。
+- 文档：`docs/browsing.md` 新增一段；README、README_en 和 SDK README 里的标签名单改成现状（0.1.0-rc.15 到 0.1.0-rc.26 都打了 Git 标签）；另改 `docs/versioning.md`、`docs/quickstart.md`、`docs/client-request-headers.md` 和 spec README。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；同步工具没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.27`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.26 — 2026-12-27
 
 - Build 20261227.003 把播放器子集改绑到服务器 master 提交 `4877fc468c523b3a5c1084384a2dc505f82a95ef`，在服务器标签 `v0.9.0-rc.33` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.33。完整规范只用来核对，不公开。相对上次绑定的 `eab02c974409671cc4b9ca42d82331ed79d50ab7`（Build 20261227.002），播放器子集仍是 199 个操作、282 个结构，没有删除操作、结构或字段，有一个默认值变了：

@@ -36507,6 +36507,215 @@
         }
       ]
     },
+    "/users/me/history/all": {
+      "get": {
+        "operationId": "sxapi_get_all_history_get",
+        "summary": "Own plays of Streamix players and Emby-compatible clients",
+        "description": "#924 (features.history_all). The rows of GET /users/me/history (source sxapi) and the plays recorded for Emby-compatible clients (source ecal), newest first by (first_reported_at, session_id), paged and counted together. A play is stored under one protocol only, so it is listed once. GET /users/me/history itself is unchanged. Fields that HistoryItem has too have the same name. Unlike GET /users/me/history a play stays listed when its file is deleted, its version replaced or its source disabled: see availability. A work with playable files outside the libraries of this account is neither listed nor counted. A work without any file belongs to no library any more: an ordinary one is listed, an adult one only while the account has an active adult library. An ecal play that recorded no work is listed with media_id and title null. Not listed: sxapi sessions without a progress report, plays the server was told not to record (#404), extras such as trailers, and what was removed: rows hidden by session, work or episode (sxapi only) and every play covered by a purge of its work or episode (both sources, history.delete_mode \"purge\"). What removal cannot do for ecal rows: DELETE /users/me/history/{session_id} answers 404, a removal by work or episode in the mode \"hide\" leaves them listed, and DELETE /users/me/history/hidden does not touch them (removable is false). A purge by work or episode takes ecal rows off this list without deleting them from the server's own records. sxapi sessions are deleted 30 days after they end, so their older plays are not listed, as in GET /users/me/history. Count and page share a snapshot; the total may change between requests. No IP, User-Agent, headers, paths or credentials. Optional client headers are untrusted labels, never grants. Malformed optional labels are ignored and counted; only an unsupported protocol header rejects the request. Sec-Purpose prefetch uses isolated response-lifetime admission, with original quota accounting.",
+        "tags": [
+          "SXAPI v1"
+        ],
+        "x-source": {
+          "file": "src/api/sxapi/all_history.rs",
+          "handler": "get_all_history"
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllHistoryPage"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter, cursor or malformed/multiple byte range. Includes client_version_unsupported for a supplied unsupported/invalid/duplicate X-Streamix-Protocol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent login.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State revision conflict, conflicting/stale progress sequence, changed authorization snapshot, ended session, changed source binding or playback compatibility conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication, policy, database, Redis or initialized playback proxy unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed on a registered path.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": " Includes prefetch_busy; Retry-After:1; no queued wait and no normal-playback slot consumed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds before retrying background prefetch."
+              }
+            }
+          },
+          "403": {
+            "description": "Includes prefetch_disabled for a preload while the administrator has turned preloads off (#175).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: If-None-Match matched this account's current representation. No body; carries the same ETag.",
+            "headers": {
+              "ETag": {
+                "description": "Per-account strong entity tag of this JSON representation: SHA-256 over the account (user and auth generation), the request path and query, and the body. A JSON object body with a top-level observed_at (the read time) is hashed member by member without that member (#246, RC21), so an unchanged list revalidates with 304 although observed_at moves; every other body is hashed as its exact bytes. Edge compression may present it as W/.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^(W/)?\"sx1-[0-9a-f]{32}\"$"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "description": "next_cursor of the page before, bound to the current user; pass unchanged."
+          },
+          {
+            "name": "media_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only the plays DELETE /users/me/history?media_id=… covers in the mode \"purge\", both sources. With limit=1 the total is the number to show before asking to delete them."
+          },
+          {
+            "name": "episode_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "One episode of media_id, which is then required (400 without it)."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Entity tags from an earlier 200 response to this account. Weak comparison, comma-separated lists and * are accepted; a match returns 304 without a body. The server still runs the read: the tag is derived from the response it would send."
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/StreamixUserAgent"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixClient"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceId"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixDeviceName"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixProtocol"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixPurpose"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixLanguage"
+        },
+        {
+          "$ref": "#/components/parameters/StreamixTraceparent"
+        }
+      ]
+    },
     "/playback/sessions/{id}/commands": {
       "get": {
         "operationId": "sxapi_list_commands_get",
@@ -42272,6 +42481,295 @@
           }
         }
       },
+      "AllHistoryItem": {
+        "type": "object",
+        "required": [
+          "source",
+          "session_id",
+          "media_id",
+          "episode_id",
+          "version_id",
+          "title",
+          "media_type",
+          "episode_title",
+          "season_number",
+          "episode_number",
+          "resolution",
+          "position_ms",
+          "duration_ms",
+          "watched_ms",
+          "watched_measured",
+          "completed",
+          "first_reported_at",
+          "last_reported_at",
+          "ended_at",
+          "client_name",
+          "app_version",
+          "device_name",
+          "device_id",
+          "availability",
+          "removable"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "sxapi",
+              "ecal"
+            ],
+            "description": "sxapi: a Streamix player (app or web), the rows of GET /users/me/history. ecal: an Emby-compatible client. Accept values added later."
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identity of the row, unique across both sources."
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The work. Null when an Emby-compatible play recorded none."
+          },
+          "episode_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version that was played, only while it can still be played (availability \"available\"); null otherwise, or when the play named none."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current name of the work, whatever availability says; for a work without a name the one the play recorded. Null when the play names no work."
+          },
+          "media_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Type of the work as in Media.media_type; what the play recorded when the work has none."
+          },
+          "episode_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current title of the episode."
+          },
+          "season_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episode_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Label such as 2160p: what the Emby-compatible play recorded, else that of the played version. Null when unknown, or when the version row no longer exists."
+          },
+          "position_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Last reported position."
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Length of what was played; null when unknown."
+          },
+          "watched_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Time watched, counted as the personal viewing statistics count it; see watched_measured."
+          },
+          "watched_measured": {
+            "type": "boolean",
+            "description": "true: the player reported the time it played. false: the time the session was open, at most duration_ms, with pauses in it, so an upper estimate. Always false for ecal."
+          },
+          "completed": {
+            "type": "boolean",
+            "description": "sxapi: what the client reported. ecal: the last position is at least 90 % of the length; false when the length is unknown."
+          },
+          "first_reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Orders the list. sxapi: the first progress report. ecal: the start of the play."
+          },
+          "last_reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "sxapi: the last progress report. ecal: the last activity."
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while the play has not ended."
+          },
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Self-reported client name, untrusted text; null when none was sent."
+          },
+          "app_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Self-reported client version; null when none was sent."
+          },
+          "device_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Self-reported device name; null when none was sent."
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "X-Streamix-Device-Id of a sxapi play; always null for ecal, whose device ids are not UUIDs."
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "other_version",
+              "unavailable"
+            ],
+            "description": "available: the version that was played can be played (any version when the play named none). other_version: that one was deleted or replaced or its source is disabled, another version of the same movie or episode can be played. unavailable: nothing can be played, or the work is outside the libraries of this account; do not link to the work."
+          },
+          "removable": {
+            "type": "boolean",
+            "description": "Whether DELETE /users/me/history/{session_id} removes this row. False for every ecal row: that call answers 404 for it."
+          },
+          "image_tags": {
+            "$ref": "#/components/schemas/ImageTags",
+            "description": "#883: poster and backdrop of the work; still as well when episode_id is set. Absent when availability is unavailable or media_id is null."
+          }
+        }
+      },
+      "AllHistoryPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "total",
+          "next_cursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllHistoryItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Exact number of plays listed, both sources together."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "AvatarInfo": {
         "type": "object",
         "additionalProperties": false,
@@ -42628,6 +43126,7 @@
               "history_delete",
               "history_purge",
               "history_remove_summary",
+              "history_all",
               "playback_controls",
               "media_ids_filter",
               "media_person_filter",
@@ -43350,6 +43849,11 @@
                 "type": "boolean",
                 "const": true,
                 "description": "The account settings history.delete_mode (\"hide\" or \"purge\") and history.confirm_remove are honoured, and DELETE /users/me/history/hidden deletes what was hidden earlier (#487 S5)."
+              },
+              "history_all": {
+                "type": "boolean",
+                "const": true,
+                "description": "#924: GET /users/me/history/all lists the plays of Emby-compatible clients together with those of GET /users/me/history. Absent on older servers, where the path is 404."
               },
               "playback_controls": {
                 "type": "boolean",

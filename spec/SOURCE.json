@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "4877fc468c523b3a5c1084384a2dc505f82a95ef",
+  "upstream_commit": "b024b400728ff8e5af9a1c787645c71103ea2e68",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.33",
   "candidate_status": "UNRELEASED",
@@ -10,26 +10,26 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-27T06:06:49.270540+00:00",
+  "synchronized_at": "2026-12-31T13:10:56.108388+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "cabf14550eb477456cbf689daf30b40da85b1fbb06ae5e9d33bfd096a69f74f5",
-      "bytes": 2680715
+      "sha256": "0885605bd7a4e3ab90e00775728cfb463eb5529cfe57b77bd30f9dc8953b4097",
+      "bytes": 2699546
     }
   },
   "upstream_full_export": {
-    "sha256": "c522d9a7119d9344a83bd427dc89e62d6e22920e6fb4f8bba87330758cc22007",
-    "bytes": 6591480,
+    "sha256": "8c7e02564dded667022d62f5d37464935e2c209a57f49e5f818e50a4a8da4118",
+    "bytes": 6611856,
     "published": false
   },
-  "kit_build": "20261227.003",
+  "kit_build": "20261231.001",
   "upstream_api_review": {
-    "actual_validation_source": "4877fc468c523b3a5c1084384a2dc505f82a95ef",
-    "actual_validation_tree": "49e4adb1fe48121d8f23f41ebd2d91bf89c35bc0",
-    "final_metadata_source": "4877fc468c523b3a5c1084384a2dc505f82a95ef",
-    "final_metadata_tree": "49e4adb1fe48121d8f23f41ebd2d91bf89c35bc0",
+    "actual_validation_source": "b024b400728ff8e5af9a1c787645c71103ea2e68",
+    "actual_validation_tree": "ac9ff10f39d829f1c57e7e52b4071b82bd2428b6",
+    "final_metadata_source": "b024b400728ff8e5af9a1c787645c71103ea2e68",
+    "final_metadata_tree": "ac9ff10f39d829f1c57e7e52b4071b82bd2428b6",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding eab02c974409671cc4b9ca42d82331ed79d50ab7 (after the 0.9.0-rc.33 tag, Build 20261227.002) the player subset stays at 199 operations and 282 schemas and removes no operation, schema or field. It adds the optional member machine_translated_default of subtitle_search in the capabilities. One default changes: include_machine_translated of GET /media/{id}/subtitles/search was false when left out and now follows the administrator's default; true and false are both followed. The description of machine_translated in a search result changes with it. info.version stays 0.9.0-rc.33. The full specification (not published) changes in the same places and in one more description. The Rust SDK changes only its version number.",
+    "spec_delta_from_previous_binding": "Over the previous binding 4877fc468c523b3a5c1084384a2dc505f82a95ef (after the 0.9.0-rc.33 tag, Build 20261227.003) the player subset grows from 199 to 200 operations and from 282 to 284 schemas and removes no operation, schema or field. It adds GET /users/me/history/all, the schemas AllHistoryPage and AllHistoryItem, and the required capability features.history_all; nothing else in it changes. info.version stays 0.9.0-rc.33. The full specification (not published) has the same additions and also changes administration task types and descriptions. The Rust SDK changes only its version number.",
     "scope": "The bound commit is a server master commit after the 0.9.0-rc.33 tag; it is not a tagged release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {

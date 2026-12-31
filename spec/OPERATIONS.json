@@ -698,6 +698,11 @@
       "operation_id": "sxapi_history_get"
     },
     {
+      "method": "GET",
+      "path": "/users/me/history/all",
+      "operation_id": "sxapi_get_all_history_get"
+    },
+    {
       "method": "POST",
       "path": "/users/me/history/delete",
       "operation_id": "sxapi_delete_history_delete_post"

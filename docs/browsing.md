@@ -113,4 +113,17 @@ Missing technical data does not prove that a file is absent. `technical_status=u
 
 Search text is limited as sent: since server 0.9.0-rc.30 the `search` of `/media`, `/media/initials` and `/media/ids` and the `q` of `/episodes` and `/persons` answer 400 `query_too_long` beyond 200 Unicode characters or 800 UTF-8 bytes, as does the `q` of `/search` (before, `search` allowed 200 bytes and answered `invalid_request`); other problems such as control characters stay 400 `invalid_request`. Cut or refuse longer input in the search box.
 
+## Names in the language of the request
+
+With `features.localized_titles` (servers after 0.9.0-rc.34), names and overviews follow the first language of `Accept-Language`, by q value, when its main part is in `limits.localized_languages` (`en-US` counts as `en`). For any other first language, or without the header, the server answers the library's own names as before. The flag says nothing about how many works have stored texts: without one the library's own text stays.
+
+- A replaced field `x` comes with `x_language`, the language the text really is in: `name` with `name_language`, `overview` with `overview_language`, `title`, `series_name`, `media_name` and `episode_title` likewise, and `title_name_language` beside `title_name` in the `params` of a recommendation reason. Null means that the language is unknown. The key is absent when the field was not replaced, so absent and null differ.
+- The text can be in another language than the one asked for: a title without a translation is the original one; an overview falls back to English, then to the original language; an episode name falls back to English, then to a default such as `Episode 5`, which only stands in for a missing name.
+- Each field is replaced on its own. A name or overview that an administrator edited is never replaced.
+- Order, search, the letter index and cursors keep to the library's own names. A list sorted by name can therefore look unsorted in another language; do not sort it again on the client, because that breaks paging.
+- When the user changes the interface language, send the new `Accept-Language` and load the open lists again. Keep stored answers apart by language.
+- Collection and person names, season names, episode overviews, `GET /users/me/streams` and `GET /media/{id}/prerolls` are not replaced.
+
+## Details and access
+
 Request additional details, tracks, subtitles and artwork when the page needs them. Never infer adult or hidden-library access from a media ID, another user's result, a cached page or a previously issued cursor. Each API call rechecks current authorization.

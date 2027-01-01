@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.29 — 2027-01-01
+
+- Build 20270101.002 把播放器子集改绑到服务器 master 提交 `924d328e7fc4468106cbd9808a3a6213ffe481b0`，在服务器标签 `v0.9.0-rc.34` 之后，不是发布版本；规范的 `info.version` 仍是 0.9.0-rc.34。完整规范只用来核对，不公开。相对上次绑定的 `9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3`（Build 20270101.001），播放器子集仍是 200 个操作、284 个结构，没有删除操作、结构或字段，原有的默认值不变：
+  - 名字和简介可以按请求的语言返回（`features.localized_titles`）：`Accept-Language` 的第一个语言在 `limits.localized_languages` 里、服务器又存有译名时才换，否则和以前一样。
+  - 换过的字段 `x` 旁边多一个可选的 `x_language`，写文字实际的语言，不知道时是 null；没换就没有这个键。涉及 17 个结构，包括 `Media`、`Episode`、`SeriesMetadata`、`PersonalResumeItem`、`PersonalNextUpItem`、`PersonalFavorite`、`PlaylistEntry` 和 `AllHistoryItem`；推荐理由的 `params` 里是 `title_name_language`。
+  - 排序、搜索、字母索引和翻页仍按库里的名字。
+- 新增的必有能力项：`features.localized_titles`、`limits.localized_languages`。
+- SDK 版本 0.1.0-rc.28 → 0.1.0-rc.29：只换版本号，源码、公开的类型和 Cargo 依赖声明都不变。它本来就能发 `Accept-Language`，名字会照样换；`*_language` 没有单独的字段，在 `Media` 这类类型的 `extra` 里。
+- 文档：`docs/browsing.md` 新增一节，`docs/client-request-headers.md` 加一句；说明里的标签名单改成现状（0.1.0-rc.15 到 0.1.0-rc.28 都打了 Git 标签）；其余是版本和绑定记录。
+- 同步做法同上次：原样运行 `tools/sync_spec.py` 的 `main()`，只把它在 Windows 上替换文件失败的那一步换成直接写入；同步工具没有改。`spec/SOURCE.json` 的扩展字段保留并更新。
+- 本机只跑了 Python 检查，没有编译 Rust；Rust 检查由本仓库 PR 的 GitHub 托管 CI 运行。指定服务器检查、真实播放器验收和发包都未执行；没有 GitHub Release，有没有打 Git 标签 `v0.1.0-rc.29`，以仓库的标签列表为准。
+
 ## 0.1.0-rc.28 — 2027-01-01
 
 - Build 20270101.001 把播放器子集改绑到服务器 0.9.0-rc.34 的发布候选提交 `9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3`，规范的 `info.version` 是 0.9.0-rc.34。完整规范只用来核对，不公开。相对上次绑定的 `b024b400728ff8e5af9a1c787645c71103ea2e68`（Build 20261231.001），播放器子集除了 `info.version` 没有变化，仍是 200 个操作、284 个结构，没有删除操作、结构或字段，原有的默认值不变。

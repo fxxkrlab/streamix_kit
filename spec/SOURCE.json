@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "BOUND",
   "upstream_repository": "fxxkrlab/streamix_server",
-  "upstream_commit": "9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3",
+  "upstream_commit": "924d328e7fc4468106cbd9808a3a6213ffe481b0",
   "upstream_release": null,
   "intended_server_version": "0.9.0-rc.34",
   "candidate_status": "UNRELEASED",
@@ -10,27 +10,27 @@
   "minimum_server_version": "0.9.0-rc.9",
   "protocol_major": 1,
   "required_ticket_transport": "headers",
-  "synchronized_at": "2026-12-31T19:05:24.077096+00:00",
+  "synchronized_at": "2027-01-01T05:05:24.805973+00:00",
   "files": {
     "sxapi-v1-client.openapi.json": {
-      "sha256": "0cb3bd084d12b2b59d9f6ab541050b7c50365c6b8c8e678f2f0de74546a7d6ce",
-      "bytes": 2699546
+      "sha256": "c1516127943c71dc70da3ba71f1e19bcc311d160838605876feb4a4016a5cde2",
+      "bytes": 2715119
     }
   },
   "upstream_full_export": {
-    "sha256": "b63ca628e906f84558afad04fba6c8f9188a2e6f858e394db0d24491d8ebcf4c",
-    "bytes": 6611856,
+    "sha256": "82a04b1167d2692f15bb632d2e38f57a68882d8ba57ee9be35b555bb1fec7d61",
+    "bytes": 6632194,
     "published": false
   },
-  "kit_build": "20270101.001",
+  "kit_build": "20270101.002",
   "upstream_api_review": {
-    "actual_validation_source": "9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3",
-    "actual_validation_tree": "7abf458dcce8f7a915863f88dd97abecfdd59e72",
-    "final_metadata_source": "9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3",
-    "final_metadata_tree": "7abf458dcce8f7a915863f88dd97abecfdd59e72",
+    "actual_validation_source": "924d328e7fc4468106cbd9808a3a6213ffe481b0",
+    "actual_validation_tree": "244131479ca58a0ec350c0d197316dc83629d199",
+    "final_metadata_source": "924d328e7fc4468106cbd9808a3a6213ffe481b0",
+    "final_metadata_tree": "244131479ca58a0ec350c0d197316dc83629d199",
     "metadata_child_changed_paths": [],
-    "spec_delta_from_previous_binding": "Over the previous binding b024b400728ff8e5af9a1c787645c71103ea2e68 (Build 20261231.001) the player subset changes only info.version and stays at 200 operations. info.version is 0.9.0-rc.34.",
-    "scope": "The bound commit is the server's 0.9.0-rc.34 release candidate, not a published release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
+    "spec_delta_from_previous_binding": "Over the previous binding 9f410c58d59121a43fc4f31f9d1b7f3b8ca902b3 (Build 20270101.001) the player subset stays at 200 operations and 284 schemas and removes nothing. With features.localized_titles the server answers names and overviews in the first language of Accept-Language when that is one of limits.localized_languages and it has them stored; each replaced field comes with an optional *_language field. New required capabilities: features.localized_titles and limits.localized_languages. info.version is still 0.9.0-rc.34.",
+    "scope": "The bound commit is a server master commit after the 0.9.0-rc.34 tag, not a published release, so upstream_release stays null. The published client subset and the full export equal docs/api/sxapi/openapi-client.json and docs/api/sxapi/openapi.json at the bound commit. This is not Kit designated-server, image or database validation."
   },
   "retained_sdk_evidence": {
     "status": "ORIGINAL_SOURCE_EVIDENCE_RETAINED",

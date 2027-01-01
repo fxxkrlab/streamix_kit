@@ -42736,6 +42736,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work; still as well when episode_id is set. Absent when availability is unavailable or media_id is null."
+          },
+          "title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "episode_title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when episode_title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
           }
         }
       },
@@ -43160,7 +43182,8 @@
               "last_watched_episode",
               "subtitle_match",
               "networks_companies",
-              "graphic_subtitles"
+              "graphic_subtitles",
+              "localized_titles"
             ],
             "properties": {
               "sessions": {
@@ -44019,6 +44042,11 @@
               "graphic_subtitles": {
                 "type": "boolean",
                 "description": "G7 (#290): subtitle inventory lists every common external format (see SubtitleInventory format) with kind, language and flags; files are passed through unchanged. False only in Nimbus private mode without subtitle passthrough (#765): the inventory then holds srt, vtt, ass and ssa up to 2 MiB. Before #765 it was always true."
+              },
+              "localized_titles": {
+                "type": "boolean",
+                "const": true,
+                "description": "#254: when the first language of Accept-Language is one of limits.localized_languages, names and overviews are answered in it where the server has stored them. Says nothing about how many works have them. A name or overview edited by hand is never replaced. Absent on older servers, which answer the library's own names."
               }
             },
             "description": "Every flag is true or false. Details of a flag stand beside features under the same name (password_policy, subtitle_search), never in here: clients may read this object as a map of booleans. A server that does not know a flag leaves it out."
@@ -44099,7 +44127,8 @@
               "device_link_validity_days_min",
               "device_link_validity_days_max",
               "media_sort_keys_max",
-              "media_person_ids_max"
+              "media_person_ids_max",
+              "localized_languages"
             ],
             "properties": {
               "media_page_size_max": {
@@ -44425,6 +44454,14 @@
                 "type": "integer",
                 "const": 20,
                 "description": "Most persons in one person_ids filter (#750)."
+              },
+              "localized_languages": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z]{2}$"
+                },
+                "description": "#254: the languages names and overviews can be answered in besides the library's own, by their main part: en also stands for en-US."
               }
             }
           },
@@ -45806,6 +45843,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: still."
+          },
+          "title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
+          },
+          "series_name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when series_name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
           }
         }
       },
@@ -50239,6 +50298,28 @@
               }
             ],
             "description": "G23 (#290): ordinary movie/TV only. The work's TMDB production companies (a movie: its studios entries), apart from each other: studios keeps them merged for compatibility. A series matches through its stored TMDB /tv/{id} read of its current binding (filled by backfill_tv_organizations and every series refresh; a series not read yet matches nothing); a movie has no networks and its production companies are its studio_ids entries. TMDB numbers networks and companies separately, so the same number can name a network and an unrelated company. null while a series has no stored read of its current binding, and for works without a TMDB type. Entries are {id, name} with positive ids and trimmed names, in TMDB order."
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "overview_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when overview was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an overview without a translation is the English one, else the one in the original language."
           }
         }
       },
@@ -53138,6 +53219,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work; still as well on an episode favorite and season_poster on a season favorite."
+          },
+          "media_name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when media_name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "episode_title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when episode_title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
           }
         }
       },
@@ -53413,6 +53516,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work, logo and logo_language, and still of the episode."
+          },
+          "media_name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when media_name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "episode_title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when episode_title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
           }
         }
       },
@@ -53472,6 +53597,17 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
           }
         }
       },
@@ -53791,6 +53927,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work, logo and logo_language; still as well when episode_id is set."
+          },
+          "media_name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when media_name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "episode_title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when episode_title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
           }
         }
       },
@@ -55025,6 +55183,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work; still as well when episode_id is set. Absent when available is false."
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "episode_title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when episode_title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
           }
         },
         "required": [
@@ -56236,6 +56416,17 @@
             "type": "string",
             "format": "date-time",
             "description": "Latest recorded play of the work, or of any episode for a series."
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
           }
         }
       },
@@ -56861,6 +57052,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work."
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "overview_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when overview was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an overview without a translation is the English one, else the one in the original language."
           }
         },
         "required": [
@@ -57144,6 +57357,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work."
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "overview_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when overview was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an overview without a translation is the English one, else the one in the original language."
           }
         },
         "required": [
@@ -57531,6 +57766,28 @@
           },
           "external_ids": {
             "$ref": "#/components/schemas/EpisodeExternalIds"
+          },
+          "title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
+          },
+          "series_name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when series_name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
           }
         }
       },
@@ -58171,6 +58428,28 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "overview_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when overview was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an overview without a translation is the English one, else the one in the original language."
           }
         },
         "required": [
@@ -58273,6 +58552,28 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: poster and backdrop of the work."
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
+          },
+          "overview_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when overview was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an overview without a translation is the English one, else the one in the original language."
           }
         },
         "required": [
@@ -58439,6 +58740,17 @@
           "image_tags": {
             "$ref": "#/components/schemas/ImageTags",
             "description": "#883: still."
+          },
+          "title_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when title was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: an episode name without a translation is the English one, else the default name of TMDB (Episode 5), whose language is null and which only stands in for a missing name."
           }
         },
         "required": [
@@ -60394,6 +60706,17 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
           }
         }
       },
@@ -60708,7 +61031,7 @@
                 "null"
               ]
             },
-            "description": "because_watched / co_watched: title (work UUID) and title_name (null when the caller can no longer see it); taste_cluster: cluster; feature_match: features (comma-separated feature keys such as genre:80,tag:9663). Others: none."
+            "description": "because_watched / co_watched: title (work UUID) and title_name (null when the caller can no longer see it); taste_cluster: cluster; feature_match: features (comma-separated feature keys such as genre:80,tag:9663). Others: none. #254: title_name_language beside title_name when that was replaced for the language of the request."
           }
         }
       },
@@ -60796,6 +61119,17 @@
                 ]
               }
             }
+          },
+          "name_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "#254: present only when name was replaced for the language of the request: the language tag of the text that is there, null when unknown. It may be another language: a title without a translation is the original one."
           }
         }
       },

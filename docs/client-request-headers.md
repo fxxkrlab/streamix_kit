@@ -13,7 +13,7 @@ Streamix/1.2.0 (Windows 10.0.26100; x64; build 812; beta) StreamixCore/0.9.0
 Version, Build, channel (`test`, `beta`, `release`) and Core version come from build metadata. The shared Core builds the string once; requests reuse it. Third-party players use their own product name with the Kit suffix, for example:
 
 ```text
-ExamplePlayer/1.0.0 (ExampleOS 1.0; x64; build 42; test) StreamixKit/0.1.0-rc.28
+ExamplePlayer/1.0.0 (ExampleOS 1.0; x64; build 42; test) StreamixKit/0.1.0-rc.29
 ```
 
 Do not concatenate product, platform and version into an unparseable token. Do not put account name, origin, IP, token or ticket in the UA. The only purpose information a UA may carry is the trailing purpose product described under [Request purpose](#request-purpose); the Kit SDK does not add one. Rust `BuildInfo` validates the fields and builds the common UA; it does not inspect the host name, login name or hardware serial number.
@@ -33,7 +33,7 @@ The assembled `X-Streamix-Client` product/version is at most 128 ASCII bytes, in
 
 The user can edit the device display name. Its UTF-8 encoding is at most **128 decoded bytes**, has no control characters, and is percent-encoded before entering the ASCII HTTP header. This is not a 128-character limit, and percent-encoded length can be up to 384 bytes.
 
-`Accept-Language` is a preference; it does not promise localized data exists. Stable `error.code` values are not translated. `X-Streamix-Protocol` declares support; an unsupported declaration can return 400 `client_version_unsupported`. Feature availability still comes from capabilities.
+`Accept-Language` is a preference; it does not promise localized data exists. Its first language also decides the language of names and overviews on servers with `features.localized_titles`; see [browsing](browsing.md#names-in-the-language-of-the-request). Stable `error.code` values are not translated. `X-Streamix-Protocol` declares support; an unsupported declaration can return 400 `client_version_unsupported`. Feature availability still comes from capabilities.
 
 Generate a fresh valid W3C `traceparent` per request: version 00, nonzero 32-hex trace ID, nonzero 16-hex parent ID, flags 01. A trace is safe to show in a client diagnostic view. It must not contain usernames, addresses, IPs or credentials. The SDK's optional `with_request_observer` reports only method, purpose and the outgoing traceparent, enabling a client diagnostic view without exposing URLs, headers or bodies. It cannot modify the request and performs no automatic logging.
 
